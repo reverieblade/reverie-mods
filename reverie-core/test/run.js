@@ -312,6 +312,26 @@ test("helper install refuses an edit written for another build", () => {
   assert.strictEqual(result.success, false);
   assert.match(result.message, /originalSha256/);
 });
+test("an edit whose hook point the build already carries is met with nothing written", () => {
+  const builtFile = path.join(root, "server", "src", "lib", "builtIn.js");
+  const builtText = ["// <c>", "// Reverie hook point, built into this tree", "exports.c = 3;", "// </c>", ""].join(CRLF);
+  write("server/src/lib/builtIn.js", builtText);
+  const edits = require(path.join(root, "mods", "reverie-core", "lib", "edits.js"));
+  const xi = { id: "xi", dir: path.join(root, "mods", "xi"), reverie: { files: [
+    { path: "server/src/lib/builtIn.js", format: "text", start: "// <c>", end: "// </c>", value: "\nexports.c = 30;\n",
+      builtIn: "built into this tree", originalSha256: "0".repeat(64) }] } };
+  const met = edits.resolveMod(xi, root);
+  assert.deepStrictEqual(met.errors, []);
+  assert.deepStrictEqual(met.contributions, []);
+  assert.strictEqual(met.results[0].state, "builtin");
+  // A marker the region's own text holds would read an applied edit as built in, so it is refused.
+  xi.reverie.files[0].builtIn = "exports.c";
+  assert.match(edits.resolveMod(xi, root).errors.join("\n"), /builtIn must be text the region itself does not contain/);
+  // Without the marker in the file, the edit is checked against its build as before.
+  xi.reverie.files[0].builtIn = "not in the file";
+  assert.match(edits.resolveMod(xi, root).errors.join("\n"), /originalSha256/);
+  assert.strictEqual(fs.readFileSync(builtFile, "utf8"), builtText);
+});
 test("helper install counts an installed client package as a met requirement", () => {
   // A client package has no loader.js, so the catalog never reads it as enabled.
   write("mods/mu-data/evejs-launcher.mod.json", manifest("mu-data", { kind: "client-package", activation: undefined, restart: "none" }));
@@ -385,6 +405,51 @@ test("login scripts send the core's icon fix first when the layer has types", ()
   assert.ok(!sources[0].source.includes("\r"));
   const edits = loginScripts.buildSources({ typeEdits: [{ typeID: 34 }] }, { modsDir: emptyMods });
   assert.strictEqual(edits.sources[0].id, "reverie.reverie-core");
+});
+
+// The client patch's ledger: a layer of login scripts alone changes no client file, but the server
+// sends scripts only for the layer the ledger names, so the ledger has to stay.
+test("a script-only layer keeps the client patch ledger, an empty one removes it", () => {
+  const savedLocal = process.env.REVERIE_LOCAL_DIR;
+  process.env.REVERIE_LOCAL_DIR = path.join(root, "_patch_local");
+  try {
+    const patchLib = require(path.join(root, "mods", "reverie-core", "client", "patch"));
+    const tq = path.join(root, "fake-client");
+    fs.mkdirSync(tq, { recursive: true });
+    fs.writeFileSync(path.join(tq, require(path.join(root, "mods", "reverie-core", "client", "resfiles")).TEST_CLIENT_MARKER), "");
+    const indexes = { tq, write() { throw new Error("nothing to write"); }, find() { return null; }, replace() {}, save() {} };
+    const built = (hasScripts) => ({ indexes, outputs: [], dropped: [], layerSha256: "abc", languages: ["en-us"], hasScripts });
+    patchLib.apply(built(true), { log() {} });
+    assert.strictEqual(patchLib.readLedger().layerSha256, "abc");
+    assert.deepStrictEqual(patchLib.readLedger().resources, {});
+    patchLib.apply(built(false), { log() {} });
+    assert.strictEqual(patchLib.readLedger(), null);
+  } finally {
+    if (savedLocal === undefined) delete process.env.REVERIE_LOCAL_DIR; else process.env.REVERIE_LOCAL_DIR = savedLocal;
+  }
+});
+
+// The hook bus alone: revision() moves on every change to the handlers and on nothing else.
+test("hook revision counts handlers turned on and off, not calls", () => {
+  const saved = globalThis[Symbol.for("reverie.hooks")];
+  try {
+    const bus = require(path.join(CORE, "lib", "hooks")).createHooks({ log: { error() {} } });
+    const face = globalThis[Symbol.for("reverie.hooks")];
+    const start = face.revision();
+    const offA = bus.on("a", 0, "x.rows", (rows) => rows.concat(1));
+    assert.strictEqual(face.revision(), start + 1);
+    assert.deepStrictEqual(face.run("x.rows", []), [1]);
+    assert.strictEqual(face.revision(), start + 1);
+    bus.off("b", "x.rows", null);
+    assert.strictEqual(face.revision(), start + 1, "removing nothing is no change");
+    offA();
+    assert.strictEqual(face.revision(), start + 2);
+    bus.on("a", 0, "x.rows", () => undefined);
+    bus.removeMod("a");
+    assert.strictEqual(face.revision(), start + 4);
+  } finally {
+    globalThis[Symbol.for("reverie.hooks")] = saved;
+  }
 });
 
 // The resolver alone.
@@ -624,6 +689,13 @@ exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.str
   put("mods/quiet/data/forBase.json", { bays: [1, 2] });
   layerMod("stray", { contributes: { base: "../partner/helper.js" } }, "exports.build = () => ({});\n");
   layerMod("zloner", { claims: { types: [9201] } }, `exports.build = () => ({ types: [{ typeID: 9201, cloneFrom: 300, row: ${JSON.stringify(row(9201, 30, 7))} }] });\n`);
+  // "intree" finds its feature in this tree's own files and stays out (core 0.4.0); "elsewhere"
+  // names a file this tree does not have, so its layer goes in.
+  put("server/src/services/local/feature.js", "// the tree's own copy of the feature\n");
+  layerMod("intree", { claims: { types: [9301] }, localBuild: ["server/src/services/missing.js", "server/src/services/local/feature.js"] },
+    `exports.build = () => ({ types: [{ typeID: 9301, cloneFrom: 100, row: ${JSON.stringify(row(9301, 10, 6))} }] });\n`);
+  layerMod("elsewhere", { claims: { types: [9401] }, localBuild: ["server/src/services/missing.js"] },
+    `exports.build = () => ({ types: [{ typeID: 9401, cloneFrom: 100, row: ${JSON.stringify(row(9401, 10, 6))} }] });\n`);
 
   const saved = {};
   for (const key of ["REVERIE_REPO_ROOT", "REVERIE_SERVER_ROOT", "REVERIE_LOCAL_DIR"]) { saved[key] = process.env[key]; delete process.env[key]; }
@@ -636,6 +708,12 @@ exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.str
   const edited = new Map(layer.typeEdits.map((edit) => [edit.typeID, edit.row.typeName]));
 
   test("compose: the after pass merges its clientData over the build's", () => assert.strictEqual(data.built, true));
+  test("compose: a mod whose feature the tree already has stays out, with a note; one whose file is missing goes in", () => {
+    const typeIDs = new Set(layer.types.map((type) => type.typeID));
+    assert.ok(!typeIDs.has(9301));
+    assert.ok(typeIDs.has(9401));
+    assert.ok(composed.notes.some((note) => note === "intree: left out, since this tree has it in its own files (server/src/services/local/feature.js)"), composed.notes.join("\n"));
+  });
   test("compose: contributions arrive in load order, a layer's own over reverie.json's, a file read from the mod", () => {
     assert.deepStrictEqual(data.given, [
       { mod: "partner", version: "2.1.0", data: { from: "layer" } },
@@ -662,6 +740,20 @@ exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.str
     assert.strictEqual(errors.length, 2, errors.join("\n"));
   });
 }
+
+// A protocol 2 localization pickle (the shape Scarlet's own tools write) is decoded and written
+// again, and str keys must stay str: the client's ParseToken refuses unicode keys in a token table.
+test("pickle: a decoded localization file keeps its str keys as str when written again", () => {
+  const pickle = require(path.join(CORE, "client", "pickle"));
+  const bytes = (text) => new pickle.PyBytes(Buffer.from(text, "latin1"));
+  const token = new Map([[bytes("conditionalValues"), []], [bytes("variableType"), 10], [bytes("variableName"), bytes("IP")]]);
+  const messages = new Map([[40, pickle.tuple("Unable to connect to {IP}.", null, new Map([["{IP}", token]]))]]);
+  const original = pickle.dumps(pickle.tuple(bytes("en-us"), messages));
+  assert.ok(pickle.dumps(pickle.loads(original)).equals(original), "a plain round trip changes the bytes");
+  const added = pickle.loads(pickle.addMessages(original, { 41: "Added" }));
+  added[1].delete(41);
+  assert.ok(pickle.dumps(added).equals(original), "adding a message changed the entries already there");
+});
 
 Promise.all(pending).then(() => {
   fs.rmSync(root, { recursive: true, force: true });

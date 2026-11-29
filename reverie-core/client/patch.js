@@ -439,7 +439,10 @@ function plan({ tq, layer, layerSha256, languages = ["en-us"] }) {
   const wanted = new Set(outputs.map((o) => o.resource));
   const dropped = Object.entries((ledger && ledger.resources) || {}).filter(([resource]) => !wanted.has(resource))
     .map(([resource, entry]) => ({ resource, ...entry }));
-  return { indexes, ledger, outputs, dropped, layerSha256, languages };
+  // A layer with login scripts keeps a ledger even when no client file changes (a script-only mod
+  // such as reverie-wingmen), because the server sends scripts only for the layer the ledger names.
+  const hasScripts = Array.isArray(layer.scripts) && layer.scripts.length > 0;
+  return { indexes, ledger, outputs, dropped, layerSha256, languages, hasScripts };
 }
 
 function apply(built, { dryRun = false, log = console.log } = {}) {
@@ -464,9 +467,10 @@ function apply(built, { dryRun = false, log = console.log } = {}) {
     schemaVersion: 1, client: indexes.tq, layerSha256: built.layerSha256, languages: built.languages,
     appliedAt: new Date().toISOString(), resources,
   };
-  if (Object.keys(resources).length) writeFileAtomic(LEDGER_FILE(), `${JSON.stringify(ledger, null, 2)}\n`);
+  const keep = Object.keys(resources).length > 0 || Boolean(built.hasScripts);
+  if (keep) writeFileAtomic(LEDGER_FILE(), `${JSON.stringify(ledger, null, 2)}\n`);
   indexes.save();
-  if (!Object.keys(resources).length) fs.rmSync(LEDGER_FILE(), { force: true });
+  if (!keep) fs.rmSync(LEDGER_FILE(), { force: true });
   return ledger;
 }
 

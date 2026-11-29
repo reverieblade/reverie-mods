@@ -75,7 +75,22 @@ function readMod(dir) {
     try { record.reverie = readJson(reverieFile); } catch (error) { record.errors.push(`${REVERIE}: ${error.message}`); }
   }
   record.worksWith = readPartners(record);
+  record.localBuild = localBuildOf(record);
   return record;
+}
+
+// reverie.json "localBuild": files, relative to the EveJS root, that only a tree which already has
+// the mod's feature in its own files carries (Scarlet, where the mod was taken from). When one
+// exists the mod is idle there: its layer and scripts stay out of the client patch, as its server
+// half already stays out (core 0.4.0).
+function localBuildOf(record) {
+  const list = record.reverie ? record.reverie.localBuild : undefined;
+  if (list === undefined || list === null) return null;
+  if (!Array.isArray(list) || list.some((item) => typeof item !== "string" || !item || item.includes("..") || path.isAbsolute(item))) {
+    record.errors.push(`${REVERIE}: localBuild must be a list of relative paths`);
+    return null;
+  }
+  return list.find((item) => fs.existsSync(path.join(paths.repoRoot, ...item.split("/")))) || null;
 }
 
 function discover(modsDir = paths.modsDir) {

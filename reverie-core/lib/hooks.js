@@ -9,12 +9,19 @@
 //
 // run() passes a value through every handler in order; a handler returns the new value or
 // undefined to keep it. emit() only notifies. Handler errors are logged and skipped.
+//
+// revision() counts every change to the handlers. A call site that caches what run() gave
+// it keeps the revision beside the cache and builds again when it differs, so a mod turned
+// on, off or reloaded takes effect without a restart:
+//
+//   const revision = hooks && typeof hooks.revision === "function" ? hooks.revision() : 0;
 
 const GLOBAL_KEY = Symbol.for("reverie.hooks");
 
 function createHooks({ log }) {
   const handlers = new Map(); // name -> [{ modID, modIndex, priority, seq, fn, faults }]
   let sequence = 0;
+  let changes = 0;
 
   function on(modID, modIndex, name, fn, options = {}) {
     if (typeof fn !== "function") throw new Error(`hook ${name}: handler is not a function`);
@@ -22,6 +29,7 @@ function createHooks({ log }) {
     list.push({ modID, modIndex, priority: Number(options.priority) || 0, seq: sequence += 1, fn, faults: 0 });
     list.sort((a, b) => (b.priority - a.priority) || (a.modIndex - b.modIndex) || (a.seq - b.seq));
     handlers.set(name, list);
+    changes += 1;
     return () => off(modID, name, fn);
   }
 
@@ -29,7 +37,9 @@ function createHooks({ log }) {
     const list = handlers.get(name);
     if (!list) return;
     const kept = list.filter((h) => !(h.modID === modID && (!fn || h.fn === fn)));
+    if (kept.length === list.length) return;
     if (kept.length) handlers.set(name, kept); else handlers.delete(name);
+    changes += 1;
   }
 
   function removeMod(modID) {
@@ -66,13 +76,15 @@ function createHooks({ log }) {
 
   function has(name) { return handlers.has(name); }
 
+  function revision() { return changes; }
+
   function status() {
     return [...handlers.entries()].map(([name, list]) => ({ name, handlers: list.map((h) => ({ mod: h.modID, faults: h.faults })) }));
   }
 
-  const bus = { run, emit, has, on, off, removeMod, status };
-  // The public face for call sites: run, emit and has only.
-  globalThis[GLOBAL_KEY] = Object.freeze({ run, emit, has });
+  const bus = { run, emit, has, revision, on, off, removeMod, status };
+  // The public face for call sites: run, emit, has and revision only.
+  globalThis[GLOBAL_KEY] = Object.freeze({ run, emit, has, revision });
   return bus;
 }
 

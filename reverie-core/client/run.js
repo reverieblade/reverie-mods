@@ -64,7 +64,8 @@ function check({ tq } = {}) {
   const layerSha256 = sha256(compose.serialize(layer));
   const state = patch.status({ tq: client, layerSha256 });
   const needed = layer.types.length + layer.typeEdits.length + layer.blueprints.length + layer.blueprintEdits.length +
-    layer.groups.length + layer.attributes.length + layer.icons.length + Object.keys(layer.messages).length > 0;
+    layer.groups.length + layer.attributes.length + layer.icons.length + Object.keys(layer.messages).length +
+    (layer.scripts || []).length > 0;
   if (!needed && !state.installed) return { ok: true, tq: client, layerSha256, reason: "no mod changes the client", mods: layer.mods, state };
   if (state.matchesLayer) return { ok: true, tq: client, layerSha256, reason: "the client has the current layer", mods: layer.mods, state };
   const reason = !state.installed ? "the client is not patched"

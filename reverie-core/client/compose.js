@@ -101,12 +101,17 @@ function inClaims(mod, kind, id) {
 }
 
 // The installed mods with a layer, in load order. A disabled mod keeps its layer, so items of its
-// types already in the database stay known types; only removal takes a layer out.
+// types already in the database stay known types; only removal takes a layer out. A mod whose
+// feature this tree already has in its own files (reverie.json "localBuild", lib/catalog.js) is
+// left out, since the tree's own client patches give the client those types.
 function layerMods(modsDir = paths.modsDir) {
   const all = catalog.discover(modsDir).map((mod) => ({ ...mod, enabled: mod.kind === "loader" && mod.errors.length === 0 }));
   const { order: loaded, skipped } = order.resolve(all, catalog.readConfig().order);
-  const withLayer = loaded.filter((mod) => mod.reverie && mod.reverie.client && mod.reverie.client.layer);
-  return { mods: withLayer, all: loaded, skipped };
+  // A mod with client scripts and no type layer (reverie-wingmen) still composes, so its scripts are sent.
+  const withLayer = loaded.filter((mod) => mod.reverie && mod.reverie.client &&
+    (mod.reverie.client.layer || ((mod.reverie.client.scripts || []).length > 0)));
+  const idle = withLayer.filter((mod) => mod.localBuild);
+  return { mods: withLayer.filter((mod) => !mod.localBuild), all: loaded, skipped, idle };
 }
 
 const asList = (value, label, mod) => {
@@ -116,10 +121,10 @@ const asList = (value, label, mod) => {
 };
 
 function compose({ modsDir, only } = {}) {
-  const { mods, all, skipped } = layerMods(modsDir);
+  const { mods, all, skipped, idle } = layerMods(modsDir);
   const chosen = only ? mods.filter((mod) => only.includes(mod.id)) : mods;
   const errors = [];
-  const notes = [];
+  const notes = idle.map((mod) => `${mod.id}: left out, since this tree has it in its own files (${mod.localBuild})`);
   const claimCheck = claims.check(all);
   errors.push(...claimCheck.errors);
   const tables = createTables();
@@ -175,14 +180,14 @@ function compose({ modsDir, only } = {}) {
   const built = [];
 
   const runLayer = (mod, phase) => {
-    const file = path.join(mod.dir, mod.reverie.client.layer);
-    let layer;
+    const file = mod.reverie.client.layer ? path.join(mod.dir, mod.reverie.client.layer) : null;
+    let layer = {};
     try {
-      const exported = require(file);
+      const exported = file ? require(file) : {};
       if (phase === "after") {
         if (typeof exported.after !== "function") return;
         layer = exported.after(ctxFor(mod)) || {};
-      } else {
+      } else if (file) {
         if (typeof exported.build !== "function") throw new Error(`${mod.reverie.client.layer} does not export build(ctx)`);
         layer = exported.build(ctxFor(mod)) || {};
       }

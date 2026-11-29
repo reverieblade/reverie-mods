@@ -172,6 +172,37 @@ def bay_holds_items(item_id, attribute_id):
     return flag_holds_items(item_id, HOLD_FLAGS.get(attribute_id))
 
 
+_flags_cache = {}
+
+
+def parked_bay_holds_items(item_id, attribute_id):
+    """True when a ship you are not flying has items in the bay for this attribute.
+
+    The client knows a parked ship's bays only from its hull's static type, so a bay that a
+    module gives did not show at all, and its contents could not be seen or taken out without
+    boarding the ship. The ship's contents are asked of the server once and kept for a few
+    seconds, whichever bays are asked about.
+    """
+    flag = HOLD_FLAGS.get(attribute_id)
+    if not flag or not item_id:
+        return False
+    now = time.time()
+    hit = _flags_cache.get(item_id)
+    if hit is None or now - hit[0] >= HELD_CACHE_SECONDS:
+        flags = set()
+        try:
+            for row in builtin('sm').GetService('invCache').GetInventoryFromId(item_id).List():
+                flags.add(getattr(row, 'flagID', None))
+        except Exception:
+            log_once(('parked', item_id), 'parked_bay_holds_items(%s)' % item_id)
+        hit = (now, flags)
+        _flags_cache[item_id] = hit
+        if len(_flags_cache) > 64:
+            for old in [k for k, v in _flags_cache.items() if now - v[0] >= HELD_CACHE_SECONDS]:
+                _flags_cache.pop(old, None)
+    return flag in hit[1]
+
+
 def is_no_bays_placeholder(child):
     """True for the "No additional bays" entry TreeDataShip adds when the hull has no bay.
 
@@ -203,14 +234,19 @@ def patch_holds():
             changed = False
             for attribute_id, name, wants_cmd, _checker, _flag in HOLD_ATTRIBUTES:
                 value = live_ship_attribute(item_id, attribute_id)
-                if value is None:
-                    break
                 inv_type = getattr(ContainerType, name, None)
                 if inv_type is None:
                     continue
+                present = [child for child in children if getattr(child, 'invType', None) == inv_type]
+                if value is None:
+                    # A ship you are not flying keeps the bays its hull has, and a bay that a
+                    # module gives is added while it holds items, so they can be seen and moved.
+                    if not present and parked_bay_holds_items(item_id, attribute_id):
+                        children.insert(0, TreeDataInv(parent=self, invType=inv_type, itemID=item_id))
+                        changed = True
+                    continue
                 if value <= 0 and bay_holds_items(item_id, attribute_id):
                     value = 1.0
-                present = [child for child in children if getattr(child, 'invType', None) == inv_type]
                 if value > 0 and not present:
                     kwargs = {'cmdName': 'OpenDroneBayOfActiveShip'} if wants_cmd else {}
                     children.insert(0, TreeDataInv(parent=self, invType=inv_type, itemID=item_id, **kwargs))
@@ -272,6 +308,8 @@ def patch_holds():
                     value = live_ship_attribute(item.itemID, attribute_id)
                     if value is not None:
                         return value > 0 or bay_holds_items(item.itemID, attribute_id)
+                    if parked_bay_holds_items(item.itemID, attribute_id):
+                        return True
             except Exception:
                 log_once(method_name, method_name)
             return original(self)

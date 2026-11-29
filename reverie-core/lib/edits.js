@@ -18,6 +18,11 @@
 // between them changes. originalSha256 pins the build the region was written for: when EveJS
 // changes that text, the edit is refused instead of guessed. The value and the anchors (which may
 // span lines) take the file's own line endings, since files in EveJS mix LF and CRLF.
+//
+// A text edit may carry "builtIn": a string that only a file already holding the hook point
+// contains, and that the edit's own text never does. When the file has it, the edit is
+// met as it stands (state "builtin"): nothing is written, owned or restored. The Scarlet tree
+// carries the core's hook points this way, and so would an EveJS release that took them upstream.
 
 const crypto = require("crypto");
 const fs = require("fs");
@@ -133,6 +138,15 @@ function resolveEdit(mod, edit, root) {
   end = withNewline(end, newline);
   if (value.length > MAX_VALUE) return out({ error: "the region text is longer than 65,536 characters" });
   const found = locate(text, start, end);
+  // A build that already carries this hook point (a tree that wrote it in by hand, or an EveJS
+  // release that took it upstream) needs no edit: nothing is written or owned. The marker must be
+  // text the mod's own region never holds, so an applied edit is never mistaken for a built-in one.
+  if (edit.builtIn !== undefined) {
+    if (typeof edit.builtIn !== "string" || !edit.builtIn) return out({ error: "builtIn must be a nonempty string" });
+    const marker = withNewline(edit.builtIn, newline);
+    if (value.includes(marker)) return out({ error: "builtIn must be text the region itself does not contain" });
+    if (text.includes(marker)) return out({ state: "builtin", target, contribution: null });
+  }
   if (typeof found === "string") return out({ error: `${found} (an EveJS update may have changed this file)` });
   let state;
   if (found.region === value) state = "applied";
@@ -157,7 +171,7 @@ function resolveMod(mod, root) {
     }
     byFile.set(r.target, [...(byFile.get(r.target) || []), span]);
   }
-  return { contributions: errors.length ? [] : results.map((r) => r.contribution), results, errors };
+  return { contributions: errors.length ? [] : results.map((r) => r.contribution).filter(Boolean), results, errors };
 }
 
 // The sha-256 a mod author puts in originalSha256 for a region or a file as it is now.

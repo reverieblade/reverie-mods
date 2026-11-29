@@ -53,6 +53,7 @@ const commands = {
         : position.has(mod.id) ? `loads ${position.get(mod.id)}`
         : `enabled but not loaded: ${reasons.get(mod.id) || "unknown"}`;
       console.log(`${mod.id.padEnd(28)} ${mod.version.padEnd(10)} ${state}`);
+      if (mod.localBuild) console.log(`${"".padEnd(39)} idle: this tree has it in its own files (${mod.localBuild})`);
       for (const error of mod.errors) console.log(`${"".padEnd(39)} ${error}`);
       for (const partner of mod.worksWith) {
         const other = mods.find((item) => item.id.toLowerCase() === partner.mod.toLowerCase());
@@ -130,14 +131,21 @@ const commands = {
     const { readDeclarations } = require("./lib/dryrun");
     const declared = readDeclarations(loaded);
     const fileErrors = [];
+    const idleNotes = [];
     for (const mod of catalog.discover().filter((item) => item.reverie && Array.isArray(item.reverie.files))) {
+      // A disabled mod whose feature this tree has in its own files (localBuild) was written for a
+      // tree without it, so its anchors are not expected to fit here.
+      if (mod.localBuild && !mod.enabled) {
+        idleNotes.push(`${mod.id}: file edits not checked, since this tree has the feature in its own files (${mod.localBuild})`);
+        continue;
+      }
       for (const r of edits.resolveMod(mod, paths.repoRoot).results) {
         if (r.error) fileErrors.push(`${r.label}: ${r.error}`);
-        else if (mod.enabled && r.state !== "applied" && r.state !== "unknown") fileErrors.push(`${r.label}: enabled, but its change is not in the file (run disable and enable to put it back)`);
+        else if (mod.enabled && r.state !== "applied" && r.state !== "unknown" && r.state !== "builtin") fileErrors.push(`${r.label}: enabled, but its change is not in the file (run disable and enable to put it back)`);
       }
     }
     const errors = [...skipped.map((item) => `${item.id} will not load: ${item.reason}`), ...claimed.errors, ...declared.errors, ...fileErrors];
-    const notes = [...claimed.notes, ...declared.notes];
+    const notes = [...claimed.notes, ...declared.notes, ...idleNotes];
     for (const line of errors) console.log(`error  ${line}`);
     for (const line of notes) console.log(`note   ${line}`);
     const patchCount = declared.declarations.filter((d) => d.target).length;

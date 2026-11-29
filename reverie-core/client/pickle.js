@@ -18,6 +18,10 @@ class PyBytes {
 }
 
 const MARK = Symbol("mark");
+// A dict's keys that were Python 2 str (bytes) in the file. They are looked up as plain strings,
+// and dumps writes them back as str, since the client's own code may insist on str keys (the
+// localization token tables do: "ParseToken - token must be keyed on ascii string").
+const BYTES_KEYS = Symbol("bytesKeys");
 
 function tuple(...items) {
   const result = new Tuple();
@@ -107,7 +111,17 @@ function loads(input) {
   };
   const setItems = (dict, items) => {
     if (!(dict instanceof Map)) throw new Error("pickle: SETITEM on a non-dict");
-    for (let i = 0; i < items.length; i += 2) dict.set(key(items[i]), items[i + 1]);
+    for (let i = 0; i < items.length; i += 2) {
+      const raw = items[i];
+      const k = key(raw);
+      if (raw instanceof PyBytes) {
+        if (!dict[BYTES_KEYS]) Object.defineProperty(dict, BYTES_KEYS, { value: new Set(), enumerable: false });
+        dict[BYTES_KEYS].add(k);
+      } else if (dict[BYTES_KEYS]) {
+        dict[BYTES_KEYS].delete(k);
+      }
+      dict.set(k, items[i + 1]);
+    }
   };
   while (at < data.length) {
     const op = data[at++];
@@ -175,7 +189,8 @@ function memoGet(memo, index) {
   return memo.get(index);
 }
 
-// Dict keys: numbers and strings stay as they are; bytes keys become their latin1 text.
+// Dict keys: numbers and strings stay as they are; bytes keys become their latin1 text, and the
+// dict remembers them (BYTES_KEYS) so dumps writes them back as bytes.
 function key(value) {
   if (value instanceof PyBytes) return value.toString();
   return value;
@@ -228,9 +243,13 @@ function dumps(value) {
     if (item instanceof Map) {
       push(0x7d);
       const entries = [...item.entries()];
+      const bytesKeys = item[BYTES_KEYS];
       for (let i = 0; i < entries.length; i += 1000) {
         push(0x28);
-        for (const [k, v] of entries.slice(i, i + 1000)) { write(k); write(v); }
+        for (const [k, v] of entries.slice(i, i + 1000)) {
+          write(bytesKeys && typeof k === "string" && bytesKeys.has(k) ? new PyBytes(Buffer.from(k, "latin1")) : k);
+          write(v);
+        }
         push(0x75);
       }
       return undefined;

@@ -100,7 +100,7 @@ function plan(mod, root) {
     return edits.decode(fs.readFileSync(file));
   };
   for (const r of resolved.results) {
-    if (r.error) continue;
+    if (r.error || r.state === "builtin") continue;
     const c = r.contribution;
     if (c.format === "text") {
       const { bom, text } = textOf(r.target);

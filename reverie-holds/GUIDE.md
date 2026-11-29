@@ -7,7 +7,7 @@ This guide is for modders who want their Reverie mod to work with bays. It shows
 - add a bay of your own on a new inventory flag, the way the data mod adds Data Storage;
 - put items into a ship and take them out from your scripts, so they always land in the right bay.
 
-Holds and Bays version 0.2.0 (holds service 1.1.0) needs Reverie Core 0.3.0 or later. Everything here is in the mod's own code, and the file each part lives in is named.
+Holds and Bays version 0.2.1 (holds service 1.1.0) needs Reverie Core 0.3.0 or later. Everything here is in the mod's own code, and the file each part lives in is named.
 
 ## The one rule
 
