@@ -230,6 +230,22 @@ check("undock: an overfull Mining Hold keeps a pilot docked, never a bot", () =>
   setOnline(miningModule, true);
 });
 
+check("a Ship Maintenance Bay's refusal names the holds that still have items in them", () => {
+  const rules = game("services/inventory/shipMaintenanceBayInventory");
+  assert.ok(inFlag(MINING_HOLD, VELDSPAR) > 0, "the Mining Hold is empty");
+  const contents = itemStore.listContainerItems(null, ship.itemID, null) || [];
+  const orca = { itemID: 1, typeID: 28606, groupID: 941, categoryID: 6 };
+  const result = rules.validateShipMaintenanceBayItem(orca, ship, { contents });
+  assert.strictEqual(result.success, false, "an ore-carrying ship was let in");
+  assert.strictEqual(result.errorMsg, "SHIP_MAINTENANCE_BAY_CARGO_RESTRICTED");
+  assert.match(result.userMessage, /^You cannot store a ship that contains cargo/);
+  // A tree without static data has no type list 11, so there the fitted extension is refused
+  // too and named after the hold; with it, modules are allowed and the sentence ends at the hold.
+  assert.match(result.userMessage, / Rifter still has items in its Mining Hold(\.$|, as well as )/);
+  // Only the holds of refused items are named, and each once.
+  assert.strictEqual((result.userMessage.match(/Mining Hold(?! Extension)/g) || []).length, 1);
+});
+
 check("mining: a full hold keeps the laser on it, or spills into cargo with laserOverflow on", () => {
   const inventory = game("services/mining/miningInventory");
   const rs = () => snapshot().resourceState;

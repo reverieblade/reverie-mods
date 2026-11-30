@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-modifications",
+  "displayName": "Reverie's Field Modifications",
+  "version": "0.1.0",
+  "description": "You improve your modules with the salvage, minerals and spare modules you pick up on your travels. You learn modification schematics from drops and traders, and each one you know lets you apply a fixed change to a module, usually a gain in one stat for a cost in another. You can apply a schematic to the same module again and again up to its tier's limit, and higher tiers take it further. Modified modules keep their type and meta level, and you can trade them on contract but not sell them on the market. Mutaplasmids are retired.",
+  "kind": "loader",
+  "supportedBackends": ["native"],
+  "requires": ["reverie-core"],
+  "loadAfter": ["reverie-core"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-modifications-{version}.zip", "channel": "stable", "tagPrefix": "reverie-modifications-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {
+        "id": "enabled",
+        "group": "Modifications",
+        "label": "Allow module modification",
+        "description": "Lets you learn schematics and apply them to modules. Turning it off stops new modifications, and modules you already modified keep their changes.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["enabled"]
+      },
+      {
+        "id": "keepOffMarket",
+        "group": "Modifications",
+        "label": "Keep modified modules off the market",
+        "description": "Refuses sell orders for modified modules. You can still sell them on contract, trade them directly or hand them over in a corporation hangar.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["keepOffMarket"]
+      },
+      {
+        "id": "requireSkills",
+        "group": "Modifications",
+        "label": "Require skills for schematics",
+        "description": "You need a schematic's required skills to learn it and to apply it. Tiers I and II ask only for Jury Rigging, and higher tiers add a support skill, a science skill and a Sleeper subsystem technology. Turning it off lets any pilot learn and apply every schematic.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["requireSkills"]
+      },
+      {
+        "id": "retireMutaplasmids",
+        "group": "Mutaplasmids",
+        "label": "Retire mutaplasmids",
+        "description": "Mutaplasmids stop dropping from NPC wrecks and abyssal caches, and you can no longer use them on a module. Abyssal modules made before keep working. Abyssal caches follow this setting after the next server start.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["retireMutaplasmids"]
+      }
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}

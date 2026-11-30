@@ -6,7 +6,8 @@
 //   moves         a bay a module gives the ship takes items like one the hull
 //                 was built with, and a mod's own bay has its rules and size
 //   guards        no unfit, offline or undock while a bay would be left over
-//                 its size
+//                 its size, and a Ship Maintenance Bay's refusal names the
+//                 holds that still have items in them
 //   routing       Loot All into cargo sends items to their bay, mining lasers
 //                 fall through from a full specialised hold to the Mining
 //                 Hold, charges load from the Ammo Hold, deliveries count the
@@ -161,6 +162,50 @@ function patchGuards(api) {
     const shipID = toInt(args && args[1]) || toInt(session && (session.shipID || session.shipid));
     if (shipID > 0) refuseUndock(session, api.require("services/inventory/itemStore").findItemById(shipID));
     return original(args, session, kwargs);
+  });
+}
+
+// A ship refused by a Ship Maintenance Bay for what it carries. EVE's message
+// lists the cargo a ship may keep but not where the rest is, and the items are
+// often in a bay the pilot never opened, such as one an extension gives. The
+// refusal now ends with the holds that still have items in them, or with the
+// items' names when they sit anywhere else.
+const NAMED_ITEMS = 4;
+
+function joinNames(names) {
+  if (names.length <= 1) return names[0] || "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function maintenanceBayBlockers(contents, rejectedItemIDs) {
+  const rejected = new Set((Array.isArray(rejectedItemIDs) ? rejectedItemIDs : []).map((id) => toInt(id)));
+  const holds = [];
+  const items = [];
+  for (const item of Array.isArray(contents) ? contents : []) {
+    if (!item || !rejected.has(toInt(item.itemID))) continue;
+    const bay = lib("bays").bayOf(toInt(item.flagID));
+    const name = bay ? bay.name : String(item.itemName || "").trim();
+    const list = bay ? holds : items;
+    if (name && !list.includes(name)) list.push(name);
+  }
+  const parts = [];
+  if (holds.length) parts.push(`items in its ${joinNames(holds)}`);
+  if (items.length > NAMED_ITEMS) parts.push(`${items.slice(0, NAMED_ITEMS).join(", ")} and other items`);
+  else if (items.length) parts.push(joinNames(items));
+  return parts.join(", as well as ");
+}
+
+function patchMaintenanceBay(api) {
+  api.patch("services/inventory/shipMaintenanceBayInventory", "validateShipMaintenanceBayItem", {
+    postfix(ctx, result, [, item, options]) {
+      if (!result || result.success !== false || result.errorMsg !== "SHIP_MAINTENANCE_BAY_CARGO_RESTRICTED") return undefined;
+      const message = String(result.userMessage || "");
+      if (/ still has /.test(message)) return undefined;
+      const blockers = maintenanceBayBlockers(options && options.contents, result.rejectedItemIDs);
+      if (!blockers) return undefined;
+      const shipName = String((item && item.itemName) || "").trim() || "The ship";
+      return { ...result, userMessage: `${message} ${shipName} still has ${blockers}.`.trim() };
+    },
   });
 }
 
@@ -349,6 +394,7 @@ function patches(api) {
   lib("bays").reset();
   patchMoves(api);
   patchGuards(api);
+  patchMaintenanceBay(api);
   patchRouting(api);
   patchSync(api);
   patchLoot(api);
@@ -383,4 +429,4 @@ function dispose() {
   // Nothing held: patches, hooks and the service are let go by the core.
 }
 
-module.exports = { patches, init, dispose, _testing: { hasLocalBuild, coreTooOld } };
+module.exports = { patches, init, dispose, _testing: { hasLocalBuild, coreTooOld, maintenanceBayBlockers } };

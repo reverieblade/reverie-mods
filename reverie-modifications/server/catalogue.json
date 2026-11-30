@@ -1,0 +1,566 @@
+{
+  "_comment": "Reverie's Field Modifications catalogue (doc/REVERIE_MODIFICATIONS.md). Read again whenever this file changes. A family's `index` fixes its schematic type IDs (988000 + index * 10 + tier), so never renumber one. `step` is the change per application as a fraction of the module's own value; the sign is the direction the value moves. Whether a change is a benefit or a cost comes from `attributes[id].good` (+1 when a larger value is better). Benefits stop at the tier's ceiling, costs at `costLimit`.",
+  "version": 1,
+  "firstTypeID": 988000,
+  "tiers": {
+    "_comment": "A tier's ceiling is how far it can take a benefit; stepScale sizes each application's gains and costScale its costs, so the higher tiers are far stronger modifications. A stat with fromTier is changed only by schematics of that tier and above.",
+    "ceilings": [0.05, 0.12, 0.22, 0.35, 0.5],
+    "stepScale": [1, 1.5, 2.25, 3.25, 4.5],
+    "costScale": [1, 1.3, 1.6, 1.9, 2.2],
+    "costLimit": 0.6
+  },
+  "requiredSkills": {
+    "_comment": "The skills a schematic asks for, to learn it and to apply it (doc/REVERIE_MODIFICATIONS.md \"Required skills\"). `ladder` gives each tier's levels: juryRigging is Jury Rigging for every family, and upgrade, science and sleeper are the family's own skills from `families` (a support skill for what the schematic improves, a science skill, and a Sleeper subsystem technology). A skill a tier does not name is not asked for. The client shows at most six, and the type layer writes them in this order.",
+    "juryRigging": 26252,
+    "ladder": {
+      "1": { "juryRigging": 1 },
+      "2": { "juryRigging": 2 },
+      "3": { "juryRigging": 3, "upgrade": 3 },
+      "4": { "juryRigging": 4, "upgrade": 4, "science": 1 },
+      "5": { "juryRigging": 5, "upgrade": 5, "science": 3, "sleeper": 1 }
+    },
+    "families": {
+      "overbored": { "upgrade": 3315, "science": 11441, "sleeper": 30327 },
+      "rapidFeed": { "upgrade": 3310, "science": 11451, "sleeper": 30327 },
+      "longFocus": { "upgrade": 3311, "science": 11447, "sleeper": 30327 },
+      "gyroMount": { "upgrade": 3312, "science": 11448, "sleeper": 30327 },
+      "overburn": { "upgrade": 3452, "science": 11449, "sleeper": 30788 },
+      "quietPlume": { "upgrade": 3454, "science": 11529, "sleeper": 30788 },
+      "overchargedEmitter": { "upgrade": 3416, "science": 11443, "sleeper": 30324 },
+      "rapidCycle": { "upgrade": 3393, "science": 11452, "sleeper": 30324 },
+      "denseNanite": { "upgrade": 3393, "science": 11442, "sleeper": 30324 },
+      "efficientCoupling": { "upgrade": 3417, "science": 11433, "sleeper": 30325 },
+      "wideField": { "upgrade": 3435, "science": 11448, "sleeper": 30788 },
+      "deepGrip": { "upgrade": 3435, "science": 11446, "sleeper": 30788 },
+      "heavyDrain": { "upgrade": 3423, "science": 11455, "sleeper": 30325 },
+      "deepCut": { "upgrade": 3410, "science": 11452, "sleeper": 30325 },
+      "cleanCut": { "upgrade": 3386, "science": 11447, "sleeper": 30325 },
+      "leanHousing": { "upgrade": 3426, "science": 11453, "sleeper": 30325 },
+      "tunedLattice": { "upgrade": 3420, "science": 11443, "sleeper": 30324 },
+      "coldLattice": { "upgrade": 28164, "science": 11442, "sleeper": 30324 },
+      "quickCharge": { "upgrade": 3418, "science": 11433, "sleeper": 30325 },
+      "longSight": { "upgrade": 3428, "science": 11448, "sleeper": 30325 },
+      "quickLock": { "upgrade": 3431, "science": 11453, "sleeper": 30325 },
+      "fineTracking": { "upgrade": 3312, "science": 11453, "sleeper": 30327 },
+      "farReach": { "upgrade": 3311, "science": 11448, "sleeper": 30327 },
+      "smartFuse": { "upgrade": 20312, "science": 11449, "sleeper": 30327 },
+      "longBurn": { "upgrade": 12442, "science": 11449, "sleeper": 30327 },
+      "strongSignal": { "upgrade": 3427, "science": 11448, "sleeper": 30325 },
+      "brightPaint": { "upgrade": 19922, "science": 11446, "sleeper": 30325 },
+      "hardCharge": { "upgrade": 3318, "science": 11452, "sleeper": 30327 },
+      "lightBreech": { "upgrade": 3318, "science": 11451, "sleeper": 30327 },
+      "keenEdge": { "upgrade": 25863, "science": 11452, "sleeper": 30325 },
+      "longArm": { "upgrade": 25863, "science": 11446, "sleeper": 30325 },
+      "strongFlow": { "upgrade": 16069, "science": 11442, "sleeper": 30324 },
+      "fineCalibration": { "upgrade": 3394, "science": 11442, "sleeper": 30324 },
+      "hotCore": { "upgrade": 3421, "science": 11451, "sleeper": 30327 },
+      "bracedFrame": { "upgrade": 32797, "science": 11529, "sleeper": 30324 }
+    }
+  },
+  "attributes": {
+    "6": { "name": "Activation Cost", "good": -1 },
+    "20": { "name": "Maximum Velocity Bonus", "good": 1 },
+    "30": { "name": "Powergrid Usage", "good": -1 },
+    "50": { "name": "CPU Usage", "good": -1 },
+    "51": { "name": "Rate of Fire", "good": -1 },
+    "54": { "name": "Optimal Range", "good": 1 },
+    "64": { "name": "Damage Modifier", "good": 1 },
+    "68": { "name": "Shield Bonus", "good": 1 },
+    "73": { "name": "Activation Time", "good": -1 },
+    "77": { "name": "Mining Amount", "good": 1 },
+    "84": { "name": "Armor Hitpoints Repaired", "good": 1 },
+    "83": { "name": "Structure Hitpoints Repaired", "good": 1 },
+    "99": { "name": "Area of Effect Radius", "good": 1 },
+    "114": { "name": "EM Damage", "good": 1 },
+    "116": { "name": "Explosive Damage", "good": 1 },
+    "117": { "name": "Kinetic Damage", "good": 1 },
+    "118": { "name": "Thermal Damage", "good": 1 },
+    "267": { "name": "Armor EM Damage Resistance", "good": 1, "around": true },
+    "268": { "name": "Armor Explosive Damage Resistance", "good": 1, "around": true },
+    "269": { "name": "Armor Kinetic Damage Resistance", "good": 1, "around": true },
+    "270": { "name": "Armor Thermal Damage Resistance", "good": 1, "around": true },
+    "271": { "name": "Shield EM Damage Resistance", "good": 1, "around": true },
+    "272": { "name": "Shield Explosive Damage Resistance", "good": 1, "around": true },
+    "273": { "name": "Shield Kinetic Damage Resistance", "good": 1, "around": true },
+    "274": { "name": "Shield Thermal Damage Resistance", "good": 1, "around": true },
+    "974": { "name": "Structure EM Damage Resistance", "good": 1, "around": true },
+    "975": { "name": "Structure Explosive Damage Resistance", "good": 1, "around": true },
+    "976": { "name": "Structure Kinetic Damage Resistance", "good": 1, "around": true },
+    "977": { "name": "Structure Thermal Damage Resistance", "good": 1, "around": true },
+    "1849": { "name": "Resistance Shift Amount", "good": 1 },
+    "72": { "name": "Shield Hitpoint Bonus", "good": 1 },
+    "1159": { "name": "Armor Hitpoint Bonus", "good": 1 },
+    "983": { "name": "Signature Radius Added", "good": -1 },
+    "796": { "name": "Mass Addition", "good": -1 },
+    "90": { "name": "Energy Transfer Amount", "good": 1 },
+    "97": { "name": "Neutralization Amount", "good": 1 },
+    "158": { "name": "Accuracy Falloff", "good": 1 },
+    "160": { "name": "Turret Tracking", "good": 1 },
+    "169": { "name": "Agility Bonus", "good": 1, "_comment": "held as a negative bonus, which the game marks high-is-good" },
+    "204": { "name": "Rate of Fire Bonus", "good": 1 },
+    "213": { "name": "Missile Damage Bonus", "good": 1 },
+    "238": { "name": "Gravimetric ECM Jammer Strength", "good": 1 },
+    "239": { "name": "Ladar ECM Jammer Strength", "good": 1 },
+    "240": { "name": "Magnetometric ECM Jammer Strength", "good": 1 },
+    "241": { "name": "RADAR ECM Jammer Strength", "good": 1 },
+    "309": { "name": "Maximum Targeting Range Bonus", "good": 1 },
+    "349": { "name": "Falloff Bonus", "good": 1 },
+    "351": { "name": "Optimal Range Bonus", "good": 1 },
+    "547": { "name": "Missile Velocity Bonus", "good": 1 },
+    "554": { "name": "Signature Radius Modifier", "good": -1, "groups": { "379": 1 } },
+    "566": { "name": "Scan Resolution Bonus", "good": 1 },
+    "596": { "name": "Flight Time Bonus", "good": 1 },
+    "767": { "name": "Tracking Speed Bonus", "good": 1 },
+    "847": { "name": "Explosion Velocity Bonus", "good": 1 },
+    "848": { "name": "Explosion Radius Bonus", "good": 1 },
+    "902": { "name": "Access Difficulty Bonus", "good": 1 },
+    "984": { "name": "EM Damage Resistance Bonus", "good": 1 },
+    "985": { "name": "Explosive Damage Resistance Bonus", "good": 1 },
+    "986": { "name": "Kinetic Damage Resistance Bonus", "good": 1 },
+    "987": { "name": "Thermal Damage Resistance Bonus", "good": 1 },
+    "1045": { "name": "Maximum Tractor Velocity", "good": 1 },
+    "1208": { "name": "Overload Hardening Bonus", "good": 1 },
+    "2044": { "name": "Effectiveness Falloff", "good": 1 },
+    "1255": { "name": "Drone Damage Bonus", "good": 1 },
+    "1795": { "name": "Reload Time", "good": -1 },
+    "3154": { "name": "Residue Probability", "good": -1 }
+  },
+  "groupSets": {
+    "turrets": [53, 55, 74, 1986, 4060],
+    "launchers": [506, 507, 508, 509, 510, 511, 524, 771, 862, 1245, 1673, 1674],
+    "propulsion": [46],
+    "shieldBoosters": [40, 1156],
+    "armorRepairers": [62, 1199],
+    "webs": [65, 1672],
+    "scramblers": [52],
+    "neutralizers": [71],
+    "nosferatu": [68],
+    "miners": [54, 464, 483, 737, 4138],
+    "shieldHardeners": [77, 1700],
+    "armorHardeners": [328, 1699],
+    "resistAmps": [295, 326],
+    "capBoosters": [76],
+    "sensorBoosters": [212],
+    "trackingMods": [209, 211, 213],
+    "guidanceMods": [1395, 1396],
+    "ecm": [201],
+    "dampeners": [208],
+    "disruptors": [291],
+    "painters": [379],
+    "damageMods": [59, 205, 302, 367, 1988],
+    "droneDamage": [645],
+    "salvagers": [1122],
+    "tractors": [650],
+    "remoteReps": [41, 325, 1697, 1698, 2018]
+  },
+  "penaltyStat": { "_comment": "A group's drawback for a family stat marked penalty, by hand where the matcher should not guess; the matcher works out the rest.", "38": 983, "329": 796 },
+  "mainStat": {
+    "38": 72, "329": 1159,
+    "53": 64, "55": 64, "74": 64,
+    "506": 51, "507": 51, "508": 51, "509": 51, "510": 51, "511": 51, "524": 51, "771": 51, "1245": 51, "1673": 51, "1674": 51,
+    "46": 20, "40": 68, "1156": 68, "62": 84, "1199": 84,
+    "65": 20, "52": 54, "71": 97, "68": 90, "54": 77, "464": 77, "483": 77,
+    "76": 73, "212": 309, "209": 767, "211": 767, "213": 767, "1395": 847, "1396": 847,
+    "201": 54, "208": 54, "291": 54, "379": 54, "1122": 902, "650": 1045,
+    "41": 68, "1697": 68, "325": 84, "1698": 84,
+    "1986": 64, "4060": 64, "862": 51, "1672": 20, "737": 77, "4138": 77, "2018": 84
+  },
+  "match": {
+    "_comment": "Generic matching (server/lib/matcher.js, doc/REVERIE_MODIFICATIONS.md \"Generic matching\"). A family works on every module group where the engine accepts it on most modules and the family's `match` filters pass; `groups` above are always added and `notGroups` taken away. `slots` are the slot kinds considered (rigs are left out). `excludeGroups` are module groups no schematic works on: superweapons, jump portal generators, cynosural fields, entosis links, clone vat bays, siege and phenomena modules, compressors, scanners, jump drives, probe and novelty launchers and other special equipment. A group's main stat is its hand `mainStat`, else the first of `mainStatOrder` most of its modules have, else the first attribute their effects apply that is not in `notMain`, not low-is-good and not an overload or heat attribute. Check the result with `node mods/reverie-modifications/tools/coverage.js`.",
+    "slots": ["high", "med", "low"],
+    "customFrom": 990000,
+    "excludeGroups": [47, 48, 80, 82, 96, 315, 316, 330, 481, 501, 512, 515, 538, 588, 589, 590, 658, 815, 842, 899, 1189, 1226, 1289, 1299, 1313, 1533, 1706, 1770, 1815, 2004, 2008, 4117, 4127, 4174, 4184, 4769, 4807],
+    "mainStatOrder": [64, 68, 84, 83, 77, 97, 90, 902, 1045, 767, 847, 309, 20, 51, 54],
+    "notMain": [4, 9, 30, 50, 6, 796, 983]
+  },
+  "minerals": [34, 35, 36, 37, 38, 39, 40, 11399],
+  "families": [
+    {
+      "key": "overbored", "index": 0, "name": "Overbored Barrel", "kind": "turret",
+      "groups": ["turrets"],
+      "stats": [{ "attr": 64, "step": 0.025 }, { "attr": 160, "step": -0.03 }, { "attr": 158, "step": 0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25593, 25612]
+    },
+    {
+      "key": "rapidFeed", "index": 1, "name": "Rapid Feed", "kind": "weapon",
+      "groups": ["turrets", "launchers"],
+      "stats": [{ "attr": 51, "step": -0.025 }, { "attr": 1795, "step": 0.05, "optional": true }, { "attr": 6, "step": 0.04, "optional": true }, { "attr": 64, "step": 0.015, "optional": true, "fromTier": 4 }],
+      "salvage": [25601, 25620]
+    },
+    {
+      "key": "longFocus", "index": 2, "name": "Long Focus", "kind": "turret",
+      "groups": ["turrets"],
+      "stats": [{ "attr": 54, "step": 0.03 }, { "attr": 158, "step": 0.03, "optional": true }, { "attr": 160, "step": -0.025 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25588, 25607]
+    },
+    {
+      "key": "gyroMount", "index": 3, "name": "Gyro Mount", "kind": "turret",
+      "groups": ["turrets"],
+      "stats": [{ "attr": 160, "step": 0.03 }, { "attr": 54, "step": -0.025 }, { "attr": 51, "step": -0.015, "fromTier": 4 }],
+      "salvage": [25599, 25618]
+    },
+    {
+      "key": "overburn", "index": 4, "name": "Overburn Injector", "kind": "propulsion",
+      "groups": ["propulsion"],
+      "match": { "projected": false },
+      "stats": [{ "attr": 20, "step": 0.025 }, { "attr": 6, "step": 0.05 }, { "attr": 554, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25602, 25621]
+    },
+    {
+      "key": "quietPlume", "index": 5, "name": "Quiet Plume", "kind": "propulsion",
+      "groups": ["propulsion"],
+      "stats": [{ "attr": 554, "step": -0.04 }, { "attr": 20, "step": -0.02 }, { "attr": 6, "step": -0.03, "fromTier": 4 }],
+      "salvage": [25602, 25623]
+    },
+    {
+      "key": "overchargedEmitter", "index": 6, "name": "Overcharged Emitter", "kind": "shield",
+      "groups": ["shieldBoosters"],
+      "match": { "projected": false },
+      "stats": [{ "attr": 68, "step": 0.025 }, { "attr": 6, "step": 0.04 }, { "attr": 73, "step": -0.015, "fromTier": 4 }],
+      "salvage": [25589, 25608]
+    },
+    {
+      "key": "rapidCycle", "index": 7, "name": "Rapid Cycle", "kind": "repair",
+      "groups": ["shieldBoosters", "armorRepairers", "remoteReps"],
+      "match": { "needsAny": [68, 84, 83, 90] },
+      "stats": [{ "attr": 73, "step": -0.02 }, { "attr": 6, "step": 0.04 }, { "attr": 68, "step": 0.015, "optional": true, "fromTier": 4 }, { "attr": 84, "step": 0.015, "optional": true, "fromTier": 4 },
+        { "attr": 83, "step": 0.015, "optional": true, "fromTier": 4 }, { "attr": 90, "step": 0.015, "optional": true, "fromTier": 4 }],
+      "salvage": [25592, 25611]
+    },
+    {
+      "key": "denseNanite", "index": 8, "name": "Dense Nanite Feed", "kind": "armor",
+      "groups": ["armorRepairers"],
+      "match": { "projected": false },
+      "stats": [{ "attr": 84, "step": 0.025, "optional": true }, { "attr": 83, "step": 0.025, "optional": true }, { "attr": 73, "step": 0.02 }, { "attr": 6, "step": -0.02, "fromTier": 4 }],
+      "salvage": [25590, 25609]
+    },
+    {
+      "key": "efficientCoupling", "index": 9, "name": "Efficient Coupling", "kind": "capacitor",
+      "works": "most active modules that draw from the capacitor",
+      "groups": ["turrets", "propulsion", "shieldBoosters", "armorRepairers", "webs", "scramblers", "neutralizers", "miners",
+        "sensorBoosters", 209, 213, 1396, "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps"],
+      "stats": [{ "attr": 6, "step": -0.04 }, { "main": true, "step": -0.015 }, { "attr": 50, "step": -0.02, "fromTier": 4 }],
+      "salvage": [25603, 25622]
+    },
+    {
+      "key": "wideField", "index": 10, "name": "Wide Field", "kind": "tackle",
+      "works": "stasis webifiers, warp scramblers, energy neutralizers, energy nosferatu, electronic warfare modules and remote assistance modules",
+      "groups": ["webs", "scramblers", "neutralizers", "nosferatu", "ecm", "dampeners", "disruptors", "painters", 209, "remoteReps"],
+      "match": { "projected": true, "without": [64, 77, 902, 1045] },
+      "notGroups": ["miners"],
+      "stats": [{ "attr": 54, "step": 0.04 }, { "attr": 6, "step": 0.05, "optional": true }, { "attr": 73, "step": 0.03, "optional": true }, { "attr": 2044, "step": 0.03, "optional": true, "fromTier": 4 }, { "attr": 50, "step": -0.02, "fromTier": 4 }],
+      "salvage": [25588, 25607]
+    },
+    {
+      "key": "deepGrip", "index": 11, "name": "Deep Grip", "kind": "tackle",
+      "groups": ["webs"],
+      "stats": [{ "attr": 20, "step": 0.02 }, { "attr": 54, "step": -0.03 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25594, 25613]
+    },
+    {
+      "key": "heavyDrain", "index": 12, "name": "Heavy Drain", "kind": "drain",
+      "groups": ["neutralizers", "nosferatu"],
+      "notGroups": [67],
+      "stats": [{ "attr": 97, "step": 0.03, "optional": true }, { "attr": 90, "step": 0.03, "optional": true }, { "attr": 54, "step": -0.03 }, { "attr": 73, "step": -0.015, "optional": true, "fromTier": 4 }],
+      "salvage": [25598, 25617]
+    },
+    {
+      "key": "deepCut", "index": 13, "name": "Deep Cut", "kind": "mining",
+      "groups": ["miners"],
+      "stats": [{ "attr": 77, "step": 0.025 }, { "attr": 3154, "step": 0.05, "optional": true }, { "attr": 73, "step": 0.015, "optional": true }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25591, 25610]
+    },
+    {
+      "key": "cleanCut", "index": 14, "name": "Clean Cut", "kind": "mining",
+      "groups": ["miners"],
+      "stats": [{ "attr": 3154, "step": -0.05 }, { "attr": 77, "step": -0.015 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25604, 25623]
+    },
+    {
+      "key": "leanHousing", "index": 15, "name": "Lean Housing", "kind": "fitting",
+      "works": "almost every module, from weapons and propulsion to shield extenders and armor plates",
+      "groups": ["turrets", "launchers", "propulsion", "shieldBoosters", "armorRepairers", "webs", "scramblers", "neutralizers", "nosferatu", "miners",
+        "capBoosters", "sensorBoosters", "trackingMods", "guidanceMods", "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps"],
+      "stats": [{ "attr": 50, "step": -0.04 }, { "attr": 30, "step": -0.04 }, { "main": true, "step": -0.02 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25595, 25614]
+    },
+    {
+      "key": "tunedLattice", "index": 16, "name": "Tuned Lattice", "kind": "hardener",
+      "groups": ["shieldHardeners", "armorHardeners", "resistAmps"],
+      "stats": [
+        { "attr": 984, "step": 0.03, "optional": true }, { "attr": 985, "step": 0.03, "optional": true },
+        { "attr": 986, "step": 0.03, "optional": true }, { "attr": 987, "step": 0.03, "optional": true },
+        { "attr": 6, "step": 0.05, "optional": true }, { "attr": 50, "step": 0.03, "optional": true }, { "attr": 30, "step": 0.03, "optional": true },
+        { "attr": 1208, "step": 0.1, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25606, 25625]
+    },
+    {
+      "key": "coldLattice", "index": 17, "name": "Cold Lattice", "kind": "hardener",
+      "groups": ["shieldHardeners", "armorHardeners"],
+      "stats": [
+        { "attr": 6, "step": -0.05 },
+        { "attr": 984, "step": -0.015, "optional": true }, { "attr": 985, "step": -0.015, "optional": true },
+        { "attr": 986, "step": -0.015, "optional": true }, { "attr": 987, "step": -0.015, "optional": true },
+        { "attr": 50, "step": -0.03, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25606, 25622]
+    },
+    {
+      "key": "quickCharge", "index": 18, "name": "Quick Charge", "kind": "capacitor",
+      "groups": ["capBoosters"],
+      "match": false,
+      "stats": [{ "attr": 73, "step": -0.025 }, { "attr": 1795, "step": 0.05 }, { "attr": 30, "step": -0.03, "fromTier": 4 }],
+      "salvage": [25592, 25622]
+    },
+    {
+      "key": "longSight", "index": 19, "name": "Long Sight", "kind": "sensor",
+      "groups": ["sensorBoosters"],
+      "notGroups": ["dampeners"],
+      "stats": [{ "attr": 309, "step": 0.03 }, { "attr": 566, "step": -0.02 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25588, 25616]
+    },
+    {
+      "key": "quickLock", "index": 20, "name": "Quick Lock", "kind": "sensor",
+      "groups": ["sensorBoosters"],
+      "notGroups": ["dampeners"],
+      "stats": [{ "attr": 566, "step": 0.03 }, { "attr": 309, "step": -0.02 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
+      "salvage": [25600, 25616]
+    },
+    {
+      "key": "fineTracking", "index": 21, "name": "Fine Tracking", "kind": "guidance",
+      "groups": ["trackingMods"],
+      "stats": [{ "attr": 767, "step": 0.03 }, { "attr": 351, "step": -0.02, "optional": true }, { "attr": 349, "step": -0.02, "optional": true }, { "attr": 50, "step": -0.03, "fromTier": 4 }],
+      "salvage": [25599, 25619]
+    },
+    {
+      "key": "farReach", "index": 22, "name": "Far Reach", "kind": "guidance",
+      "groups": ["trackingMods"],
+      "stats": [{ "attr": 351, "step": 0.03 }, { "attr": 349, "step": 0.03, "optional": true }, { "attr": 767, "step": -0.025 }, { "attr": 50, "step": -0.03, "fromTier": 4 }],
+      "salvage": [25588, 25618]
+    },
+    {
+      "key": "smartFuse", "index": 23, "name": "Smart Fuse", "kind": "guidance",
+      "groups": ["guidanceMods"],
+      "notGroups": ["disruptors"],
+      "stats": [
+        { "attr": 847, "step": 0.03 }, { "attr": 848, "step": 0.03, "optional": true },
+        { "attr": 547, "step": -0.02 }, { "attr": 596, "step": -0.02, "optional": true },
+        { "attr": 50, "step": -0.03, "fromTier": 4 }
+      ],
+      "salvage": [25601, 25619]
+    },
+    {
+      "key": "longBurn", "index": 24, "name": "Long Burn", "kind": "guidance",
+      "groups": ["guidanceMods"],
+      "notGroups": ["disruptors"],
+      "stats": [
+        { "attr": 547, "step": 0.03 }, { "attr": 596, "step": 0.03, "optional": true },
+        { "attr": 847, "step": -0.025 }, { "attr": 848, "step": -0.025, "optional": true },
+        { "attr": 50, "step": -0.03, "fromTier": 4 }
+      ],
+      "salvage": [25602, 25620]
+    },
+    {
+      "key": "strongSignal", "index": 25, "name": "Strong Signal", "kind": "ewar",
+      "groups": ["ecm", "dampeners", "disruptors"],
+      "match": { "projected": true },
+      "notGroups": [209, 290],
+      "stats": [
+        { "attr": 238, "step": 0.03, "optional": true }, { "attr": 239, "step": 0.03, "optional": true },
+        { "attr": 240, "step": 0.03, "optional": true }, { "attr": 241, "step": 0.03, "optional": true },
+        { "attr": 309, "step": 0.03, "optional": true }, { "attr": 566, "step": 0.03, "optional": true },
+        { "attr": 767, "step": 0.03, "optional": true }, { "attr": 351, "step": 0.03, "optional": true },
+        { "attr": 349, "step": 0.03, "optional": true }, { "attr": 847, "step": 0.03, "optional": true },
+        { "attr": 848, "step": 0.03, "optional": true }, { "attr": 547, "step": 0.03, "optional": true },
+        { "attr": 596, "step": 0.03, "optional": true },
+        { "attr": 6, "step": 0.05 },
+        { "attr": 54, "step": 0.02, "fromTier": 4 }
+      ],
+      "salvage": [25597, 25607]
+    },
+    {
+      "key": "brightPaint", "index": 26, "name": "Bright Paint", "kind": "ewar",
+      "groups": ["painters"],
+      "stats": [{ "attr": 554, "step": 0.03 }, { "attr": 6, "step": 0.04 }, { "attr": 54, "step": 0.02, "fromTier": 4 }],
+      "salvage": [25588, 25617]
+    },
+    {
+      "key": "hardCharge", "index": 27, "name": "Hard Charge", "kind": "damage",
+      "groups": ["damageMods", "droneDamage"],
+      "match": { "active": false },
+      "stats": [
+        { "attr": 64, "step": 0.04, "optional": true, "around": true },
+        { "attr": 213, "step": 0.04, "optional": true, "around": true },
+        { "attr": 1255, "step": 0.03, "optional": true },
+        { "attr": 50, "step": 0.04 },
+        { "attr": 204, "step": 0.015, "optional": true, "around": true, "fromTier": 4 }
+      ],
+      "salvage": [25593, 25618]
+    },
+    {
+      "key": "lightBreech", "index": 28, "name": "Light Breech", "kind": "damage",
+      "groups": ["damageMods"],
+      "stats": [
+        { "attr": 204, "step": 0.04, "around": true },
+        { "attr": 64, "step": -0.02, "optional": true, "around": true },
+        { "attr": 213, "step": -0.02, "optional": true, "around": true },
+        { "attr": 50, "step": -0.03, "fromTier": 4 }
+      ],
+      "salvage": [25595, 25612]
+    },
+    {
+      "key": "keenEdge", "index": 29, "name": "Keen Edge", "kind": "salvage",
+      "groups": ["salvagers"],
+      "stats": [{ "attr": 902, "step": 0.04 }, { "attr": 73, "step": 0.03 }, { "attr": 54, "step": 0.03, "fromTier": 4 }],
+      "salvage": [25604, 25623]
+    },
+    {
+      "key": "longArm", "index": 30, "name": "Long Arm", "kind": "salvage",
+      "groups": ["salvagers", "tractors"],
+      "match": { "needsAny": [902, 1045] },
+      "stats": [{ "attr": 54, "step": 0.04 }, { "attr": 1045, "step": 0.02, "optional": true }, { "attr": 6, "step": 0.05 }, { "attr": 73, "step": -0.02, "fromTier": 4 }],
+      "salvage": [25594, 25613]
+    },
+    {
+      "key": "strongFlow", "index": 31, "name": "Strong Flow", "kind": "remote",
+      "groups": ["remoteReps"],
+      "match": { "projected": true },
+      "stats": [{ "attr": 68, "step": 0.025, "optional": true }, { "attr": 84, "step": 0.025, "optional": true }, { "attr": 83, "step": 0.025, "optional": true }, { "attr": 90, "step": 0.025, "optional": true },
+        { "attr": 6, "step": 0.04 }, { "attr": 54, "step": 0.02, "fromTier": 4 }],
+      "salvage": [25589, 25609]
+    },
+    {
+      "key": "fineCalibration", "index": 32, "name": "Fine Calibration", "kind": "fitting",
+      "works": "passive modules such as shield extenders, armor plates, capacitor batteries, power diagnostic systems and inertial stabilizers",
+      "groups": [38, 329],
+      "match": { "active": false, "without": [64, 213, 1255, 204, 984, 267, 271, 974] },
+      "stats": [{ "main": true, "gain": true, "step": 0.025 }, { "attr": 50, "step": 0.05, "optional": true }, { "attr": 30, "step": 0.05, "optional": true },
+        { "penalty": true, "shrink": true, "step": 0.03, "optional": true, "fromTier": 4 },
+        { "penalty": true, "step": 0.04, "optional": true }],
+      "salvage": [25605, 25624]
+    },
+    {
+      "key": "hotCore", "index": 33, "name": "Hot Core", "kind": "weapon",
+      "works": "smart bombs",
+      "groups": [72],
+      "match": { "active": true, "needsAny": [114, 116, 117, 118] },
+      "stats": [
+        { "attr": 114, "step": 0.025, "optional": true }, { "attr": 116, "step": 0.025, "optional": true },
+        { "attr": 117, "step": 0.025, "optional": true }, { "attr": 118, "step": 0.025, "optional": true },
+        { "attr": 6, "step": 0.05 }, { "attr": 99, "step": 0.03, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25596, 25615]
+    },
+    {
+      "key": "bracedFrame", "index": 34, "name": "Braced Frame", "kind": "hardener",
+      "works": "damage controls and reactive armor hardeners",
+      "groups": [60, 1150],
+      "match": { "needsAny": [267, 271, 974] },
+      "stats": [
+        { "attr": 267, "step": 0.03, "optional": true }, { "attr": 268, "step": 0.03, "optional": true },
+        { "attr": 269, "step": 0.03, "optional": true }, { "attr": 270, "step": 0.03, "optional": true },
+        { "attr": 271, "step": 0.03, "optional": true }, { "attr": 272, "step": 0.03, "optional": true },
+        { "attr": 273, "step": 0.03, "optional": true }, { "attr": 274, "step": 0.03, "optional": true },
+        { "attr": 974, "step": 0.03, "optional": true }, { "attr": 975, "step": 0.03, "optional": true },
+        { "attr": 976, "step": 0.03, "optional": true }, { "attr": 977, "step": 0.03, "optional": true },
+        { "attr": 50, "step": 0.05 }, { "attr": 6, "step": 0.04, "optional": true },
+        { "attr": 1849, "step": 0.05, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25606, 25625]
+    }
+  ],
+  "components": {
+    "_comment": "What one application asks for, by tier. `common` and `rare` are the family's two salvage types (salvage[0], salvage[1]); minerals are type IDs. Salvage, minerals and slots are multiplied by the module's size (1, 2, 4 or 8). Spare modules are any version of the module being modified (server/variations.json, else its market group), never the module itself, and never fitted or modified themselves; the pilot picks which ones. A slot takes `quantity` of any one type from its `groups`, which the pilot picks as an industry job's decryptor is picked; it changes only what is used up, never the outcome. Every slot must be findable in the world: criminal tags and insignia drop from pirate and navy wrecks, Tier 3 and Tier 4 planetary commodities come from colonies, and Sleeper components from drifters and the ancient sites in the weave. The user's rule (2026-11-27): each tier costs about five times the one before, aiming at 1M, 5M, 25M, 125M and 625M ISK for a Small module at traded prices, since a tier V on an officer module is very strong. Each tier also brings in an activity the tier below did not need. Check the ladder with scratchpad t5cost.js or the README table after a change.",
+    "1": { "common": 20, "rare": 0, "minerals": { "35": 1500, "38": 300 }, "spare": 0 },
+    "2": { "common": 40, "rare": 10, "minerals": { "38": 800, "39": 300, "40": 50 }, "spare": 1 },
+    "3": {
+      "common": 60, "rare": 30, "minerals": { "39": 1000, "40": 600, "11399": 300 }, "spare": 2,
+      "slots": [
+        { "key": "tags", "name": "Tags", "rule": "Any criminal tag or empire insignia", "groups": [370, 409], "quantity": 300 }
+      ]
+    },
+    "4": {
+      "common": 100, "rare": 60, "minerals": { "39": 2500, "40": 2000, "11399": 1000 }, "spare": 3,
+      "slots": [
+        { "key": "tags", "name": "Tags", "rule": "Any criminal tag or empire insignia", "groups": [370, 409], "quantity": 1000 },
+        { "key": "commodities", "name": "Planetary Commodities", "rule": "Any Tier 3 planetary commodity", "groups": [1040], "quantity": 450 },
+        { "key": "sleeper", "name": "Sleeper Components", "rule": "Any Sleeper component", "groups": [880], "quantity": 180 }
+      ]
+    },
+    "5": {
+      "common": 150, "rare": 100, "minerals": { "39": 8000, "40": 8000, "11399": 4000 }, "spare": 4,
+      "slots": [
+        { "key": "tags", "name": "Tags", "rule": "Any criminal tag or empire insignia", "groups": [370, 409], "quantity": 3000 },
+        { "key": "commodities", "name": "Planetary Commodities", "rule": "Any Tier 3 planetary commodity", "groups": [1040], "quantity": 1500 },
+        { "key": "sleeper", "name": "Sleeper Components", "rule": "Any Sleeper component", "groups": [880], "quantity": 400 },
+        { "key": "advanced", "name": "Advanced Commodities", "rule": "Any Tier 4 planetary commodity", "groups": [1041], "quantity": 220 }
+      ]
+    }
+  },
+  "sizes": {
+    "_comment": "Module size from chargeSize (attribute 128) when it has one, else from its powergrid need.",
+    "chargeSize": { "1": 1, "2": 2, "3": 4, "4": 8 },
+    "powergrid": [[25, 1], [250, 2], [2500, 4], [1e12, 8]]
+  },
+  "drops": {
+    "_comment": "Where schematics turn up (server/lib/drops.js). `chance` is the chance that one wreck holds a schematic, multiplied by the hull's `sizeFactor`; `tiers` are the weights of tiers I to V. A rank is read from the NPC's group and name: officers, faction (Dread Guristas, navies...), elite (commanders, overseers, high-ranked names) or common. A kill in a generated system uses `weave` by the system's depth (1 to 6) instead. `themes` keep a miner to mining schematics and a drone to drone-like ones; any other NPC can carry any family.",
+    "wreck": {
+      "common": { "chance": 0.015, "tiers": [80, 20, 0, 0, 0] },
+      "elite": { "chance": 0.04, "tiers": [25, 40, 25, 10, 0] },
+      "faction": { "chance": 0.07, "tiers": [10, 25, 35, 30, 0] },
+      "officer": { "chance": 0.5, "tiers": [0, 0, 20, 45, 35] }
+    },
+    "sizeFactor": { "frigate": 1, "destroyer": 1.2, "cruiser": 1.6, "battlecruiser": 2, "battleship": 2.5, "capital": 4 },
+    "weave": [
+      { "chance": 0.03, "tiers": [60, 40, 0, 0, 0] },
+      { "chance": 0.04, "tiers": [30, 45, 25, 0, 0] },
+      { "chance": 0.05, "tiers": [10, 35, 40, 15, 0] },
+      { "chance": 0.06, "tiers": [0, 20, 40, 35, 5] },
+      { "chance": 0.08, "tiers": [0, 5, 30, 45, 20] },
+      { "chance": 0.1, "tiers": [0, 0, 15, 45, 40] }
+    ],
+    "containers": {
+      "_comment": "Relic, data and other site containers, filled once when the site is laid out. By the system's security, or by the weave's depth (`weaveChance`, tiers from `weave`).",
+      "highsec": { "chance": 0.04, "tiers": [70, 30, 0, 0, 0] },
+      "lowsec": { "chance": 0.07, "tiers": [40, 40, 20, 0, 0] },
+      "nullsec": { "chance": 0.1, "tiers": [15, 35, 35, 15, 0] },
+      "wormhole": { "chance": 0.12, "tiers": [5, 25, 40, 25, 5] },
+      "weaveChance": [0.08, 0.1, 0.12, 0.14, 0.17, 0.2]
+    },
+    "derelicts": {
+      "_comment": "Each hull section that comes loose from a weave landmark, by depth; tiers from `weave`.",
+      "chance": [0.1, 0.12, 0.15, 0.18, 0.22, 0.28]
+    },
+    "salvage": {
+      "_comment": "Each successful salvage of a wreck, from a salvager or a salvage drone. The tiers are the `wreck` weights of the rank of the NPC the wreck came from, so a common pirate's wreck never gives more than tier II. Only NPC wrecks roll, so a player's wreck or a cut panel gives nothing.",
+      "chance": 0.001
+    },
+    "reprocess": {
+      "_comment": "Each module reprocessed, one roll per unit. The schematic is for a family that works on that kind of module when there is one, and the tier follows the module's meta group: Tech I and meta modules, Tech II, storyline and faction, deadspace, and officer.",
+      "chance": 0.005,
+      "tiers": {
+        "tech1": [85, 15, 0, 0, 0],
+        "tech2": [40, 40, 20, 0, 0],
+        "faction": [15, 35, 35, 15, 0],
+        "deadspace": [5, 20, 35, 35, 5],
+        "officer": [0, 10, 30, 40, 20]
+      }
+    },
+    "finds": {
+      "_comment": "While mutaplasmids are retired, the weave's rolled finds (depth 3 and deeper, odds in space/weaveFinds.js) come out as modules already modified with these schematics (server/lib/finds.js). By depth: `tiers` are the weights of tiers I to V for each family worked in, `families` the fewest and most families in one module. `fill` is how far toward the tier's ceiling each family goes, as the least and most share.",
+      "tiers": {
+        "3": [30, 50, 20, 0, 0],
+        "4": [10, 35, 40, 15, 0],
+        "5": [0, 15, 40, 35, 10],
+        "6": [0, 0, 25, 45, 30]
+      },
+      "families": { "3": [1, 1], "4": [1, 2], "5": [1, 2], "6": [2, 3] },
+      "fill": [0.5, 1]
+    },
+    "themes": {
+      "miner": ["deepCut", "cleanCut", "efficientCoupling", "leanHousing"],
+      "drone": ["overburn", "quietPlume", "wideField", "heavyDrain", "efficientCoupling", "leanHousing"]
+    }
+  }
+}

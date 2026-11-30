@@ -1,0 +1,16 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-modifications",
+  "processes": ["game"],
+  "claims": {
+    "types": [[988000, 988999]],
+    "groups": [990060],
+    "marketGroups": [[990140, 990159]],
+    "messages": [[9713000, 9713999]],
+    "icons": [2533, 2534, 2535, 2671, 2672, 2673, 3003, 3004, 3005, 3008, 3009, 3011, 3267, 3268, 3339, 3340, 10156, 10157]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/modifications.py"]
+  }
+}
