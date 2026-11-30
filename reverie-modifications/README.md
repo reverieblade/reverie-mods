@@ -91,4 +91,6 @@ Change them in the launcher's Configure form. They apply at once, with no restar
 
 ## Install
 
-Field Modifications needs Reverie's Core. Install both with the EveJS Launcher, or put the folder in `mods/` and run `node mods/reverie-core/cli.js enable reverie-modifications`. The schematics are new items, so the client needs a patch with the client closed: `node mods/reverie-core/cli.js client apply`.
+Field Modifications needs Reverie Core 0.4.1 and Reverie Client Data 0.1.1. In the EveJS Launcher, close the EVE client, add the ZIPs with Add ZIP in that order, enable them and choose Apply & Restart. Reverie Client Data writes the schematics into your client, so without it they stay switched off.
+
+Without the launcher, put the folder in `mods/` and run `node mods/reverie-core/cli.js enable reverie-modifications`, then patch the client with it closed: `node mods/reverie-core/cli.js client apply`.

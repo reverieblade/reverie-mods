@@ -407,6 +407,35 @@ test("login scripts send the core's icon fix first when the layer has types", ()
   assert.strictEqual(edits.sources[0].id, "reverie.reverie-core");
 });
 
+// The launcher starts the server before it writes a new mod's layer into the client, and login
+// scripts can only be registered at start, so they come from the installed mods' composition.
+test("login scripts come from the installed mods when the client's layer is behind them", () => {
+  const log = { warn() {}, info() {} };
+  const saved = { mods: [{ id: "alpha", version: "1.0.0" }], scripts: [{ mod: "alpha", file: "a.py" }] };
+  const freshLayer = { mods: [{ id: "alpha", version: "1.0.0" }, { id: "beta", version: "0.1.0" }], scripts: [{ mod: "alpha", file: "a.py" }, { mod: "beta", file: "b.py" }] };
+  let composed = 0;
+  const stub = (installed, errors = []) => ({
+    layerMods: () => ({ mods: installed }),
+    compose: () => { composed += 1; return { layer: freshLayer, errors }; },
+  });
+  const active = { active: true, layer: saved };
+  const same = loginScripts.scriptLayer(active, log, stub([{ id: "alpha", version: "1.0.0" }]));
+  assert.strictEqual(same.layer, saved);
+  assert.strictEqual(same.fresh, false);
+  assert.strictEqual(composed, 0, "an up-to-date client layer is used without composing");
+  const added = loginScripts.scriptLayer(active, log, stub([{ id: "alpha", version: "1.0.0" }, { id: "beta", version: "0.1.0" }]));
+  assert.strictEqual(added.layer, freshLayer);
+  assert.strictEqual(added.fresh, true);
+  const updated = loginScripts.scriptLayer(active, log, stub([{ id: "alpha", version: "1.1.0" }]));
+  assert.strictEqual(updated.fresh, true, "an updated mod's scripts come from the new composition");
+  const firstInstall = loginScripts.scriptLayer({ active: false, layer: null, reason: "the client is not patched yet" }, log, stub([{ id: "alpha", version: "1.0.0" }]));
+  assert.strictEqual(firstInstall.layer, freshLayer, "a first install sends the scripts before the client was ever patched");
+  const broken = loginScripts.scriptLayer(active, log, stub([{ id: "beta", version: "0.1.0" }], ["claims overlap"]));
+  assert.strictEqual(broken.layer, saved, "a composition with errors falls back to the saved layer");
+  const offBroken = loginScripts.scriptLayer({ active: false, layer: null }, log, stub([{ id: "beta", version: "0.1.0" }], ["claims overlap"]));
+  assert.strictEqual(offBroken.layer, null);
+});
+
 // The client patch's ledger: a layer of login scripts alone changes no client file, but the server
 // sends scripts only for the layer the ledger names, so the ledger has to stay.
 test("a script-only layer keeps the client patch ledger, an empty one removes it", () => {

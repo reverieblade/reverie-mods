@@ -15,8 +15,9 @@
 //
 // Delivery is set up once, in the game thread before the network handshake module loads, and the
 // runtime refuses new providers after the first login. A changed script therefore reaches clients
-// after the next server start. Scripts are sent only while the type layer is on, so a client
-// without the mod's types never runs code that expects them.
+// after the next server start. The scripts come from the layer the installed mods compose to, even
+// when the client has not been given that layer yet (see scriptLayer), because the launcher writes
+// it into the client before every launch.
 
 const fs = require("fs");
 const path = require("path");
@@ -117,6 +118,33 @@ function buildSources(layer, { modsDir = paths.modsDir } = {}) {
   return { sources: out, problems };
 }
 
+const modKeys = (mods) => (mods || []).map((mod) => `${String(mod.id).toLowerCase()}@${mod.version || ""}`).sort().join(",");
+
+// The layer the scripts come from. The saved layer is the one last written into the client. When
+// a mod is first installed, added or updated, though, the launcher starts the server first and
+// writes the new layer into the client only as the client launches, and the runtime takes no new
+// provider after the first login. So when the saved layer is not the one the installed mods
+// compose to now, the scripts come from a fresh composition, which is what the client will have
+// by the time it logs in. This costs a compose (about 0.3 s) only on those starts.
+function scriptLayer(layerState, log, composeModule = null) {
+  const saved = layerState.active ? layerState.layer : null;
+  try {
+    const compose = composeModule || require("../client/compose");
+    const { mods } = compose.layerMods();
+    if (saved && modKeys(saved.mods) === modKeys(mods)) return { layer: saved, fresh: false };
+    const result = compose.compose();
+    if (result.errors.length) {
+      log.warn(`client scripts: the installed mods do not compose (${result.errors[0]}), so the scripts come from the saved layer`);
+      return { layer: saved, fresh: false };
+    }
+    if (!result.layer.mods.length) return { layer: saved, fresh: false };
+    return { layer: result.layer, fresh: true };
+  } catch (error) {
+    log.warn(`client scripts: could not compose the installed mods (${error && error.message}), so the scripts come from the saved layer`);
+    return { layer: saved, fresh: false };
+  }
+}
+
 // Game thread only, at preload. Returns a status object; never throws.
 function startLoginScripts({ typeLayer, log }) {
   const state = { started: false, reason: "", providers: [], receipts: 0, failures: 0, problems: [] };
@@ -124,8 +152,13 @@ function startLoginScripts({ typeLayer, log }) {
     const { isMainThread } = require("worker_threads");
     if (!isMainThread) { state.reason = "not the main thread"; return state; }
     const layerState = typeLayer.read();
-    if (!layerState.active) { state.reason = `type layer off (${layerState.reason})`; return state; }
-    const { sources, problems } = buildSources(layerState.layer);
+    const chosen = scriptLayer(layerState, log);
+    if (!chosen.layer) { state.reason = `type layer off (${layerState.reason})`; return state; }
+    if (chosen.fresh) {
+      state.fromInstalledMods = true;
+      log.info("client scripts: the client's layer is behind the installed mods, so the scripts of the installed mods are sent; the launcher writes their layer into the client before it starts");
+    }
+    const { sources, problems } = buildSources(chosen.layer);
     state.problems = problems;
     for (const problem of problems) log.warn(`client scripts: ${problem}`);
     if (!sources.length) { state.reason = "no mod has client scripts"; return state; }
@@ -157,4 +190,4 @@ function startLoginScripts({ typeLayer, log }) {
   return state;
 }
 
-module.exports = { startLoginScripts, buildSources, preamble, pyString, providerID, VENDOR_SHA256 };
+module.exports = { startLoginScripts, buildSources, scriptLayer, preamble, pyString, providerID, VENDOR_SHA256 };
