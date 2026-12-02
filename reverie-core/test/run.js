@@ -510,6 +510,15 @@ test("the client patch follows a copied, moved, shared or updated client folder"
   assert.strictEqual(out.status, 0, (out.stderr || out.stdout || "").slice(-1500));
 });
 
+// The launcher runs the installed helper before it updates it, so the released 0.1.2 helper has
+// to get through its own update on this core (test/olderHelper.js).
+test("the Reverie Client Data 0.1.2 helper can be updated from a client another EveJS folder patched", () => {
+  const out = spawnSync(process.execPath, [path.join(CORE, "test", "olderHelper.js"), CORE, path.join(root, "older-helper")], {
+    encoding: "utf8", timeout: 60000, env: { ...process.env, NODE_OPTIONS: "" },
+  });
+  assert.strictEqual(out.status, 0, (out.stderr || out.stdout || "").slice(-1500));
+});
+
 // The hook bus alone: revision() moves on every change to the handlers and on nothing else.
 test("hook revision counts handlers turned on and off, not calls", () => {
   const saved = globalThis[Symbol.for("reverie.hooks")];

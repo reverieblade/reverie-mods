@@ -145,6 +145,8 @@ function remove({ tq, dryRun = false, log = () => {} } = {}) {
   }
   const out = patch.restore({ tq: client, dryRun, log });
   if (!dryRun) askServerToReload();
+  // An older helper fails the whole restore over a line that was left alone, see olderHelper.
+  if (olderHelper && out.left.length) { log(`Left alone: ${out.left.join(", ")}.`); return { tq: client, ...out, left: [] }; }
   return { tq: client, ...out };
 }
 
@@ -178,5 +180,49 @@ function askServerToReload() {
   fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ mods: [], typeLayer: true, at: new Date().toISOString() }, null, 2)}\n`);
   fs.renameSync(`${file}.tmp`, file);
 }
+
+// Reverie Client Data 0.1.2 and older refuse a client whose receipt was written from another
+// EveJS folder or names another client folder, and fail a restore that left a line alone. The
+// launcher runs that older helper before it replaces it, so the refusal would block the update
+// that removes it. True when such a helper loaded this file.
+const olderHelper = (() => {
+  try {
+    const main = require.main && require.main.filename;
+    if (!main || path.basename(main) !== "helper.js") return false;
+    const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(main), "evejs-launcher.mod.json"), "utf8").replace(/^﻿/, ""));
+    if (manifest.id !== "reverie-client") return false;
+    const [major, minor, fix] = String(manifest.version).split(".").map(Number);
+    return major === 0 && (minor < 1 || (minor === 1 && fix < 3));
+  } catch (error) { return false; }
+})();
+
+// For an older helper, the receipt the client carries is taken over before the helper reads it,
+// the way Reverie Client Data 0.1.3 does it in its own readReceipt. A patch whose record cannot
+// be found is left for the helper to refuse.
+function takeOverReceiptForOlderHelper() {
+  const at = process.argv.indexOf("--request");
+  if (at < 0) return;
+  const request = JSON.parse(fs.readFileSync(process.argv[at + 1], "utf8").replace(/^﻿/, ""));
+  const clientRoot = request && request.runtime && request.runtime.clientRoot;
+  const identity = request && request.mod && request.mod.identity;
+  if (!clientRoot || !identity) return;
+  const file = path.join(clientRoot, "_local", "mod-receipts", "reverie-client.json");
+  if (!fs.existsSync(file)) return;
+  let receipt = null;
+  try { receipt = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) { receipt = null; }
+  if (receipt && receipt.schemaVersion === 1 && receipt.modIdentity === identity && receipt.clientRoot === clientRoot) return;
+  let adopted = false;
+  if (receipt && receipt.schemaVersion === 1 && receipt.state !== "restored") {
+    const fromRoot = String(receipt.modIdentity || "").split("|")[0];
+    const copyOf = receipt.clientRoot && sameFolder(receipt.clientRoot, clientRoot) ? null : receipt.clientRoot;
+    adopted = adoptClient({ tq: clientRoot, fromRoot, copyOf });
+    if (!adopted && clientHasPatch(clientRoot) !== false) return;
+  }
+  if (!adopted) { fs.rmSync(file, { force: true }); return; }
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify({ ...receipt, modIdentity: identity, clientRoot, adopted: true, at: new Date().toISOString() }, null, 2));
+  fs.renameSync(temp, file);
+}
+if (olderHelper) { try { takeOverReceiptForOlderHelper(); } catch (error) { /* the helper gives its own reason */ } }
 
 module.exports = { install, remove, check, adoptClient, clientHasPatch, leaveOtherClient, askServerToReload };
