@@ -5,7 +5,7 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 | Mod | Version | What it does |
 | --- | --- | --- |
 | [Reverie Core](reverie-core) | 0.4.5 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. |
-| [Reverie Client Data](reverie-client) | 0.1.3 | Writes the new items, names, icons and blueprints of your installed Reverie mods into your EVE client, and puts the client's own files back when you disable or remove it. |
+| [Reverie Client Data](reverie-client) | 0.1.2 | Writes the new items, names, icons and blueprints of your installed Reverie mods into your EVE client, and puts the client's own files back when you disable or remove it. |
 | [Reverie's Holds and Bays](reverie-holds) | 0.2.2 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
 | [Reverie's Salvage and Reclamation](reverie-salvage) | 0.3.1 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
 | [Reverie's Field Modifications](reverie-modifications) | 0.1.0 | Adds schematics which let you upgrade your modules out in space, using the salvage and loot from the wrecks around you and a few minerals from your hold. Each schematic makes a fixed change to a module, usually improving one stat at the cost of another, and you can apply it again and again until the module reaches the limit of its tier. It replaces mutaplasmids. See its [README](reverie-modifications/README.md). |
@@ -14,7 +14,17 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 
 You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
 
-1. Download the ZIPs from the [releases page](../../releases). Each mod has its own release, tagged with the mod's name and version, for example `reverie-salvage-v0.2.1`.
+1. Download the current ZIPs:
+
+   | Mod | Download |
+   | --- | --- |
+   | Reverie Core | [reverie-core-0.4.5.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.4.5/reverie-core-0.4.5.zip) |
+   | Reverie Client Data | [reverie-client-0.1.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.2/reverie-client-0.1.2.zip) |
+   | Reverie's Holds and Bays | [reverie-holds-0.2.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.2/reverie-holds-0.2.2.zip) |
+   | Reverie's Salvage and Reclamation | [reverie-salvage-0.3.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.3.1/reverie-salvage-0.3.1.zip) |
+   | Reverie's Field Modifications | [reverie-modifications-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-modifications-v0.1.0/reverie-modifications-0.1.0.zip) |
+
+   This set was installed together from these downloads on 2026-12-02, in EveJS Launcher 1.0.105 with EveJS 261130.2. Older versions are on the [releases page](../../releases).
 2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation and Reverie's Field Modifications you want, in that order.
 3. Enable them and choose **Apply & Restart**.
 
