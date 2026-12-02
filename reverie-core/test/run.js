@@ -343,7 +343,46 @@ test("helper install counts an installed client package as a met requirement", (
   assert.strictEqual(missing.state, "failed");
   assert.match(missing.message, /requires missing-data/);
 });
-test("helper verify fails while the edit is missing", () => assert.strictEqual(helper("theta", "verify").state, "failed"));
+test("helper verify says a missing edit goes back at the next server start, and asks for nothing", () => {
+  const result = helper("theta", "verify");
+  assert.strictEqual(result.state, "ready", result.message);
+  assert.match(result.message, /next time the game server starts/);
+  assert.doesNotMatch(result.message, /[Dd]isable/);
+});
+test("helper puts back, before a server start, the edits an EveJS update took out", () => {
+  // The update replaces release files and keeps mods/: the file holds the release's text again.
+  const crypto = require("crypto");
+  const releaseText = ["// <o>", "exports.o = 1;", "// </o>", "// <p>", "exports.p = 1;", "// </p>", ""].join(CRLF);
+  const file = path.join(root, "server", "src", "lib", "updated.js");
+  write("server/src/lib/updated.js", releaseText);
+  // The game server's port, so the helper does not take a server running on this PC for its own.
+  write("config/server.json", JSON.stringify({ network: { serverPort: 1 } }));
+  const pin = (text) => crypto.createHash("sha256").update(text).digest("hex");
+  const edit = (tag, more = {}) => ({ path: "server/src/lib/updated.js", format: "text", start: `// <${tag}>`, end: `// </${tag}>`, value: `\nexports.${tag} = 2;\n`, ...more });
+  mod("omicron", { disabled: true, reverie: { reverieVersion: 1, id: "omicron", files: [
+    edit("o", { originalSha256: pin("\nexports.o = 1;\n") }), edit("p", { originalSha256: pin("\nexports.p = 1;\n") })] } });
+  const result = helper("omicron", "prepare_server_start");
+  assert.strictEqual(result.state, "ready", result.message);
+  assert.match(result.message, /put its changes back in server\/src\/lib\/updated\.js/);
+  assert.deepStrictEqual(result.contributions, []);
+  assert.deepStrictEqual(result.restartRequired, []);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), releaseText.replace("exports.o = 1;", "exports.o = 2;").replace("exports.p = 1;", "exports.p = 2;"));
+  const kept = fs.readdirSync(path.join(root, "_local", "reverie", "repairs"));
+  assert.strictEqual(kept.length, 1, "the replaced file is kept");
+  assert.match(helper("omicron", "prepare_server_start").message, /is in place/);
+  // Text that is not the release's own is never written over.
+  fs.writeFileSync(file, releaseText.replace("exports.o = 1;", "exports.o = 7;"));
+  const refused = helper("omicron", "prepare_server_start");
+  assert.strictEqual(refused.state, "failed");
+  assert.match(refused.message, /originalSha256/);
+  assert.match(fs.readFileSync(file, "utf8"), /exports\.o = 7;/);
+  // An edit with no pinned original has no proof of its place, so it is left for install.
+  write("server/src/lib/updated.js", releaseText);
+  mod("pi", { disabled: true, reverie: { reverieVersion: 1, id: "pi", files: [edit("o")] } });
+  const unpinned = helper("pi", "prepare_server_start");
+  assert.strictEqual(unpinned.state, "failed");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), releaseText);
+});
 test("cli enable applies a region, a staged file and a config key", () => {
   // enable ends with check, which fails on this tree's deliberate errors, so look for the line.
   const out = cli("enable", "eta");
@@ -456,6 +495,19 @@ test("a script-only layer keeps the client patch ledger, an empty one removes it
   } finally {
     if (savedLocal === undefined) delete process.env.REVERIE_LOCAL_DIR; else process.env.REVERIE_LOCAL_DIR = savedLocal;
   }
+});
+
+// The patch follows the client and EveJS folders the launcher is set to. It runs in a process of
+// its own (test/clientFolders.js), because lib/paths.js fixes its folders when it is first loaded.
+test("the client patch follows a copied, moved, shared or updated client folder", () => {
+  const work = path.join(root, "client-folders");
+  const fakeRoot = path.join(work, "evejs");
+  fs.mkdirSync(path.join(fakeRoot, "server"), { recursive: true });
+  const out = spawnSync(process.execPath, [path.join(CORE, "test", "clientFolders.js"), CORE, path.join(work, "clients")], {
+    encoding: "utf8", timeout: 60000,
+    env: { ...process.env, NODE_OPTIONS: "", REVERIE_REPO_ROOT: fakeRoot, REVERIE_LOCAL_DIR: path.join(fakeRoot, "_local") },
+  });
+  assert.strictEqual(out.status, 0, (out.stderr || out.stdout || "").slice(-1500));
 });
 
 // The hook bus alone: revision() moves on every change to the handlers and on nothing else.

@@ -64,14 +64,32 @@ function reply(request, fields) {
 
 function receiptFile(clientRoot) { return path.join(clientRoot, ...RECEIPT.split("/")); }
 
-function readReceipt(request) {
-  const file = receiptFile(request.runtime.clientRoot);
+const sameFolder = (a, b) => path.resolve(String(a)).toLowerCase() === path.resolve(String(b)).toLowerCase();
+
+// The receipt the client carries. One written by this install is returned as it is. One written
+// from another EveJS folder means the player kept the client and changed the EveJS folder: the
+// patch is taken over (reverie-core client/run.js adoptClient), so nothing has to be restored by
+// hand. One that names another client folder means this folder is a copy of a patched client, or
+// that client moved or renamed, and the patch is taken over the same way. Only a patch whose
+// record cannot be found anywhere is refused.
+function readReceipt(request, run) {
+  const clientRoot = request.runtime.clientRoot;
+  const file = receiptFile(clientRoot);
   if (!fs.existsSync(file)) return null;
-  const receipt = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
-  if (receipt.schemaVersion !== 1 || receipt.modIdentity !== request.mod.identity || receipt.clientRoot !== request.runtime.clientRoot) {
-    throw new Error("The client's Reverie receipt belongs to another install of this mod or another client folder.");
-  }
-  return receipt;
+  let receipt;
+  try { receipt = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) { return null; }
+  if (!receipt || receipt.schemaVersion !== 1) return null;
+  if (receipt.modIdentity === request.mod.identity && receipt.clientRoot === clientRoot) return receipt;
+  // The other install had already put the client's own files back.
+  if (receipt.state === "restored") return null;
+  const fromRoot = String(receipt.modIdentity || "").split("|")[0];
+  const here = receipt.clientRoot && sameFolder(receipt.clientRoot, clientRoot);
+  // A folder the receipt does not name is a copy of the patched client, or that client moved or renamed.
+  const copyOf = here ? null : receipt.clientRoot;
+  if (typeof run.adoptClient === "function" && run.adoptClient({ tq: clientRoot, fromRoot, copyOf })) return { ...receipt, adopted: true };
+  // A client update since then replaced every file Reverie had written, so nothing is left to take over.
+  if (typeof run.clientHasPatch === "function" && run.clientHasPatch(clientRoot) === false) return null;
+  throw new Error(`This client holds a Reverie patch made in ${receipt.clientRoot || "another folder"} from ${fromRoot || "another EveJS folder"} by an older Reverie Core, and the record of it cannot be found. Use a fresh copy of the client.`);
 }
 
 function writeReceipt(request, state, extra) {
@@ -103,7 +121,7 @@ function handle(request, coreDir) {
   const run = require(path.join(coreDir, "client", "run"));
   const lines = [];
   const log = (line) => lines.push(line);
-  const receipt = readReceipt(request);
+  const receipt = readReceipt(request, run);
   const tq = runtime.clientRoot;
 
   const doInstall = (verb) => {
@@ -111,30 +129,28 @@ function handle(request, coreDir) {
     writeReceipt(request, "active", { layerSha256: out.layerSha256, mods: out.layer.mods });
     const message = out.unchanged
       ? `The client already has the items of ${modList(out.layer.mods)}.`
-      : `${verb} the items of ${modList(out.layer.mods)} into the client. A running game server takes them within a few seconds.`;
-    return reply(request, { state: "ready", message, receipt: "active", restartRequired: [] });
+      : `${verb.replace("{mods}", modList(out.layer.mods))} A running game server takes them within a few seconds.`;
+    return reply(request, { state: "ready", message: [message, out.moved].filter(Boolean).join(" "), receipt: "active", restartRequired: [] });
   };
   const doRestore = () => {
     const out = run.remove({ tq, log });
-    if (out.left.length) {
-      writeReceipt(request, "recoverable", { left: out.left });
-      return reply(request, { state: "failed", message: `Another tool changed ${out.left.join(", ")} after Reverie did, so those were left. Restore that tool's patch, then disable this again.` });
-    }
     writeReceipt(request, "restored", {});
-    return reply(request, { state: "ready", message: "The client's own files are back in place.", receipt: "restored", restartRequired: [] });
+    // A file that a client update or another tool put in place since is not Reverie's to restore.
+    const left = out.left.length ? ` ${out.left.length} files that a client update or another tool changed since were left as they are.` : "";
+    return reply(request, { state: "ready", message: `${out.moved || "The client's own files are back in place."}${left}`, receipt: "restored", restartRequired: [] });
   };
 
   switch (request.action) {
-    case "install": return doInstall("Wrote");
+    case "install": return doInstall("Wrote the items of {mods} into the client.");
     case "prepare_disable":
     case "prepare_remove": return doRestore();
-    case "recover": return receipt && receipt.state === "restored" ? doRestore() : doInstall("Recovered and wrote");
+    case "recover": return receipt && receipt.state === "restored" ? doRestore() : doInstall("Recovered the client and wrote the items of {mods} into it.");
     case "verify": {
       if (receipt && receipt.state === "restored") return reply(request, { state: "ready", message: "Reverie Client Data is off.", receipt: "restored" });
       const state = run.check({ tq });
-      if (state.ok && receipt && receipt.state === "active") return reply(request, { state: "ready", message: `The client has the items of ${modList(state.mods)}.`, receipt: "active" });
+      if (state.ok && receipt && receipt.state === "active" && !receipt.adopted) return reply(request, { state: "ready", message: `The client has the items of ${modList(state.mods)}.`, receipt: "active" });
       // The mod list changed since install: bring the client up to it now, while it is closed.
-      return doInstall("Updated the client with");
+      return doInstall("Updated the client with the items of {mods}.");
     }
     default: return reply(request, { state: "failed", message: `Reverie Client Data does not handle ${request.action}.` });
   }

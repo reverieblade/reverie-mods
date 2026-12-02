@@ -67,7 +67,19 @@ function reply(request, fields) {
   };
 }
 
-// Everything the launcher asks, answered without touching the disk. Exported for tests.
+// Whether the game server of this installation is running, by its port in config/server.json.
+function gameServerRuns(root) {
+  let port = 26000;
+  try {
+    const text = fs.readFileSync(path.join(root, "config", "server.json"), "utf8");
+    const found = /"serverPort"\s*:\s*(\d+)/.exec(text);
+    if (found) port = Number(found[1]);
+  } catch (error) { /* the default port */ }
+  return require("./lib/portProbe").listening(port);
+}
+
+// Everything the launcher asks. Only prepare_server_start writes, and only to put back edits an
+// EveJS update took out. Exported for tests.
 function handle(request, modDir) {
   if (!request || request.protocol !== PROTOCOL) return reply(request, { state: "failed", message: "Unsupported helper protocol." });
   if (!ACTIONS.has(request.action)) return reply(request, { state: "failed", message: `Reverie mods do not handle ${request.action}.` });
@@ -105,9 +117,24 @@ function handle(request, modDir) {
   if (request.action === "verify" || request.action === "prepare_server_start") {
     const stale = resolved.results.filter((r) => r.state === "original" || r.state === "missing").map((r) => r.contribution.path);
     if (!stale.length) return reply(request, { state: "ready", message: `${name} is in place.` });
-    // An EveJS update replaced files this mod edits. Re-applying is the launcher's job (disable and
-    // enable runs install again); preparation may not propose edits of its own.
-    return reply(request, { state: "failed", message: `${name}'s changes are missing from ${[...new Set(stale)].join(", ")}, probably after an EveJS update. Disable and enable ${name} to put them back.` });
+    // An EveJS update replaced files this mod edits. They are put back here, before the server
+    // starts, so the player has nothing to disable and enable (lib/edits.js repair). A running
+    // game server keeps the code it loaded, so its files are left alone until it next starts.
+    const files = [...new Set(stale)];
+    const later = `${name}'s changes are put back in ${files.length === 1 ? "one file" : `${files.length} files`} the next time the game server starts.`;
+    if (request.action === "verify") return reply(request, { state: "ready", message: later });
+    if (gameServerRuns(root)) return reply(request, { state: "ready", message: later });
+    const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
+    const backupDir = path.join(root, "_local", "reverie", "repairs", `${stamp}-${mod.id}`);
+    let out;
+    try { out = edits.repair(resolved.results, { backupDir }); } catch (error) {
+      return reply(request, { state: "failed", message: `${name} could not put its changes back after the EveJS update: ${error && error.message || error}` });
+    }
+    const left = edits.resolveMod(mod, root).results.filter((r) => r.state === "original" || r.state === "missing").map((r) => r.contribution.path);
+    if (left.length) {
+      return reply(request, { state: "failed", message: `${name} could not put its changes back in ${[...new Set(left)].join(", ")} after the EveJS update, because the text there is not the release's own. Update ${name} for this EveJS version.` });
+    }
+    return reply(request, { state: "ready", message: `${name} put its changes back in ${out.written.join(", ")} after the EveJS update.` });
   }
 
   // install, recover: the mod has to fit beside the mods already on.

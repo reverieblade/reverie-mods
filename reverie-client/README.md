@@ -27,7 +27,17 @@ The launcher runs these while every client is closed:
 | `verify` (before each launch) | nothing when the client already has the layer the enabled mods compose to; when a Reverie mod was enabled, disabled or updated since, write the new layer now |
 | `prepare_disable`, `prepare_remove` | put every client file Reverie changed back to the client's own, remove the ledger and ask a running server to turn the layer off |
 
-Each reply carries a receipt at `<client tq>/_local/mod-receipts/reverie-client.json`, with the state `active`, `restored` or `recoverable`. When another tool changed one of the same index lines after Reverie did, the restore leaves that line alone and says so, and the receipt is `recoverable`.
+Each reply carries a receipt at `<client tq>/_local/mod-receipts/reverie-client.json`, with the state `active` or `restored`. When a client update or another tool changed one of the same index lines after Reverie did, the restore leaves that line alone and says so. The restore still finishes, and the receipt is `restored`.
+
+## Moving to another client or EveJS folder
+
+Reverie keeps one client patched, and it follows the folders the launcher is set to. Nothing has to be restored by hand.
+
+- When the launcher is pointed at another client folder, the old client gets its own files back and the new one is patched, at the next launch. If the old folder was deleted, the record of its patch is set aside as `_local/reverie/clientPatch.previous.json`.
+- When the launcher is pointed at another EveJS folder with the same client, that folder takes the patch over. It reads the ledger copy the client carries in `<client tq>/_local/reverie/clientPatch.json`, or the ledger of the EveJS folder that made the patch.
+- When the launcher is pointed at a copy of the patched client, the copy keeps the patch and the folder it was copied from gets its own files back.
+- When a client update replaced a file Reverie had changed, the new file is patched at the next launch.
+- Disabling Reverie Client Data restores whichever client holds the patch.
 
 The launcher shows a reply's message only when it is one line of plain text, and shows "Helper message must be bounded plain text." in its place otherwise. The helper therefore puts every message on one line and keeps the full error, with its stack, in `stderr.log` in the launcher's diagnostics folder, `<client tq>\_local\launcher-mods\helpers\<request>`.
 
@@ -45,4 +55,12 @@ node mods/reverie-core/cli.js client restore   [--client <tq folder>] [--dry-run
 
 ## Tested
 
-On 2026-11-25 the helper was driven the way the launcher drives it, against a copy of the demo client's index and patched files, with the Reverie Salvage layer. It ran install, verify, verify, prepare_disable, install, install and verify. All three index files came back byte for byte on restore, and a re-install gave the same bytes as the first. It has not yet run under the real launcher or been followed by a game in a patched client.
+On 2026-11-25 the helper was driven the way the launcher drives it, against a copy of the demo client's index and patched files, with the Reverie Salvage layer. It ran install, verify, verify, prepare_disable, install, install and verify. All three index files came back byte for byte on restore, and a re-install gave the same bytes as the first.
+
+On 2026-12-01 version 0.1.3 was run in EveJS Launcher 1.0.105 with EveJS 261130.2 and EVE client build 3724492. These steps were done in the launcher's own windows:
+
+- The client path in Settings was changed to a copy of the patched client, and then back. Each time the client that was left got its own files back, the other one was patched, and a logged-in client showed the mods' items with their names.
+- Reverie Client Data was disabled and enabled on the Mods page. The client's index files went back to CCP's and then to the patched ones.
+- EveJS was updated in place with every Reverie mod enabled. The server started and the client launched with no other step.
+
+`reverie-core/test/clientFolders.js` repeats the folder changes on stand-in clients in the core's test suite.

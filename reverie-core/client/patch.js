@@ -23,6 +23,16 @@ const paths = require("../lib/paths");
 const { Indexes, md5, sha256, writeFileAtomic, clientIsRunning } = require("./resfiles");
 
 const LEDGER_FILE = () => path.join(paths.reverieDir, "clientPatch.json");
+// A copy of the ledger travels with the client it describes, so that another EveJS folder
+// pointed at the same client can take the patch over (client/run.js adoptClient).
+const clientLedgerFile = (tq) => path.join(tq, "_local", "reverie", "clientPatch.json");
+
+function writeClientLedger(tq, text) {
+  try {
+    fs.mkdirSync(path.dirname(clientLedgerFile(tq)), { recursive: true });
+    writeFileAtomic(clientLedgerFile(tq), text);
+  } catch (error) { /* the copy is a convenience; the ledger in _local/reverie is the record */ }
+}
 const FSD = ["types", "groups", "dogmaattributes", "dogmaeffects", "typedogma", "marketgroups"];
 const SKILLS = "requiredskillsfortypes";
 const fsdResource = (name) => `res:/staticdata/${name}.fsdbinary`;
@@ -49,6 +59,35 @@ function baseLine(indexes, ledger, resource, { optional = false } = {}) {
   if (!entry) return current;
   if (current === entry.patched || current === entry.original) return entry.original;
   throw new Error(`${resource} was changed by another tool after Reverie patched it; restore that tool's patch first.`);
+}
+
+// The ledger without the lines that are no longer Reverie's. A client update, or another tool,
+// puts a new file behind a resource, and from then on that file is the one to build from and
+// the one a restore must leave alone, so the entry for it is dropped.
+function liveLedger(indexes, ledger) {
+  if (!ledger || !ledger.resources) return ledger;
+  const resources = {};
+  for (const [resource, entry] of Object.entries(ledger.resources)) {
+    const line = indexes.find(resource);
+    if (line === entry.patched || line === entry.original) resources[resource] = entry;
+  }
+  return { ...ledger, resources };
+}
+
+// Whether a ledger describes this client folder: every line it names is the patched one or the
+// client's own, and at least one is still patched. A ledger made in one folder fits a copy of
+// that folder, because the index lines were copied with it.
+function fits(ledger, tq) {
+  if (!ledger || !ledger.resources) return false;
+  let indexes;
+  try { indexes = new Indexes(tq); } catch (error) { return false; }
+  let patched = 0;
+  for (const [resource, entry] of Object.entries(ledger.resources)) {
+    const line = indexes.find(resource);
+    if (line === entry.patched) patched += 1;
+    else if (line !== entry.original) return false;
+  }
+  return patched > 0;
 }
 
 // ------------------------------------------------------------------ records
@@ -426,7 +465,7 @@ function buildIcons(indexes, ledger, layer) {
 
 function plan({ tq, layer, layerSha256, languages = ["en-us"] }) {
   const indexes = new Indexes(tq);
-  const ledger = readLedger();
+  const ledger = liveLedger(indexes, readLedger());
   if (ledger && ledger.client && path.resolve(ledger.client).toLowerCase() !== path.resolve(tq).toLowerCase()) {
     throw new Error(`Reverie's client patch is installed in ${ledger.client}; restore it there before patching ${tq}.`);
   }
@@ -470,12 +509,14 @@ function apply(built, { dryRun = false, log = console.log } = {}) {
   const keep = Object.keys(resources).length > 0 || Boolean(built.hasScripts);
   if (keep) writeFileAtomic(LEDGER_FILE(), `${JSON.stringify(ledger, null, 2)}\n`);
   indexes.save();
-  if (!keep) fs.rmSync(LEDGER_FILE(), { force: true });
+  if (keep) writeClientLedger(indexes.tq, `${JSON.stringify(ledger, null, 2)}\n`);
+  else { fs.rmSync(LEDGER_FILE(), { force: true }); fs.rmSync(clientLedgerFile(indexes.tq), { force: true }); }
   return ledger;
 }
 
-// Every line Reverie changed goes back to the one it replaced. A line another tool changed
-// since is left and reported.
+// Every line Reverie changed goes back to the one it replaced. A line that a client update or
+// another tool changed since is no longer Reverie's, so it is left and reported, and nothing is
+// kept about it: the ledger goes either way, and disabling or updating the mod is never held up.
 function restore({ tq, dryRun = false, log = console.log } = {}) {
   const ledger = readLedger();
   if (!ledger) { log("  Reverie has not patched this client."); return { restored: 0, left: [] }; }
@@ -487,15 +528,15 @@ function restore({ tq, dryRun = false, log = console.log } = {}) {
   for (const [resource, entry] of Object.entries(ledger.resources || {})) {
     const current = indexes.find(resource);
     if (current === entry.original) continue;
-    if (current !== entry.patched) { left.push(resource); log(`  ${resource}: changed by another tool since, left as it is`); continue; }
+    if (current !== entry.patched) { left.push(resource); log(`  ${resource}: changed by a client update or another tool since, left as it is`); continue; }
     if (!dryRun) indexes.replace(current, entry.original);
     restored += 1;
     log(`  ${resource}: the client's own file again`);
   }
   if (!dryRun) {
     indexes.save();
-    if (!left.length) fs.rmSync(LEDGER_FILE(), { force: true });
-    else writeFileAtomic(LEDGER_FILE(), `${JSON.stringify({ ...ledger, resources: Object.fromEntries(left.map((r) => [r, ledger.resources[r]])) }, null, 2)}\n`);
+    fs.rmSync(clientLedgerFile(indexes.tq), { force: true });
+    fs.rmSync(LEDGER_FILE(), { force: true });
   }
   return { restored, left };
 }
@@ -516,5 +557,5 @@ function status({ tq, layerSha256 } = {}) {
     matchesLayer: Boolean(layerSha256) && ledger.layerSha256 === layerSha256 && inPlace, lines };
 }
 
-module.exports = { LEDGER_FILE, readLedger, plan, apply, restore, status, md5,
+module.exports = { LEDGER_FILE, clientLedgerFile, writeClientLedger, readLedger, fits, plan, apply, restore, status, md5,
   _testing: { withFields, attributeRecord, effectRecord, dogmaFromServer, editDogma, buildFsd, buildLocalization, buildBlueprints } };

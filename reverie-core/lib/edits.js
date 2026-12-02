@@ -115,7 +115,7 @@ function resolveEdit(mod, edit, root) {
         return out({ error: "the file differs from the build this mod supports (originalSha256); update the mod for this EveJS version" });
       }
     }
-    return out({ state, target, staged, contribution: { base: "evejs", path: edit.path, format: "file", source: edit.source } });
+    return out({ state, target, staged, pinned: Boolean(edit.originalSha256), contribution: { base: "evejs", path: edit.path, format: "file", source: edit.source } });
   }
 
   // Text region.
@@ -152,7 +152,7 @@ function resolveEdit(mod, edit, root) {
   if (found.region === value) state = "applied";
   else if (!edit.originalSha256 || sha256(found.region.replace(/\r\n/g, "\n")) === edit.originalSha256) state = "original";
   else return out({ error: "the text between the anchors differs from the build this mod supports (originalSha256); update the mod for this EveJS version" });
-  return out({ state, target, region: found, value, contribution: { base: "evejs", path: edit.path, format: "text", key: [start, end], value } });
+  return out({ state, target, region: found, value, pinned: Boolean(edit.originalSha256), contribution: { base: "evejs", path: edit.path, format: "text", key: [start, end], value } });
 }
 
 // Every declared edit of a mod. Returns { contributions, results, errors }.
@@ -174,6 +174,54 @@ function resolveMod(mod, root) {
   return { contributions: errors.length ? [] : results.map((r) => r.contribution).filter(Boolean), results, errors };
 }
 
+// Puts back the edits an EveJS update took out, before the server starts (the launcher's
+// prepare_server_start contract, docs/how-to-make-a-mod/reference/evejs-upgrades.md). The update
+// replaces release files and keeps mods/, so the launcher still records each edit as this mod's
+// and the file holds the release's text again. Only an edit whose place is proven is written: a
+// text region whose current text is the build's own (originalSha256), or a staged file that is
+// absent or is the build's own. The bytes replaced are kept under `backupDir` first, and each file
+// is swapped in whole. The text written is exactly what install hands the launcher, so the
+// launcher's record of the edit is true again and disable still restores it.
+// Returns { written: [paths], skipped: [labels] }.
+function repair(results, { backupDir } = {}) {
+  const written = [];
+  const skipped = [];
+  const swap = (target, bytes) => {
+    const temp = `${target}.${process.pid}.reverie.tmp`;
+    fs.writeFileSync(temp, bytes);
+    fs.renameSync(temp, target);
+  };
+  let serial = 0;
+  const keep = (result) => {
+    if (!backupDir || !fs.existsSync(result.target)) return;
+    fs.mkdirSync(backupDir, { recursive: true });
+    serial += 1;
+    fs.copyFileSync(result.target, path.join(backupDir, `${serial}-${path.basename(result.target)}`));
+  };
+  for (const result of results) {
+    if (result.error || !result.contribution || (result.state !== "original" && result.state !== "missing")) continue;
+    const edit = result.contribution;
+    if (edit.format === "file") {
+      if (result.state === "original" && !result.pinned) { skipped.push(result.label); continue; }
+      keep(result);
+      fs.mkdirSync(path.dirname(result.target), { recursive: true });
+      swap(result.target, result.staged);
+      written.push(edit.path);
+    } else if (edit.format === "text" && result.pinned) {
+      // Read again: an earlier edit of this mod may have just changed the same file.
+      const { bom, text } = decode(fs.readFileSync(result.target));
+      const found = locate(text, edit.key[0], edit.key[1]);
+      if (typeof found === "string" || found.region !== result.region.region) { skipped.push(result.label); continue; }
+      keep(result);
+      swap(result.target, Buffer.concat([bom, Buffer.from(found.before + edit.value + found.after, "utf8")]));
+      written.push(edit.path);
+    } else {
+      skipped.push(result.label);
+    }
+  }
+  return { written: [...new Set(written)], skipped };
+}
+
 // The sha-256 a mod author puts in originalSha256 for a region or a file as it is now.
 function fingerprint(root, edit) {
   const target = path.join(root, ...String(edit.path).split("/"));
@@ -186,4 +234,4 @@ function fingerprint(root, edit) {
   return sha256(found.region.replace(/\r\n/g, "\n"));
 }
 
-module.exports = { resolveEdit, resolveMod, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };
+module.exports = { resolveEdit, resolveMod, repair, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };

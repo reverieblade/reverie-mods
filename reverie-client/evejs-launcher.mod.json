@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-client",
   "displayName": "Reverie Client Data",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Writes the new items, names, icons and blueprints of the installed Reverie mods into the EVE client, so the client knows everything the server adds. It changes only index lines and files of its own, and puts the client's own files back when it is disabled or removed.",
   "kind": "client-package",
   "supportedBackends": ["native"],
