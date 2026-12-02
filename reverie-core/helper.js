@@ -95,6 +95,11 @@ function handle(request, modDir) {
   const name = mod.displayName || mod.id;
   if (mod.errors.length) return reply(request, { state: "failed", message: `${name}: ${mod.errors.join("; ")}` });
 
+  // The launcher removes or updates a mod only while each region holds exactly the text it has on
+  // record, line endings included, so those are matched whenever the launcher asks anything.
+  const launcherRecord = path.join(root, "_local", "launcher-mods", "contributions.json");
+  try { edits.matchRecord(edits.resolveMod(mod, root).results, launcherRecord); } catch (error) { /* the action below reports what is wrong */ }
+
   if (request.action === "prepare_disable" || request.action === "prepare_remove") {
     // The launcher owns every edit this mod made and restores them itself. The running server
     // drops the mod's patches at its next start, or at once through the CLI's reload. A mod's
@@ -127,7 +132,7 @@ function handle(request, modDir) {
     const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
     const backupDir = path.join(root, "_local", "reverie", "repairs", `${stamp}-${mod.id}`);
     let out;
-    try { out = edits.repair(resolved.results, { backupDir }); } catch (error) {
+    try { out = edits.repair(resolved.results, { backupDir, launcherRecord }); } catch (error) {
       return reply(request, { state: "failed", message: `${name} could not put its changes back after the EveJS update: ${error && error.message || error}` });
     }
     const left = edits.resolveMod(mod, root).results.filter((r) => r.state === "original" || r.state === "missing").map((r) => r.contribution.path);

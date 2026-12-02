@@ -4,7 +4,7 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 
 | Mod | Version | What it does |
 | --- | --- | --- |
-| [Reverie Core](reverie-core) | 0.4.4 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. |
+| [Reverie Core](reverie-core) | 0.4.5 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. |
 | [Reverie Client Data](reverie-client) | 0.1.3 | Writes the new items, names, icons and blueprints of your installed Reverie mods into your EVE client, and puts the client's own files back when you disable or remove it. |
 | [Reverie's Holds and Bays](reverie-holds) | 0.2.2 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
 | [Reverie's Salvage and Reclamation](reverie-salvage) | 0.3.1 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
@@ -25,7 +25,7 @@ The launcher will not warn you if Reverie Client Data is missing, but the new mo
 EveJS 261130.2 needs Node.js 26.13.1 or later and EVE client build 3724492. Install the new Node.js first, because the update's setup stops on an older one.
 
 1. Update Reverie's Salvage and Reclamation to 0.3.1 and start the server once. This moves the wreck cutting state out of the old save, so the update's save conversion does not stop on it.
-2. Update Reverie Core to 0.4.4 and Reverie Client Data to 0.1.3 with **Check mod updates**.
+2. Update Reverie Core to 0.4.5 with **Check mod updates**.
 3. Stop Game and Market, and close the EVE client.
 4. Update EveJS in place with **SetupEveJSGui.bat** and **Update from ZIP**. Choose a complete copy of client build 3724492 when it asks for the client. Leave the Reverie mods enabled.
 5. Start the server from the launcher, and launch the client.

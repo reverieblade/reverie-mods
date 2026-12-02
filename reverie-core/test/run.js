@@ -383,6 +383,23 @@ test("helper puts back, before a server start, the edits an EveJS update took ou
   assert.strictEqual(unpinned.state, "failed");
   assert.strictEqual(fs.readFileSync(file, "utf8"), releaseText);
 });
+test("helper writes a region in the line endings the launcher has on record", () => {
+  // The launcher recorded the region when the file had LF, and the update brought it back in CRLF.
+  const file = path.join(root, "server", "src", "lib", "updated.js");
+  const releaseText = ["// <o>", "exports.o = 1;", "// </o>", "// <p>", "exports.p = 1;", "// </p>", ""].join(CRLF);
+  const recorded = (tag) => ({ baseline: { value: `\nexports.${tag} = 1;\n` }, key: [`// <${tag}>`, `// </${tag}>`], layers: [{ owner: "omicron", state: { value: `\nexports.${tag} = 2;\n` } }] });
+  write("_local/launcher-mods/contributions.json", JSON.stringify({ documents: { d1: { target: { path: file, format: "text" }, keys: { o: recorded("o"), p: recorded("p") } } } }));
+  const asLauncherHasIt = releaseText.replace("\r\nexports.o = 1;\r\n", "\nexports.o = 2;\n").replace("\r\nexports.p = 1;\r\n", "\nexports.p = 2;\n");
+  write("server/src/lib/updated.js", releaseText);
+  assert.strictEqual(helper("omicron", "prepare_server_start").state, "ready");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), asLauncherHasIt);
+  assert.match(helper("omicron", "prepare_server_start").message, /is in place/);
+  // Reverie Core 0.4.3 and 0.4.4 wrote the region in the file's line endings. Any action mends it.
+  write("server/src/lib/updated.js", releaseText.replace("exports.o = 1;", "exports.o = 2;").replace("exports.p = 1;", "exports.p = 2;"));
+  assert.strictEqual(helper("omicron", "prepare_disable").state, "ready");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), asLauncherHasIt);
+  fs.rmSync(path.join(root, "_local", "launcher-mods"), { recursive: true });
+});
 test("cli enable applies a region, a staged file and a config key", () => {
   // enable ends with check, which fails on this tree's deliberate errors, so look for the line.
   const out = cli("enable", "eta");

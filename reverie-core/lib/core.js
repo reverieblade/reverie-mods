@@ -19,7 +19,7 @@ const { startLoginScripts } = require("./loginScripts");
 const { createMarketStock } = require("./marketStock");
 
 const CORE_KEY = Symbol.for("reverie.core");
-const VERSION = "0.4.4";
+const VERSION = "0.4.5";
 const CORE_ID = "reverie-core";
 
 function createLog() {

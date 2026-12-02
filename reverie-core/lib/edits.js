@@ -150,6 +150,8 @@ function resolveEdit(mod, edit, root) {
   if (typeof found === "string") return out({ error: `${found} (an EveJS update may have changed this file)` });
   let state;
   if (found.region === value) state = "applied";
+  // The same text with other line endings is the edit as the launcher recorded it, see repair.
+  else if (found.region.replace(/\r\n/g, "\n") === value.replace(/\r\n/g, "\n")) { state = "applied"; value = found.region; }
   else if (!edit.originalSha256 || sha256(found.region.replace(/\r\n/g, "\n")) === edit.originalSha256) state = "original";
   else return out({ error: "the text between the anchors differs from the build this mod supports (originalSha256); update the mod for this EveJS version" });
   return out({ state, target, region: found, value, pinned: Boolean(edit.originalSha256), contribution: { base: "evejs", path: edit.path, format: "text", key: [start, end], value } });
@@ -183,9 +185,31 @@ function resolveMod(mod, root) {
 // is swapped in whole. The text written is exactly what install hands the launcher, so the
 // launcher's record of the edit is true again and disable still restores it.
 // Returns { written: [paths], skipped: [labels] }.
-function repair(results, { backupDir } = {}) {
+function repair(results, { backupDir, launcherRecord } = {}) {
   const written = [];
   const skipped = [];
+  // The launcher records each region with the line endings the file had when the mod was
+  // installed, and treats any other text there as an edit it does not know. An update can bring
+  // the file back with other line endings, so the region is written as the launcher recorded it.
+  const lf = (text) => String(text).replace(/\r\n/g, "\n");
+  let recorded = null;
+  const asRecorded = (target, value) => {
+    if (!launcherRecord) return value;
+    if (recorded === null) {
+      try { recorded = Object.values(JSON.parse(fs.readFileSync(launcherRecord, "utf8").replace(/^\uFEFF/, "")).documents || {}); } catch (error) { recorded = []; }
+    }
+    const wanted = path.resolve(target).toLowerCase();
+    for (const doc of recorded) {
+      if (!doc || !doc.target || doc.target.format !== "text" || path.resolve(String(doc.target.path)).toLowerCase() !== wanted) continue;
+      for (const entry of Object.values(doc.keys || {})) {
+        for (const layer of (entry && entry.layers) || []) {
+          const text = layer && layer.state && layer.state.value;
+          if (typeof text === "string" && lf(text) === lf(value)) return text;
+        }
+      }
+    }
+    return value;
+  };
   const swap = (target, bytes) => {
     const temp = `${target}.${process.pid}.reverie.tmp`;
     fs.writeFileSync(temp, bytes);
@@ -213,13 +237,47 @@ function repair(results, { backupDir } = {}) {
       const found = locate(text, edit.key[0], edit.key[1]);
       if (typeof found === "string" || found.region !== result.region.region) { skipped.push(result.label); continue; }
       keep(result);
-      swap(result.target, Buffer.concat([bom, Buffer.from(found.before + edit.value + found.after, "utf8")]));
+      swap(result.target, Buffer.concat([bom, Buffer.from(found.before + asRecorded(result.target, edit.value) + found.after, "utf8")]));
       written.push(edit.path);
     } else {
       skipped.push(result.label);
     }
   }
   return { written: [...new Set(written)], skipped };
+}
+
+// Puts each applied text region into the line endings the launcher has on record for it. A
+// repair by Reverie Core 0.4.3 or 0.4.4 wrote the region in the file's own line endings, which
+// the launcher then reads as an edit it does not know and refuses to remove or update the mod.
+// Only line endings change, so nothing is backed up. Returns the paths written.
+function matchRecord(results, launcherRecord) {
+  const lf = (text) => String(text).replace(/\r\n/g, "\n");
+  let docs;
+  try { docs = Object.values(JSON.parse(fs.readFileSync(launcherRecord, "utf8").replace(/^﻿/, "")).documents || {}); } catch (error) { return []; }
+  const written = [];
+  for (const result of results) {
+    if (result.error || result.state !== "applied" || !result.contribution || result.contribution.format !== "text") continue;
+    const wanted = path.resolve(result.target).toLowerCase();
+    const { bom, text } = decode(fs.readFileSync(result.target));
+    const found = locate(text, result.contribution.key[0], result.contribution.key[1]);
+    if (typeof found === "string") continue;
+    let recorded = null;
+    for (const doc of docs) {
+      if (!doc || !doc.target || doc.target.format !== "text" || path.resolve(String(doc.target.path)).toLowerCase() !== wanted) continue;
+      for (const entry of Object.values(doc.keys || {})) {
+        for (const layer of (entry && entry.layers) || []) {
+          const value = layer && layer.state && layer.state.value;
+          if (typeof value === "string" && lf(value) === lf(found.region)) recorded = value;
+        }
+      }
+    }
+    if (recorded === null || recorded === found.region) continue;
+    const temp = `${result.target}.${process.pid}.reverie.tmp`;
+    fs.writeFileSync(temp, Buffer.concat([bom, Buffer.from(found.before + recorded + found.after, "utf8")]));
+    fs.renameSync(temp, result.target);
+    written.push(result.contribution.path);
+  }
+  return [...new Set(written)];
 }
 
 // The sha-256 a mod author puts in originalSha256 for a region or a file as it is now.
@@ -234,4 +292,4 @@ function fingerprint(root, edit) {
   return sha256(found.region.replace(/\r\n/g, "\n"));
 }
 
-module.exports = { resolveEdit, resolveMod, repair, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };
+module.exports = { resolveEdit, resolveMod, repair, matchRecord, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };
