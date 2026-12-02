@@ -1,0 +1,12 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-wingmen",
+  "processes": ["game"],
+  "client": {
+    "scripts": ["client/scripts/wingmen.py"]
+  },
+  "worksWith": [
+    { "mod": "reverie-salvage", "service": "salvage", "version": "1", "adds": "Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them." },
+    { "mod": "reverie-holds", "service": "holds", "version": "1.1", "adds": "Pilots put loot, salvage and ammunition into the bays their ship has, and unload into the bays of yours." }
+  ]
+}

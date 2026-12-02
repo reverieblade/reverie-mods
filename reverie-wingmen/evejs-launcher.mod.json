@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-wingmen",
+  "displayName": "Reverie's Wingmen",
+  "version": "0.1.0",
+  "description": "Hire bot pilots to live aboard your ship and fly the fitted ships you keep in its Ship Maintenance Bay. You assign each crew member a ship from the bay, launch them from a panel on your HUD, and order them to follow you, fight your target or come home, where their ship is stored again. Needs the EveJS Playerbots add-on and a ship with a Ship Maintenance Bay, such as the Orca or the Odysseus.",
+  "kind": "loader",
+  "supportedBackends": ["native"],
+  "requires": ["reverie-core"],
+  "loadAfter": ["reverie-core"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-wingmen-{version}.zip", "channel": "stable", "tagPrefix": "reverie-wingmen-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {
+        "id": "signingFee",
+        "group": "Hiring",
+        "label": "Signing fee in ISK",
+        "description": "What you pay a pilot once, when it signs on. The ISK goes into the pilot's own wallet.",
+        "type": "integer",
+        "default": 500000,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 50000,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["signingFee"]
+      },
+      {
+        "id": "maxCrewPerShip",
+        "group": "Hiring",
+        "label": "Most crew a ship can carry",
+        "description": "How many pilots can live aboard one ship at a time. Set 0 for no limit, so the ships in the bay decide how many can fly.",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["maxCrewPerShip"]
+      },
+      {
+        "id": "pilotSkillLevel",
+        "group": "Hiring",
+        "label": "Pilot skill level",
+        "description": "Every skill a wingman has is raised to this level while it serves, so any fit flies the same whoever is aboard. The pilot's own skills come back when you dismiss it. Set 0 to let pilots fly with their own skills.",
+        "type": "integer",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 5,
+        "step": 1,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["pilotSkillLevel"]
+      },
+      {
+        "id": "followRange",
+        "group": "Flying",
+        "label": "Follow distance in metres",
+        "description": "How close a wingman keeps to you while it follows.",
+        "type": "integer",
+        "default": 1500,
+        "minimum": 500,
+        "maximum": 30000,
+        "step": 100,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["followRange"]
+      },
+      {
+        "id": "workRange",
+        "group": "Flying",
+        "label": "Work distance in metres",
+        "description": "How far from you a wingman goes to mine, salvage or loot.",
+        "type": "integer",
+        "default": 30000,
+        "minimum": 2500,
+        "maximum": 150000,
+        "step": 500,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["workRange"]
+      },
+      {
+        "id": "waitBeforeDockSeconds",
+        "group": "Flying",
+        "label": "Seconds before a left-behind wingman docks",
+        "description": "When you leave the system or log off and a wingman cannot follow, it waits this long and then docks at the nearest station.",
+        "type": "integer",
+        "default": 60,
+        "minimum": 10,
+        "maximum": 3600,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["waitBeforeDockSeconds"]
+      },
+      {
+        "id": "reloadsCarried",
+        "group": "Flying",
+        "label": "Reloads taken at launch",
+        "description": "When a wingman launches, it takes this many full loads of each gun's and launcher's ammunition from your fleet hangar, cargo or ammo hold, as far as its cargo has room. Set 0 to launch with only what the ship already carries.",
+        "type": "integer",
+        "default": 8,
+        "minimum": 0,
+        "maximum": 50,
+        "step": 1,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["reloadsCarried"]
+      },
+      {
+        "id": "orbitInCombat",
+        "group": "Flying",
+        "label": "Orbit targets in combat",
+        "description": "Wingmen orbit their target at the range their weapons and ammunition reach. Turn this off to have them hold at that range instead.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["orbitInCombat"]
+      },
+      {
+        "id": "compressBeforeUnloading",
+        "group": "Flying",
+        "label": "Compress ore before unloading",
+        "description": "When your ship or the wingman's own ship runs a compressor, the wingman compresses what it mined before it empties its hold into yours.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["compressBeforeUnloading"]
+      },
+      {
+        "id": "helmLogoffDockSeconds",
+        "group": "Flying",
+        "label": "Seconds before the helm docks your ship after you log off",
+        "description": "When a wingman holds the helm of your ship and you log off, it stays in space this long and then docks your ship at the nearest station.",
+        "type": "integer",
+        "default": 180,
+        "minimum": 30,
+        "maximum": 3600,
+        "step": 30,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["helmLogoffDockSeconds"]
+      }
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}

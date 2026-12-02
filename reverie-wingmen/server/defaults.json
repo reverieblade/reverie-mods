@@ -1,0 +1,20 @@
+{
+  "enabled": true,
+  "signingFee": 500000,
+  "tickMs": 1000,
+  "followRange": 1500,
+  "warpFollowMeters": 150000,
+  "storeRange": 2000,
+  "launchOffsetMeters": 120,
+  "engageRange": 15000,
+  "maxCrewPerShip": 0,
+  "pilotSkillLevel": 5,
+  "workRange": 30000,
+  "propOnMeters": 8000,
+  "waitBeforeDockSeconds": 60,
+  "reloadsCarried": 8,
+  "orbitInCombat": true,
+  "compressBeforeUnloading": true,
+  "capBoosterBelow": 0.35,
+  "helmLogoffDockSeconds": 180
+}

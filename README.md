@@ -9,6 +9,7 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 | [Reverie's Holds and Bays](reverie-holds) | 0.2.2 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
 | [Reverie's Salvage and Reclamation](reverie-salvage) | 0.3.1 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
 | [Reverie's Field Modifications](reverie-modifications) | 0.1.0 | Adds schematics which let you upgrade your modules out in space, using the salvage and loot from the wrecks around you and a few minerals from your hold. Each schematic makes a fixed change to a module, usually improving one stat at the cost of another, and you can apply it again and again until the module reaches the limit of its tier. It replaces mutaplasmids. See its [README](reverie-modifications/README.md). |
+| [Reverie's Wingmen](reverie-wingmen) | 0.1.0 | Lets you hire bot pilots to live aboard your ship and fly the fitted ships in its Ship Maintenance Bay. You launch them from a HUD row beside your own ship's HUD, and they follow you, fight your target, mine, loot and salvage, and come home to be stored again. One of them can take the helm of your big ship while you fly a small one. It needs the [EveJS Playerbots add-on](https://github.com/kroryan/evejs-playerbots-addon). See its [README](reverie-wingmen/README.md). |
 
 ## Installing
 
@@ -23,10 +24,13 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
    | Reverie's Holds and Bays | [reverie-holds-0.2.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.2/reverie-holds-0.2.2.zip) |
    | Reverie's Salvage and Reclamation | [reverie-salvage-0.3.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.3.1/reverie-salvage-0.3.1.zip) |
    | Reverie's Field Modifications | [reverie-modifications-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-modifications-v0.1.0/reverie-modifications-0.1.0.zip) |
+   | Reverie's Wingmen | [reverie-wingmen-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-wingmen-v0.1.0/reverie-wingmen-0.1.0.zip) |
 
    This set was installed together from these downloads on 2026-12-02, in EveJS Launcher 1.0.105 with EveJS 261130.2. Older versions are on the [releases page](../../releases).
-2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation and Reverie's Field Modifications you want, in that order.
+2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications and Reverie's Wingmen you want, in that order.
 3. Enable them and choose **Apply & Restart**.
+
+Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen was tested with Playerbots 0.2.152.19 on EveJS 261130.2, and it does not ask for a particular version.
 
 The launcher will not warn you if Reverie Client Data is missing, but the new modules and schematics stay switched off without it. Once the mods are installed, **Check mod updates** in the launcher finds newer releases here.
 
