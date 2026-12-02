@@ -202,9 +202,10 @@ function hookSalvager(api) {
   const tables = () => lib("salvageTables");
 
   // A hull panel's difficulty follows its own size. Its type is a reused CCP
-  // wreck type whose accessDifficulty is not the panel's.
+  // wreck type whose accessDifficulty is not the panel's. The panel lives
+  // beside the wreck record (lib/wreckCutting.js withCuttingState).
   api.hooks.on("salvage.accessDifficultyBase", (value, targetEntity, itemRecord, nativeWreckRecord, defaults) => {
-    const panel = nativeWreckRecord && nativeWreckRecord.wreckPanel;
+    const panel = nativeWreckRecord && cutting().withCuttingState(nativeWreckRecord).wreckPanel;
     if (!panel || !defaults) return undefined;
     if (panel.size === "large") return defaults.large;
     if (panel.size === "medium") return defaults.medium;
@@ -226,7 +227,8 @@ function hookSalvager(api) {
     }
     // A wreck someone has been cutting gave part of its salvage to
     // containers; only the rest is left on it.
-    const cutRecord = ctx.nativeWreckRecord || cutting().inventoryRecordOf(ctx.targetEntity);
+    const cutRecord = (ctx.nativeWreckRecord && cutting().withCuttingState(ctx.nativeWreckRecord)) ||
+      cutting().inventoryRecordOf(ctx.targetEntity);
     const cutLeft = options.skipHullAlloys === true ? null : cutting().remainingSalvageEntries(cutRecord);
     if (cutLeft) {
       out.length = 0;
@@ -339,6 +341,10 @@ function init(api) {
   if (!lib("cutHelpers").available()) {
     api.log.warn("miningRuntime.js has no reverieInternals; cutters cannot run until the mod's file edits are in");
   }
+  // Older versions kept cutting state on the wreck records, which EveJS
+  // 261130.2 and later refuse to save (and to convert).
+  const moved = lib("wreckCutting").migrateWreckRecords();
+  if (moved > 0) api.log.info(`moved the cutting state of ${moved} wrecks into the salvageWreckState table`);
 }
 
 function dispose() {

@@ -51,6 +51,11 @@ for (const dir of ["server/node_modules", "node_modules"]) {
   if (fs.existsSync(from)) fs.symlinkSync(fs.realpathSync(from), path.join(root, ...dir.split("/")), "junction");
 }
 if (fs.existsSync(path.join(source, "package.json"))) fs.copyFileSync(path.join(source, "package.json"), path.join(root, "package.json"));
+// Since 261130 the content packs and static table code require these from tools/.
+for (const rel of ["tools/DatabaseCreator", "tools/ClientDungeonCompiler"]) {
+  const from = path.join(source, ...rel.split("/"));
+  if (fs.existsSync(from)) fs.cpSync(from, path.join(root, ...rel.split("/")), { recursive: true });
+}
 // The static tables the tests read (copies, so nothing can write to the source's store).
 for (const table of ["itemTypes", "typeDogma", "shipTypes", "skillTypes", "industryBlueprints", "reprocessingStatic", "stations"]) {
   const from = path.join(source, "_local", "gameStore", "data", table);
@@ -85,13 +90,20 @@ function check(name, fn) {
   }
 }
 
+// Each script owns the throwaway store with a short lease and exits without releasing it, so the
+// next one waits it out. The lease must outlast the longest stretch a script holds the event loop
+// (static tables loading), which passed 3 s on Node 26.13.1.
+const STORE_LEASE_MS = 10000;
+function waitOutLease() {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, STORE_LEASE_MS + 1000);
+}
+
 function runInGame(script, extraEnv = {}) {
   const out = spawnSync(process.execPath, ["-r", path.join(root, "mods", "reverie-core", "loader.js"), path.join(root, "mods", "reverie-holds", "test", script)], {
     cwd: path.join(root, "server"),
-    // The store is the throwaway one above, so the script may own it. A short store lease: the
-    // script exits without releasing it, and the next one waits it out.
+    // The store is the throwaway one above, so the script may own it (see STORE_LEASE_MS).
     env: { ...env, REVERIE_ROLE: "game", REVERIE_STANDALONE: "1", REVERIE_RELOAD_POLL_MS: "600000", EVEJS_GAMESTORE_OWNER_ROLE: "maintenance",
-      EVEJS_PERSISTENCE_OWNER_LEASE_MS: "3000", ...extraEnv },
+      EVEJS_PERSISTENCE_OWNER_LEASE_MS: String(STORE_LEASE_MS), ...extraEnv },
     encoding: "utf8",
     timeout: 240000,
   });
@@ -123,8 +135,7 @@ check("enable puts the file edit in and turns the mod on", () => {
 check("the patched game files load and every way in answers (probe.js)", () => runInGame("probe.js"));
 
 check("a pilot's ship gains, fills, guards and empties its bays with the layer on from boot (workflow.js)", () => {
-  // The probe's 3 s store lease runs out first.
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+  waitOutLease(); // the probe's
   runInGame("workflow.js", { REVERIE_TYPE_LAYER: "server" });
 });
 
@@ -132,7 +143,7 @@ if (withSalvage) {
   check("with salvage beside it, salvagers carry a Salvage Hold and Loot All is Holds' alone (partners.js)", () => {
     const out = cli("enable", "reverie-salvage");
     assert.strictEqual(out.status, 0, out.stdout + out.stderr);
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+    waitOutLease();
     runInGame("partners.js", { REVERIE_TYPE_LAYER: "server" });
     const off = cli("disable", "reverie-salvage");
     assert.strictEqual(off.status, 0, off.stdout + off.stderr);
@@ -149,9 +160,9 @@ check("a modder's own mod adds a bay through the service and the layer, and the 
   fs.renameSync(path.join(specimen, "evejs-launcher.mod.json.fixture"), path.join(specimen, "evejs-launcher.mod.json"));
   const out = cli("enable", "reverie-specimen");
   assert.strictEqual(out.status, 0, out.stdout + out.stderr);
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+  waitOutLease();
   runInGame("composeLayer.js");
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+  waitOutLease();
   try {
     // framework.js disables the test mod itself, live, as its last check.
     runInGame("framework.js", { REVERIE_TYPE_LAYER: "server" });

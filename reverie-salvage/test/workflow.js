@@ -197,7 +197,10 @@ check("5. cutting: a Hull Panel Cutter I cuts a Rifter wreck to nothing and leav
   const alloys = new Set(own("cuttingLaserCatalog").ALLOY_TYPE_IDS.map(Number));
   const modelled = new Set([75781, 80246, 80247, 90038]);
   for (const panel of panels) {
-    const record = npcStore.getNativeWreck(panel.panelID);
+    // The panel's alloys are kept beside the store's record, in salvageWreckState.
+    const stored = npcStore.getNativeWreck(panel.panelID);
+    assert.ok(stored && stored.wreckPanel === undefined, `panel ${panel.panelID} has its cutting state in the store's record`);
+    const record = cutting.withCuttingState(stored);
     assert.ok(record && record.wreckPanel, `panel ${panel.panelID} has no record`);
     assert.ok(modelled.has(Number(record.typeID)), `panel type ${record.typeID} is not a layer debris model`);
     assert.strictEqual(Number(record.groupID), 186, "a panel is not a wreck to the salvager");

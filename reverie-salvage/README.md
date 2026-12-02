@@ -8,6 +8,14 @@ This is the first mod built for Reverie's Module Manager. It is written as a des
 
 The full numbers, balance passes and history stay in [doc/SALVAGE.md](../../doc/SALVAGE.md). This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.3.1
+
+Version 0.3.1 works with EveJS 261115.1 and 261130.2.
+
+- Since 261130 the game save refuses fields it does not know on a wreck record. A wreck's cutting state (the hull left to cut) and a panel's alloys are now kept in their own table, `salvageWreckState`, keyed by wreck ID. A row goes when its wreck is destroyed, finished or gone.
+- At server start the mod moves any cutting state still on a wreck record into that table.
+- **Before updating EveJS from 261115.1 to 261130.2,** update this mod and start the server once. This moves the cutting state out of the old save, so the update's save conversion does not stop on it. If EveJS has already been updated and setup stopped at the save conversion, run `node mods/reverie-salvage/tools/prepareSave261130.js --apply` from the EveJS folder, then run setup again. Without `--apply` it only reports what it would change. It keeps a copy of the save in `_local/backups` first.
+
 ## Version 0.3
 
 Version 0.3 works with Reverie's Holds and Bays (`reverie-holds` 0.1) and needs Reverie Core 0.3.0.
@@ -329,7 +337,7 @@ The patch layer reaches most of what salvage needs by wrapping exports. Where on
 | `services/inventory/specialShipHoldRegistry.js` | the Salvage Hold takes scrap | patches on `isSpecialShipHoldItemAllowed` and `getSpecialShipHoldRestrictionMessage` |
 | `services/inventory/invBrokerService.js` | Loot All into cargo sends salvage to the Salvage Hold | replaces `Handle_Add` and `Handle_MultiAdd` (one mod only) |
 
-Each text region is pinned to EveJS 261115.1 by `originalSha256` in `reverie.json`. On another build that changed those lines, enabling refuses with a message rather than edit the wrong text.
+Each text region is pinned by `originalSha256` in `reverie.json` to the lines it replaces, which are the same in EveJS 261115.1 and 261130.2. On another build that changed those lines, enabling refuses with a message rather than edit the wrong text.
 
 The type layer reaches the server through two hook points that belong to the core, not to this mod: `data.staticTable` in `_shared/referenceData.js` and `data.blueprintDefinitions` in `industry/industryStaticData.js`. The core puts them in when it is enabled.
 

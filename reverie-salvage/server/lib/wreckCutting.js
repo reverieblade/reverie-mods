@@ -17,8 +17,9 @@
 // salvagerRuntime.executeSalvagerCycle hands panels here, and the
 // salvage.rewardEntries hook scales a wreck's hull alloys by the HP left on it.
 //
-// Hot reload: no module state. Everything lives on the wreck records
-// (record.cutting on a wreck being cut, record.wreckPanel on a panel), so
+// Hot reload: no module state. Everything lives in the store (record.cutting
+// on a wreck being cut and record.wreckPanel on a panel, kept in the
+// salvageWreckState table and joined onto the wreck record by getWreck), so
 // `node mods/reverie-core/cli.js reload reverie-salvage` takes effect on the
 // next cycle. Tunables: EVEJS_CUT_* (lib/game.js).
 
@@ -46,6 +47,127 @@ function src(relative) {
 
 function store() {
   return src("space/npc/nativeNpcStore");
+}
+
+// ---------------------------------------------------------------------------
+// Cutting state beside the wreck record.
+//
+// Since EveJS 261130.2 the store keeps npcWrecks as typed SQL rows and refuses
+// a wreck with fields it does not know, so a wreck's cutting state and a
+// panel's alloys are kept in a table of the mod's own, keyed by wreck ID, and
+// joined onto the store's record here. The code below sees the same record
+// shape on every EveJS version. The side row also notes the wreck's
+// createdAtMs, so a wreck ID that is used again (transient wrecks after a
+// restart) never inherits old state.
+const SIDE_TABLE = "salvageWreckState";
+const SIDE_FIELDS = Object.freeze(["cutting", "wreckPanel"]);
+
+function database() {
+  // gameStore is a folder; name its index file.
+  return game("gameStore/index");
+}
+
+function sideRows() {
+  try {
+    const db = database();
+    db.ensureTable(SIDE_TABLE);
+    const result = db.read(SIDE_TABLE, "/");
+    return result && result.success && result.data && typeof result.data === "object" ? result.data : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function sideStateOf(record) {
+  const wreckID = toInt(record && record.wreckID, 0);
+  if (wreckID <= 0) return null;
+  const side = sideRows()[String(wreckID)];
+  if (!side || typeof side !== "object") return null;
+  if (side.createdAtMs !== undefined && record.createdAtMs !== undefined &&
+      Number(side.createdAtMs) !== Number(record.createdAtMs)) return null;
+  return side;
+}
+
+// The record with its cutting state and panel joined on (a copy when there is
+// any). A record that still carries the fields itself keeps them.
+function withCuttingState(record) {
+  if (!record || record.inventoryWreck) return record;
+  const side = sideStateOf(record);
+  if (!side) return record;
+  const joined = { ...record };
+  for (const field of SIDE_FIELDS) {
+    if (side[field] && joined[field] === undefined) joined[field] = side[field];
+  }
+  return joined;
+}
+
+function getWreck(wreckID) {
+  return withCuttingState(store().getNativeWreck(wreckID));
+}
+
+function dropSideState(wreckID) {
+  const key = String(toInt(wreckID, 0));
+  try {
+    if (sideRows()[key] !== undefined) database().remove(SIDE_TABLE, `/${key}`);
+  } catch (_) {
+    // The row is pruned on the next new one.
+  }
+}
+
+// Drops side rows whose wreck is gone (it expired or was destroyed elsewhere).
+function pruneSideState() {
+  for (const key of Object.keys(sideRows())) {
+    if (!store().getNativeWreck(toInt(key, 0))) dropSideState(key);
+  }
+}
+
+// Saves a wreck: the store gets the record without the side fields, and the
+// side table gets them (or loses its row when there are none).
+function putWreck(record, options) {
+  const wreckID = toInt(record && record.wreckID, 0);
+  const base = { ...record };
+  const side = {};
+  for (const field of SIDE_FIELDS) {
+    if (base[field]) side[field] = base[field];
+    delete base[field];
+  }
+  const stored = store().upsertNativeWreck(base, options);
+  if (!stored || stored.success === false || wreckID <= 0) return stored;
+  if (!Object.keys(side).length) {
+    dropSideState(wreckID);
+    return stored;
+  }
+  try {
+    const isNew = sideRows()[String(wreckID)] === undefined;
+    database().write(SIDE_TABLE, `/${wreckID}`, {
+      ...side,
+      ...(base.createdAtMs !== undefined ? { createdAtMs: base.createdAtMs } : {}),
+    });
+    if (isNew) pruneSideState();
+  } catch (_) {
+    // Without its side row the wreck reads as uncut, as it did before cutting began.
+  }
+  return stored;
+}
+
+// Moves cutting state that older versions of the mod kept on the wreck
+// records themselves into the side table. server/index.js runs it at load, so
+// a save is clean before EveJS 261130.2 converts it; a record without the
+// fields is left alone.
+function migrateWreckRecords() {
+  let moved = 0;
+  let list = [];
+  try {
+    list = store().listNativeWrecks() || [];
+  } catch (_) {
+    return 0;
+  }
+  for (const record of list) {
+    if (!record || !SIDE_FIELDS.some((field) => record[field] !== undefined)) continue;
+    const stored = putWreck(record, { transient: record.transient === true });
+    if (stored && stored.success !== false) moved += 1;
+  }
+  return moved;
 }
 
 function tunable(name, fallback) {
@@ -128,7 +250,7 @@ function isCutterEffectState(effectState) {
 
 function panelRecordOf(entity) {
   if (!entity || entity.nativeNpcWreck !== true) return null;
-  const record = store().getNativeWreck(toInt(entity.itemID, 0));
+  const record = getWreck(toInt(entity.itemID, 0));
   return record && record.wreckPanel ? record : null;
 }
 
@@ -172,7 +294,7 @@ function cuttableRecordOf(entity) {
     return inventoryRecord && hullMineralsOf(inventoryRecord) ? inventoryRecord : null;
   }
   if (!entity || entity.nativeNpcWreck !== true) return null;
-  const record = store().getNativeWreck(toInt(entity.itemID, 0));
+  const record = getWreck(toInt(entity.itemID, 0));
   if (!record || record.wreckPanel) return null;
   return hullMineralsOf(record) ? record : null;
 }
@@ -553,7 +675,7 @@ function spawnPanel(scene, wreckEntity, wreckRecord, alloys, profileKey, nowMs) 
   delete record.nativeDeathEntityID;
   delete record.sourceEntityID;
   delete record.inventoryWreck;
-  const stored = store().upsertNativeWreck(record, { transient });
+  const stored = putWreck(record, { transient });
   if (!stored || stored.success === false) return null;
   const spawned = src("space/npc/nativeNpcWreckService").spawnNativeWreck(scene.systemID, panelID, {
     scene,
@@ -562,6 +684,7 @@ function spawnPanel(scene, wreckEntity, wreckRecord, alloys, profileKey, nowMs) 
   });
   if (!spawned || spawned.success === false) {
     store().removeNativeWreckCascade(panelID);
+    dropSideState(panelID);
     return null;
   }
   return { panelID, itemName, size, kind, volume };
@@ -669,6 +792,8 @@ function finishWreck(scene, wreckEntity, wreckID, nowMs) {
   if (wreckEntity && wreckEntity.nativeNpcWreck !== true) {
     return inventoryCut().finish(scene, wreckEntity, wreckID, nowMs, spawnInventoryEntity);
   }
+  // The wreck is replaced or destroyed below either way.
+  dropSideState(wreckID);
   const salvager = salvagerInternals();
   if (store().listNativeWreckItemsForWreck(wreckID).length > 0) {
     // Its cargo goes into a container where it was, as when a salvager
@@ -911,7 +1036,7 @@ function executeCutCycle(scene, entity, effectState, cycleBoundaryMs, options = 
     targetEntity.expiresAtMs = keepUntil;
   }
   if (record.inventoryWreck) inventoryCut().save(updated);
-  else store().upsertNativeWreck(updated, { transient: record.transient === true });
+  else putWreck(updated, { transient: record.transient === true });
   broadcastDamage(scene, targetEntity, damage);
   return {
     success: true,
@@ -1020,9 +1145,10 @@ function salvagePanelCycle(context) {
   if (helpers && typeof helpers.notify === "function") helpers.notify(rewards);
   if (alloyUnits(left) <= 0) {
     src("space/npc/nativeNpcWreckService").destroyNativeWreck(record.wreckID, { scene, broadcast: true, nowMs });
+    dropSideState(record.wreckID);
     return { success: false, stopReason: "target", data: { targetID: record.wreckID, salvaged: true, rewards, panel: true } };
   }
-  store().upsertNativeWreck({
+  putWreck({
     ...record,
     wreckPanel: { ...panel, alloys: left, chunks: Math.max(1, chunksLeft - 1) },
   }, { transient: record.transient === true });
@@ -1111,7 +1237,7 @@ function gm(body = {}, context = {}) {
   if (action === "wrecks") {
     const wrecks = store().listNativeWrecks()
       .filter((record) => Number(record.systemID) === Number(scene.systemID) && scene.getEntityByID(record.wreckID))
-      .map((record) => describeWreck(scene, record, entity));
+      .map((record) => describeWreck(scene, withCuttingState(record), entity));
     // Inventory wrecks (contracts, derelicts, mission wrecks, ship kills) with their stand-in hulls.
     for (const other of scene.dynamicEntities.values()) {
       const record = inventoryRecordOf(other);
@@ -1144,7 +1270,7 @@ function gm(body = {}, context = {}) {
       });
       if (!result.success || (result.data && result.data.depleted)) break;
     }
-    const record = store().getNativeWreck(wreckID) || inventoryRecordOf(scene.getEntityByID(wreckID));
+    const record = getWreck(wreckID) || inventoryRecordOf(scene.getEntityByID(wreckID));
     return { results, wreck: record ? describeWreck(scene, record, entity) : "gone" };
   }
   if (action === "salvage") {
@@ -1162,7 +1288,7 @@ function gm(body = {}, context = {}) {
       results.push({ success: result.success, stopReason: result.stopReason || null, rewards: result.data && result.data.rewards });
       if (!result.success) break;
     }
-    const record = store().getNativeWreck(panelID);
+    const record = getWreck(panelID);
     return { results, panel: record ? describeWreck(scene, record, entity) : "gone" };
   }
   if (action === "debris") {
@@ -1228,5 +1354,7 @@ module.exports = {
   resolveCutActivation,
   executeCutCycle,
   salvagePanelCycle,
+  withCuttingState, // server/index.js: a native wreck record with its cutting state and panel
+  migrateWreckRecords, // server/index.js, at load
   _testing: { panelSize, panelLook, takeFromCarry, salvageShare, recoveryShares, expectedKeptVolume, mineralPotentialOf, reclaimToHold, reclaimRooms },
 };

@@ -50,6 +50,11 @@ for (const dir of ["server/node_modules", "node_modules"]) {
   if (fs.existsSync(from)) fs.symlinkSync(from, path.join(root, ...dir.split("/")), "junction");
 }
 if (fs.existsSync(path.join(source, "package.json"))) fs.copyFileSync(path.join(source, "package.json"), path.join(root, "package.json"));
+// Since 261130 the content packs and static table code require these from tools/.
+for (const rel of ["tools/DatabaseCreator", "tools/ClientDungeonCompiler"]) {
+  const from = path.join(source, ...rel.split("/"));
+  if (fs.existsSync(from)) fs.cpSync(from, path.join(root, ...rel.split("/")), { recursive: true });
+}
 // The static tables the probe reads (copies, so nothing can write to the source's store).
 for (const table of ["itemTypes", "typeDogma", "shipTypes", "skillTypes", "industryBlueprints", "reprocessingStatic"]) {
   const from = path.join(source, "_local", "gameStore", "data", table);
@@ -105,13 +110,17 @@ check("enable puts the file edits in and turns the mod on", () => {
   assert.ok(/\r\n/.test(text) === /\r\n/.test(originals.get(EDITED[0]).toString("utf8")), "line endings kept");
 });
 
+// The probe owns the throwaway store with a short lease and exits without releasing it, so
+// workflow.js waits it out. The lease must outlast the longest stretch the probe holds the event
+// loop (static tables loading), which passed 3 s on Node 26.13.1.
+const STORE_LEASE_MS = 10000;
+
 check("the patched game files load and every hook answers (probe.js)", () => {
   const out = spawnSync(process.execPath, ["-r", path.join(root, "mods", "reverie-core", "loader.js"), path.join(root, "mods", "reverie-salvage", "test", "probe.js")], {
     cwd: path.join(root, "server"),
     // The store is the throwaway one above, so the probe may own it and make the tables it reads.
-    // A short store lease: the probe exits without releasing it, and workflow.js waits it out.
     env: { ...env, REVERIE_ROLE: "game", REVERIE_STANDALONE: "1", REVERIE_RELOAD_POLL_MS: "600000", EVEJS_GAMESTORE_OWNER_ROLE: "maintenance",
-      EVEJS_PERSISTENCE_OWNER_LEASE_MS: "3000" },
+      EVEJS_PERSISTENCE_OWNER_LEASE_MS: String(STORE_LEASE_MS) },
     encoding: "utf8",
     timeout: 240000,
   });
@@ -126,12 +135,12 @@ check("the patched game files load and every hook answers (probe.js)", () => {
 // trial server (probe.js saved the composed layer; REVERIE_TYPE_LAYER=server stands in for the
 // patched client's ledger).
 check("a pilot gets from a blueprint to alloys with the layer on from boot (workflow.js)", () => {
-  // The probe's 3 s store lease runs out first (the store does not wait for it on this path).
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+  // The probe's store lease runs out first (the store does not wait for it on this path).
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, STORE_LEASE_MS + 1000);
   const out = spawnSync(process.execPath, ["-r", path.join(root, "mods", "reverie-core", "loader.js"), path.join(root, "mods", "reverie-salvage", "test", "workflow.js")], {
     cwd: path.join(root, "server"),
     env: { ...env, REVERIE_ROLE: "game", REVERIE_STANDALONE: "1", REVERIE_RELOAD_POLL_MS: "600000", EVEJS_GAMESTORE_OWNER_ROLE: "maintenance", REVERIE_TYPE_LAYER: "server",
-      EVEJS_PERSISTENCE_OWNER_LEASE_MS: "3000" },
+      EVEJS_PERSISTENCE_OWNER_LEASE_MS: String(STORE_LEASE_MS) },
     encoding: "utf8",
     timeout: 240000,
   });
