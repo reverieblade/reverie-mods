@@ -35,7 +35,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 function readLedger() {
   const file = LEDGER_FILE();
   if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  return JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
 }
 
 // CCP's line behind the current one, through the ledger.

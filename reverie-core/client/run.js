@@ -11,6 +11,9 @@ const paths = require("../lib/paths");
 function composeOrThrow() {
   const result = compose.compose();
   if (result.errors.length) {
+    // With no tables to check against, every other complaint is a symptom of that.
+    const tables = result.errors.find((line) => line.startsWith("EveJS has not built its static game tables"));
+    if (tables) throw new Error(tables);
     const error = new Error(`The installed mods' type layers do not fit together:\n${result.errors.join("\n")}`);
     error.lines = result.errors;
     throw error;

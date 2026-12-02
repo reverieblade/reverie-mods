@@ -58,10 +58,14 @@ const { sha256, writeFileAtomic } = require("./resfiles");
 const SCHEMA_VERSION = 1;
 const LAYER_FILE = () => path.join(paths.reverieDir, "typeLayer.json");
 
+const TABLES_HEAD = "EveJS has not built its static game tables";
+
 function readTable(name) {
   const file = path.join(paths.localDir, "gameStore", "data", name, "data.json");
-  if (!fs.existsSync(file)) throw new Error(`${file} is missing; run the EveJS setup first.`);
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  const fail = (reason) => Object.assign(new Error(`${TABLES_HEAD} (${file} ${reason}). Finish the EveJS setup, which builds them, then turn Reverie Client Data on again.`), { tables: true });
+  if (!fs.existsSync(file)) throw fail("is missing");
+  // V8 quotes the file's text, newlines and all, in its own message; one plain line says more.
+  try { return JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) { throw fail("cannot be read as JSON"); }
 }
 
 // The server's static tables, read once and only when a layer asks.
@@ -192,7 +196,13 @@ function compose({ modsDir, only } = {}) {
         layer = exported.build(ctxFor(mod)) || {};
       }
     } catch (error) {
-      errors.push(`${mod.id}: its type layer${phase === "after" ? "'s after pass" : ""} failed: ${error && error.stack || error}`);
+      // Tables EveJS has not built stop every layer for the same reason, so it is said once.
+      if (error && error.tables) {
+        if (!errors.some((line) => line.startsWith(TABLES_HEAD))) errors.push(error.message);
+        return;
+      }
+      errors.push(`${mod.id}: its type layer${phase === "after" ? "'s after pass" : ""} failed: ${String(error && error.message || error).split(/\r\n|\r|\n/)[0]}`);
+      if (error && error.stack) console.error(error.stack);
       return;
     }
     const requires = new Set(mod.requires.map((id) => id.toLowerCase()));

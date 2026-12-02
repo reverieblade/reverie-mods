@@ -24,13 +24,35 @@ function option(argv, name) {
   return argv[index + 1];
 }
 
+// The launcher takes a message only as one line of plain text (no line break or other control
+// character, at most 4,096 characters) and otherwise shows "Helper message must be bounded plain
+// text" in place of the reason. This copy serves when the installed Reverie Core is older than
+// 0.4.2 and has no plainMessage of its own.
+function plain(text) {
+  const lines = String(text === undefined || text === null ? "" : text).split(/\r\n|\r|\n/)
+    .map((line) => line.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()).filter(Boolean);
+  const joined = lines.join("; ").replace(/:; /g, ": ").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "?");
+  const chars = Array.from(joined);
+  if (chars.length > 4096) return `${chars.slice(0, 4093).join("")}...`;
+  return joined || "The helper gave no reason.";
+}
+
+// A list of problems keeps the first line of each, so a stack trace stays out of the popup.
+function errorText(error) {
+  if (error && Array.isArray(error.lines) && error.lines.length) {
+    const head = String(error.message || "").split(/\r\n|\r|\n/)[0];
+    return [head, ...error.lines.map((line) => String(line).split(/\r\n|\r|\n/)[0])].join("\n");
+  }
+  return error && error.message ? error.message : String(error);
+}
+
 function reply(request, fields) {
   const out = {
     protocol: PROTOCOL,
     requestId: request && typeof request.requestId === "string" ? request.requestId : "",
     success: fields.state !== "failed",
     state: fields.state,
-    message: String(fields.message || "").slice(0, 4096),
+    message: plain(fields.message),
     restartRequired: fields.restartRequired || [],
     contributions: [],
     environment: {},
@@ -127,7 +149,9 @@ function main(argv = process.argv) {
     if (!fs.existsSync(path.join(coreDir, "client", "run.js"))) throw new Error("Reverie Core is not installed beside this mod.");
     result = handle(request, coreDir);
   } catch (error) {
-    result = reply(request, { state: "failed", message: error && error.message ? error.message : String(error) });
+    // The whole error goes to stderr, which the launcher keeps beside the request as stderr.log.
+    console.error(error && error.stack ? error.stack : String(error));
+    result = reply(request, { state: "failed", message: errorText(error) });
   }
   fs.writeFileSync(option(argv, "--result"), JSON.stringify(result));
   if (!result.success) process.exitCode = 1;

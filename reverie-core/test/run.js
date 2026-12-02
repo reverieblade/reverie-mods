@@ -784,6 +784,23 @@ test("pickle: a decoded localization file keeps its str keys as str when written
   assert.ok(pickle.dumps(added).equals(original), "adding a message changed the entries already there");
 });
 
+// The launcher refuses a helper message with a control character, a lone surrogate or more than
+// 4096 characters, and then shows its own refusal in place of the reason.
+test("helper: every message is plain text the launcher accepts", () => {
+  const helper = require(path.join(CORE, "helper"));
+  const accepted = (text) => typeof text === "string" && Array.from(text).length <= 4096 &&
+    !Array.from(text).some((c) => c.codePointAt(0) < 32 || (c.codePointAt(0) >= 0xd800 && c.codePointAt(0) <= 0xdfff));
+  assert.strictEqual(helper.plainMessage("one\r\ntwo\n\n  three\tfour"), "one; two; three four");
+  assert.strictEqual(helper.plainMessage("Wrote 3 files."), "Wrote 3 files.");
+  for (const text of ["a\nb", "x".repeat(9000), "lone \ud800 surrogate", "\u0000\u001b[31mred", "", null, undefined, new Error("at\n    stack").stack]) {
+    const out = helper.plainMessage(text);
+    assert.ok(accepted(out) && out.length > 0, JSON.stringify(out).slice(0, 80));
+  }
+  const error = new Error("The installed mods' type layers do not fit together:\nfirst\nsecond");
+  error.lines = ["first", "second\n    at somewhere"];
+  assert.strictEqual(helper.plainMessage(helper.errorText(error)), "The installed mods' type layers do not fit together: first; second");
+});
+
 Promise.all(pending).then(() => {
   fs.rmSync(root, { recursive: true, force: true });
   console.log(failures ? `${failures} failed` : "all passed");

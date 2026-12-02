@@ -29,6 +29,10 @@ The launcher runs these while every client is closed:
 
 Each reply carries a receipt at `<client tq>/_local/mod-receipts/reverie-client.json`, with the state `active`, `restored` or `recoverable`. When another tool changed one of the same index lines after Reverie did, the restore leaves that line alone and says so, and the receipt is `recoverable`.
 
+The launcher shows a reply's message only when it is one line of plain text, and shows "Helper message must be bounded plain text." in its place otherwise. The helper therefore puts every message on one line and keeps the full error, with its stack, in `stderr.log` in the launcher's diagnostics folder, `<client tq>\_local\launcher-mods\helpers\<request>`.
+
+The item layer is checked against the static game tables EveJS builds during its setup, in `_local/gameStore/data`. When they are not there yet, the reply says so and names the missing file. Finish the EveJS setup, then enable Reverie Client Data again.
+
 A client folder that holds an `EVEJS_TEST_CLIENT` file is treated as a test copy, and the check for a running client is skipped.
 
 ## Without the launcher
