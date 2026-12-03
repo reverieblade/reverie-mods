@@ -1266,6 +1266,7 @@ function handHelmBack(contract, here) {
   if (mother && toInt(mother.ownerID) !== toInt(contract.employerID)) {
     const handed = items().transferItemToOwnerLocation(motherID, toInt(contract.employerID), toInt(mother.locationID), toInt(mother.flagID), null, { reownContents: true });
     if (!handed || handed.success === false) note(botID, `could not hand the mother back: ${handed && handed.errorMsg}`);
+    else tellPlayer(contract.employerID, handed);
   }
   // The crew wait for the player to board before anyone takes the helm again.
   helmHandedBack.set(motherID, Number.POSITIVE_INFINITY);
@@ -1650,6 +1651,8 @@ function arrivedDocked(contract, here) {
   }
   const handed = items().transferItemToOwnerLocation(hullID, toInt(contract.employerID), stationID, HANGAR_FLAG, null, { reownContents: true });
   if (!handed || handed.success === false) note(botID, `could not hand hull ${hullID} over in the station: ${handed && handed.errorMsg}`);
+  // A player docked in this station sees the ship arrive in their hangar.
+  else tellPlayer(contract.employerID, handed);
   if (motherHere) {
     crew().update(botID, { ...reset, state: "aboard", stationID: 0, hullID: 0 });
     notify(contract.employerID, `${name} docked and came aboard, but your bay had no room for the ${typeName(ship.typeID)}, so it is in your hangar here.`);
@@ -1684,6 +1687,8 @@ function putInDockedBay(contract, hullID) {
     note(toInt(contract.botID), `could not put hull ${hullID} in the docked bay: ${moved && moved.errorMsg}`);
     return false;
   }
+  // A player docked in the mother sees the ship arrive in the bay.
+  tellPlayer(contract.employerID, moved);
   return true;
 }
 
@@ -3128,9 +3133,9 @@ function giveUpReturn(contract, text) {
   notify(contract.employerID, text);
 }
 
-// A stack moved out of the player's ship to a pilot changes owner, and the stock move tells only the
-// new owner's client, so the player's inventory window would keep showing it. This tells the
-// player's client too.
+// The stock item store tells no client about a move, so every move the player could be looking at
+// (a stack leaving their ship, a hull arriving in their bay or hangar, ammo loaded from their
+// holds) is told to the player's client here, or the window would keep showing the old state.
 function tellPlayer(characterID, result) {
   const session = sessionFor(characterID);
   const changes = result && result.data && result.data.changes;

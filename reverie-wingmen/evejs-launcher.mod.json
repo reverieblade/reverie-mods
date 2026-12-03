@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-wingmen",
   "displayName": "Reverie's Wingmen",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Hire bot pilots to live aboard your ship and fly the fitted ships you keep in its Ship Maintenance Bay. You assign each crew member a ship from the bay, launch them from a panel on your HUD, and order them to follow you, fight your target or come home, where their ship is stored again. Needs the EveJS Playerbots add-on and a ship with a Ship Maintenance Bay, such as the Orca or the Odysseus.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],

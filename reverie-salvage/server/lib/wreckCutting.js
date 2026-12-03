@@ -707,8 +707,22 @@ function spawnInventoryEntity(scene, itemID) {
   }
 }
 
+function tellCutter(session, changes) {
+  if (!session || !Array.isArray(changes) || !changes.length) return;
+  const characterState = src("services/character/characterState");
+  for (const change of changes) {
+    if (!change || !change.item) continue;
+    try {
+      characterState.syncInventoryItemForSession(session, change.item, change.previousData || change.previousState || {});
+    } catch (error) {
+      src("utils/logger").warn(`[WreckCutting] could not tell the client about item ${change.item.itemID}: ${error && error.message}`);
+    }
+  }
+}
+
 // options.withWreckCargo: the wreck's own cargo goes into the container too
-// (a Hold Breacher), and the wreck shows as empty after.
+// (a Hold Breacher), and the wreck shows as empty after. options.session is the
+// cutter's, told about the cargo that left the wreck.
 function spawnSalvageContainer(scene, wreckEntity, wreckRecord, entries, ownerID, nowMs, options = {}) {
   const wreckID = toInt(wreckRecord && wreckRecord.wreckID, 0);
   const inventoryWreck = Boolean(wreckRecord && wreckRecord.inventoryWreck === true);
@@ -758,8 +772,11 @@ function spawnSalvageContainer(scene, wreckEntity, wreckRecord, entries, ownerID
       : src("services/inventory/salvageItemCustody").transferNativeWreckLootToContainer(wreckRecord, containerID, ownerID);
     if (!moved || !moved.success) {
       src("utils/logger").warn(`[WreckCutting] breach of wreck ${wreckID}: cargo not moved (${moved && moved.errorMsg})`);
-    } else if (!inventoryWreck) {
-      // (an inventory wreck's contents follow the item store: nothing to refresh)
+    } else if (inventoryWreck) {
+      // The item store tells no client, so a pilot with the wreck open would still see the cargo
+      // in it. The cutter's client is told that each stack moved to the container.
+      tellCutter(options.session, moved.changes);
+    } else {
       try {
         src("space/npc/nativeNpcWreckService").refreshNativeWreckRuntimeEntity(scene.systemID, wreckID, { scene, broadcast: true });
       } catch (_) {
@@ -1002,7 +1019,7 @@ function executeCutCycle(scene, entity, effectState, cycleBoundaryMs, options = 
     // A Hold Breacher: every part left and the wreck's own cargo, in one
     // container, on its first cycle.
     const entries = cutting.salvage || [];
-    const containerID = spawnSalvageContainer(scene, targetEntity, record, entries, characterID, nowMs, { withWreckCargo: true });
+    const containerID = spawnSalvageContainer(scene, targetEntity, record, entries, characterID, nowMs, { withWreckCargo: true, session: entity.session || null });
     cutting.breached = true;
     if (containerID) {
       containers.push(containerID);

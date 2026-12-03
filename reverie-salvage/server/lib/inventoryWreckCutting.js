@@ -166,16 +166,19 @@ function cargoOf(wreckID) {
   }
 }
 
-// A Hold Breacher: the wreck's cargo into the container beside it.
+// A Hold Breacher: the wreck's cargo into the container beside it. The changes are returned so the
+// caller can tell a client that has the wreck open.
 function moveCargo(wreckID, containerID) {
   const store = itemStore();
   let moved = 0;
+  const changes = [];
   for (const item of cargoOf(wreckID)) {
     const result = store.moveItemToLocation(toInt(item.itemID, 0), toInt(containerID, 0), store.ITEM_FLAGS.HANGAR);
-    if (!result || !result.success) return { success: false, errorMsg: (result && result.errorMsg) || "LOOT_TRANSFER_FAILED", moved };
+    if (!result || !result.success) return { success: false, errorMsg: (result && result.errorMsg) || "LOOT_TRANSFER_FAILED", moved, changes };
     moved += 1;
+    if (result.data && Array.isArray(result.data.changes)) changes.push(...result.data.changes);
   }
-  return { success: true, moved };
+  return { success: true, moved, changes };
 }
 
 // The wreck at 0 HP: cargo left goes into a loot container where it was (as
