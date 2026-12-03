@@ -284,10 +284,10 @@ mod("iota", { disabled: true, reverie: { reverieVersion: 1, id: "iota", files: [
 mod("kappa", { disabled: true, reverie: { reverieVersion: 1, id: "kappa", files: [region("// <b>", "// </b>", "\nexports.b = 99;\n")] } });
 mod("lambda", { disabled: true, reverie: { reverieVersion: 1, id: "lambda", files: [region("// <a>", "// </a>", "\n", { originalSha256: "0".repeat(64) })] } });
 
-function helper(modID, action) {
+function helper(modID, action, backend = "native") {
   const request = { protocol: "evejs_launcher_mod_v1", requestId: `r-${action}`, action,
     mod: { id: modID, version: "1.0.0", identity: "x", root, path: path.join(root, "mods", modID) },
-    runtime: { backend: "native", evejsRoot: root, clientRoot: "" }, profile: null, settings: { global: {}, profile: {} } };
+    runtime: { backend, evejsRoot: root, clientRoot: "" }, profile: null, settings: { global: {}, profile: {} } };
   const requestFile = path.join(root, `${modID}-${action}.request.json`);
   const resultFile = path.join(root, `${modID}-${action}.result.json`);
   fs.writeFileSync(requestFile, JSON.stringify(request));
@@ -305,6 +305,21 @@ test("helper install hands the launcher a text region in the file's own line end
   assert.deepStrictEqual(Object.keys(result).sort(), ["arguments", "contributions", "environment", "message", "protocol", "requestId", "restartRequired", "state", "success"]);
   assert.deepStrictEqual(result.contributions, [{ base: "evejs", path: "server/src/lib/shared.js", format: "text", key: ["// <b>", "// </b>"], value: `${CRLF}exports.b = 20;${CRLF}` }]);
   assert.strictEqual(readShared(), sharedOriginal, "the helper must not write the file itself");
+});
+// On Docker the server runs the game files built into its image, so the helper hands over no edits
+// and writes nothing; the core makes the text edits as the files load (tested further down).
+test("helper on Docker checks the mod and hands over no edits", () => {
+  for (const action of ["install", "verify", "prepare_server_start"]) {
+    const result = helper("theta", action, "docker");
+    assert.strictEqual(result.state, "ready", `${action}: ${result.message}`);
+    assert.deepStrictEqual(result.contributions, []);
+  }
+  assert.strictEqual(readShared(), sharedOriginal, "the helper must not write the file on Docker");
+  assert.strictEqual(helper("lambda", "install", "docker").state, "failed", "an edit for another build is refused on Docker too");
+  const staged = helper("eta", "install", "docker");
+  assert.strictEqual(staged.state, "failed");
+  assert.match(staged.message, /Native backend only/);
+  assert.match(helper("theta", "install", "podman").message, /not podman/);
 });
 test("helper install refuses an edit written for another build", () => {
   const result = helper("lambda", "install");
@@ -879,7 +894,105 @@ test("helper: every message is plain text the launcher accepts", () => {
   assert.strictEqual(helper.plainMessage(helper.errorText(error)), "The installed mods' type layers do not fit together: first; second");
 });
 
+// The Docker image's shape: game files that are never edited, no _local in the EveJS folder, and
+// EVEJS_DATA_ROOT naming the data volume. A mod's text edit must reach the code as it compiles,
+// again after a hot reload, and never reach the disk; the core's state goes to the data root.
+const dockerRoot = fs.mkdtempSync(path.join(os.tmpdir(), "reverie-docker-"));
+{
+  const put = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dockerRoot, file)), { recursive: true });
+    fs.writeFileSync(path.join(dockerRoot, file), text);
+  };
+  fs.cpSync(path.join(root, "mods", "reverie-core"), path.join(dockerRoot, "mods", "reverie-core"), { recursive: true });
+  const editedOriginal = ["\"use strict\";", "// <rate>", "const rate = 1;", "// </rate>", "module.exports = { rate: () => rate };", ""].join(CRLF);
+  put("server/package.json", JSON.stringify({ name: "fake", type: "commonjs" }));
+  put("server/src/lib/edited.js", editedOriginal);
+  put("server/check.js", [
+    "\"use strict\";",
+    "const first = require(\"./src/lib/edited\").rate();",
+    "delete require.cache[require.resolve(\"./src/lib/edited\")];",
+    "const again = require(\"./src/lib/edited\").rate();",
+    "const core = globalThis[Symbol.for(\"reverie.core\")];",
+    "const fs = require(\"fs\");",
+    "const path = require(\"path\");",
+    "const published = fs.existsSync(path.join(core.paths.handoffDir, \"typeLayer.json\"));",
+    "const before = core.typeLayer.status();",
+    "fs.writeFileSync(path.join(core.paths.handoffDir, \"clientPatch.json\"), JSON.stringify({ layerSha256: before.sha256 }));",
+    "const after = core.typeLayer.status();",
+    "const layerFile = path.join(core.paths.reverieDir, \"typeLayer.json\");",
+    "const sameLayer = fs.existsSync(layerFile) && fs.readFileSync(layerFile).equals(fs.readFileSync(path.join(core.paths.handoffDir, \"typeLayer.json\")));",
+    "console.log(\"RESULT \" + JSON.stringify({ first, again, localDir: core.paths.localDir, sources: core.patcher.status().sources,",
+    "  published, sameLayer, before: before.active, after: after.active, afterReason: after.reason, reloadFile: core.paths.reloadFile }));",
+    "",
+  ].join("\n"));
+  const lf = (text) => text.replace(/\r\n/g, "\n");
+  const regionText = lf(editedOriginal).split("// <rate>")[1].split("// </rate>")[0];
+  const sha = require("crypto").createHash("sha256").update(regionText).digest("hex");
+  put("mods/nu/evejs-launcher.mod.json", manifest("nu"));
+  put("mods/nu/loader.js", 'require("../reverie-core/register")(__dirname);\n');
+  put("mods/nu/edits/rate.js", "\nconst rate = 25;\n");
+  put("mods/nu/reverie.json", JSON.stringify({ reverieVersion: 1, id: "nu", files: [
+    { path: "server/src/lib/edited.js", format: "text", start: "// <rate>", end: "// </rate>", valueFile: "edits/rate.js", originalSha256: sha },
+  ] }));
+  const dockerLoader = path.join(dockerRoot, "mods", "reverie-core", "loader.js").split(path.sep).join("/");
+  const dockerEnv = { ...env, NODE_OPTIONS: `--require "${dockerLoader}"`, REVERIE_ROLE: "game", REVERIE_IN_CONTAINER: "1", EVEJS_DATA_ROOT: path.join(dockerRoot, "data"), EVEJS_GAMESTORE_DATA_DIR: path.join(dockerRoot, "data", "gameStore", "data") };
+  const dockerRun = spawnSync(process.execPath, ["check.js"], { cwd: path.join(dockerRoot, "server"), env: dockerEnv, encoding: "utf8", timeout: 30000 });
+  const dockerLine = (dockerRun.stdout || "").split(/\r?\n/).find((text) => text.startsWith("RESULT "));
+  const docker = dockerLine ? JSON.parse(dockerLine.slice(7)) : null;
+  test("a text edit reaches the code as it compiles, with the file left alone", () => {
+    assert.ok(docker, `no RESULT line\nstdout:\n${dockerRun.stdout}\nstderr:\n${dockerRun.stderr}`);
+    assert.strictEqual(docker.first, 25, `${JSON.stringify(docker.sources)}\nstderr:\n${dockerRun.stderr}`);
+    assert.strictEqual(docker.again, 25, "a hot reload compiles the file again, with the edit");
+    assert.deepStrictEqual(docker.sources.filter((s) => s.file === "server/src/lib/edited.js"),
+      [{ file: "server/src/lib/edited.js", mods: ["nu"], applied: ["nu: server/src/lib/edited.js"], problems: [] }]);
+    assert.strictEqual(fs.readFileSync(path.join(dockerRoot, "server", "src", "lib", "edited.js"), "utf8"), editedOriginal);
+  });
+  test("with EVEJS_DATA_ROOT set and no _local, the core keeps its state in the data root", () => {
+    assert.ok(docker);
+    assert.strictEqual(path.resolve(docker.localDir), path.resolve(dockerRoot, "data"));
+    assert.ok(!fs.existsSync(path.join(dockerRoot, "_local")), "nothing goes to the EveJS folder's _local");
+  });
+  test("in a container the server composes the layer for the launcher, and takes the ledger from mods/", () => {
+    assert.ok(docker);
+    assert.strictEqual(docker.published, true, "the layer is in mods/reverie-core/_handoff");
+    assert.strictEqual(docker.sameLayer, true, "the server reads the same bytes it handed over");
+    assert.strictEqual(docker.before, false, "off until the client has the layer");
+    assert.strictEqual(docker.after, true, docker.afterReason);
+    assert.strictEqual(path.resolve(docker.reloadFile), path.resolve(dockerRoot, "mods", "reverie-core", "_handoff", "reload.json"));
+  });
+  // The launcher's side of it, on the host: the helper takes the server's layer and hands the
+  // ledger back (test/dockerHandoff.js, in a process of its own since lib/paths.js fixes its folders).
+  test("on the host the client patch takes the server's layer and gives the ledger back", () => {
+    const out = spawnSync(process.execPath, [path.join(__dirname, "dockerHandoff.js"), path.join(dockerRoot, "mods", "reverie-core"), dockerRoot], {
+      encoding: "utf8",
+      env: { ...env, NODE_OPTIONS: "", REVERIE_BACKEND: "docker", REVERIE_REPO_ROOT: dockerRoot, REVERIE_LOCAL_DIR: path.join(dockerRoot, "hostLocal") },
+    });
+    assert.strictEqual(out.status, 0, out.stdout + out.stderr);
+    assert.match(out.stdout, /^ok/m);
+  });
+}
+
+// applySource alone: an edit already in the file, a built-in hook point and a region from another
+// build are left as they are, and the last is reported.
+test("applySource leaves an applied region, a built-in hook point and another build's text alone", () => {
+  const edits = require(path.join(CORE, "lib", "edits"));
+  const dir = path.join(root, "mods", "omicron");
+  const one = { mod: { id: "omicron", dir }, edit: { path: "server/x.js", format: "text", start: "// <a>", end: "// </a>", value: "\nA = 2;\n" } };
+  const source = ["// <a>", "A = 1;", "// </a>", ""].join(CRLF);
+  const out = edits.applySource(source, [one]);
+  assert.strictEqual(out.text, ["// <a>", "A = 2;", "// </a>", ""].join(CRLF));
+  assert.deepStrictEqual(out.applied, ["omicron: server/x.js"]);
+  assert.strictEqual(edits.applySource(out.text, [one]).applied.length, 0);
+  const built = { ...one, edit: { ...one.edit, builtIn: "hook point here" } };
+  assert.strictEqual(edits.applySource(`${source}// hook point here${CRLF}`, [built]).applied.length, 0);
+  const pinned = { ...one, edit: { ...one.edit, originalSha256: "0".repeat(64) } };
+  const refused = edits.applySource(source, [pinned]);
+  assert.strictEqual(refused.text, source);
+  assert.match(refused.problems.join("\n"), /originalSha256/);
+});
+
 Promise.all(pending).then(() => {
+  fs.rmSync(dockerRoot, { recursive: true, force: true });
   fs.rmSync(root, { recursive: true, force: true });
   console.log(failures ? `${failures} failed` : "all passed");
   process.exitCode = failures ? 1 : 0;

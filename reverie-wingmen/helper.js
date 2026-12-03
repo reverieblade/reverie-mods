@@ -7,6 +7,7 @@
 // add-on's own installer).
 //
 // A server that loses the add-on later still starts: the mod stays idle and says so in the log.
+// That is also how a missing add-on shows on the Docker backend, where this check is not made.
 
 const fs = require("fs");
 const path = require("path");
@@ -40,6 +41,9 @@ function refusal(argv) {
   if (request.action !== "install" && request.action !== "recover") return null;
   const root = request.runtime && request.runtime.evejsRoot;
   if (!root || !fs.existsSync(path.join(root, "server"))) return null;
+  // On the Docker backend the add-on may be built into the server's image and not be in the
+  // folder this helper sees, so the server checks for it as it starts instead.
+  if (request.runtime.backend === "docker") return null;
   return addonMissing(root) ? request : null;
 }
 

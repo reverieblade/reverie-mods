@@ -11,8 +11,9 @@
 //              playerBotOperationRecords.listReadOnlyActiveOperations lists wingmen in space as
 //              work, so the planner keeps them attached
 //
-// The playerbots add-on is not a launcher mod, so it cannot be in "requires". Without it the mod
-// stays idle and says so.
+// The pilots are the bots of the EveJS Playerbots add-on. It is not named in "requires", because
+// it can be installed as the launcher's Playerbots mod or by its own installer, so helper.js looks
+// for its server files instead. A server that loses the add-on later stays idle and says so.
 //
 // Hot reload: `node mods/reverie-core/cli.js reload reverie-wingmen`. The crew record is on disk
 // (_local/reverie-wingmen/crew.json) and shared through globalThis, the calls are re-added to the
@@ -108,6 +109,23 @@ function patches(api) {
       const have = new Set(result.map((op) => toInt(op && op.characterID)));
       const add = extra.filter((op) => !have.has(op.characterID));
       return add.length ? [...result, ...add] : undefined;
+    },
+  });
+  // The ship maintenance bay's own "Launch" works inside a dungeon site too: the launched hull
+  // appears beside the source ship without the site scope the stock launch copies onto it,
+  // which the scene refused as malformed (see siteLaunchAnchor in lib/wingmen.js). The handler
+  // is patched rather than ejectRuntime's export, which the service holds from its first load,
+  // so a mod reload reaches it. When this launch fails, the stock handler runs and reports why.
+  api.patch("services/ship/shipService", "prototype.Handle_LaunchFromContainer", {
+    prefix(ctx, args) {
+      const [callArgs, session] = args;
+      const sourceID = callArgs && callArgs.length > 0 ? callArgs[0] : 0;
+      const itemID = callArgs && callArgs.length > 1 ? callArgs[1] : 0;
+      const anchor = lib("wingmen").siteLaunchAnchor(session, sourceID);
+      if (!anchor) return undefined;
+      const launched = api.require("services/ship/ejectRuntime")
+        .launchShipFromMaintenanceContainer(session, sourceID, itemID, { launchAnchorEntity: anchor });
+      return launched && launched.success === true ? api.skip(null) : undefined;
     },
   });
 }

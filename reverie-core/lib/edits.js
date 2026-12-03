@@ -280,6 +280,44 @@ function matchRecord(results, launcherRecord) {
   return [...new Set(written)];
 }
 
+// The text edits of enabled mods, applied to a game file's source as Node compiles it, with
+// nothing written to disk (lib/patcher.js). This is how the edits reach the Docker image, whose
+// game files are built in and never edited, and a Native install whose files the launcher has not
+// edited. A region the file already holds, or a hook point built into it, is left as it is, and a
+// region whose text is not the supported build's (originalSha256) is left alone and reported.
+//   entries: [{ mod, edit }], the text edits that name this file
+// Returns { text, applied: [labels], problems: [messages] }.
+function applySource(source, entries) {
+  let text = String(source);
+  const applied = [];
+  const problems = [];
+  const newline = newlineOf(text);
+  for (const { mod, edit } of entries) {
+    const label = `${mod.id}: ${edit.path}`;
+    let value = edit.value;
+    try {
+      if (edit.valueFile !== undefined) {
+        if (!safeRelative(edit.valueFile)) throw new Error("valueFile must be a relative path inside the mod folder");
+        value = fs.readFileSync(path.join(mod.dir, ...edit.valueFile.split("/")), "utf8").replace(/^﻿/, "");
+      }
+    } catch (error) { problems.push(`${label}: ${error.message}`); continue; }
+    if (typeof value !== "string" || !edit.start || !edit.end) { problems.push(`${label}: a text edit needs start, end and value or valueFile`); continue; }
+    value = withNewline(value, newline);
+    if (typeof edit.builtIn === "string" && edit.builtIn && text.includes(withNewline(edit.builtIn, newline))) continue;
+    const found = locate(text, withNewline(edit.start, newline), withNewline(edit.end, newline));
+    if (typeof found === "string") { problems.push(`${label}: ${found}`); continue; }
+    const lf = (part) => part.replace(/\r\n/g, "\n");
+    if (lf(found.region) === lf(value)) continue;
+    if (edit.originalSha256 && sha256(lf(found.region)) !== edit.originalSha256) {
+      problems.push(`${label}: the text between the anchors differs from the build this mod supports (originalSha256)`);
+      continue;
+    }
+    text = found.before + value + found.after;
+    applied.push(label);
+  }
+  return { text, applied, problems };
+}
+
 // The sha-256 a mod author puts in originalSha256 for a region or a file as it is now.
 function fingerprint(root, edit) {
   const target = path.join(root, ...String(edit.path).split("/"));
@@ -292,4 +330,4 @@ function fingerprint(root, edit) {
   return sha256(found.region.replace(/\r\n/g, "\n"));
 }
 
-module.exports = { resolveEdit, resolveMod, repair, matchRecord, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };
+module.exports = { resolveEdit, resolveMod, repair, matchRecord, applySource, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };

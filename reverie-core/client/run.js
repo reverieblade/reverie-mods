@@ -7,10 +7,14 @@ const fs = require("fs");
 const path = require("path");
 const compose = require("./compose");
 const patch = require("./patch");
+const handoff = require("./handoff");
 const { findClientTq, clientIsRunning } = require("./resfiles");
 const paths = require("../lib/paths");
 
 function composeOrThrow() {
+  // On the Docker backend the game tables are in the container, so the server composes the layer
+  // and this side takes the one it published (client/handoff.js).
+  if (paths.handoff && !paths.inContainer) return handoff.readLayer();
   const result = compose.compose();
   if (result.errors.length) {
     // With no tables to check against, every other complaint is a symptom of that.
@@ -120,6 +124,7 @@ function install({ tq, languages, dryRun = false, log = () => {} } = {}) {
   const before = patch.status({ tq: client, layerSha256 });
   if (before.matchesLayer && JSON.stringify(previous.languages) === JSON.stringify(wantedLanguages)) {
     if (!dryRun) compose.save(layer);
+    if (!dryRun && paths.handoff && handoff.shareLedger()) askServerToReload();
     log(`The client already has this layer (${layer.mods.map((m) => m.id).join(", ") || "no mods"}).`);
     return { tq: client, layer, layerSha256, ledger: previous, unchanged: true, notes, moved };
   }
@@ -163,7 +168,11 @@ function check({ tq } = {}) {
     layer.groups.length + layer.attributes.length + layer.icons.length + Object.keys(layer.messages).length +
     (layer.scripts || []).length > 0;
   if (!needed && !state.installed) return { ok: true, tq: client, layerSha256, reason: "no mod changes the client", mods: layer.mods, state };
-  if (state.matchesLayer) return { ok: true, tq: client, layerSha256, reason: "the client has the current layer", mods: layer.mods, state };
+  if (state.matchesLayer) {
+    // A Core update replaces the handoff folder, so the server is given the ledger again here.
+    if (paths.handoff && !paths.inContainer && handoff.shareLedger()) askServerToReload();
+    return { ok: true, tq: client, layerSha256, reason: "the client has the current layer", mods: layer.mods, state };
+  }
   const reason = !state.installed ? "the client is not patched"
     : state.error ? state.error
     : !state.inPlace ? "some of Reverie's files in the client were put back or replaced by another tool"
@@ -174,9 +183,11 @@ function check({ tq } = {}) {
 // Asks a running game server to take the layer the client now has: its game thread and workers
 // watch _local/reverie/reload.json by mtime, and `typeLayer: true` drops the cached static tables
 // and the item type index (lib/typeLayer.js applyLive). With no server running nothing reads it.
+// On the Docker backend the ledger goes to the server first, through mods/ (client/handoff.js).
 function askServerToReload() {
-  fs.mkdirSync(paths.reverieDir, { recursive: true });
-  const file = path.join(paths.reverieDir, "reload.json");
+  if (paths.handoff) handoff.shareLedger();
+  const file = paths.reloadFile;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ mods: [], typeLayer: true, at: new Date().toISOString() }, null, 2)}\n`);
   fs.renameSync(`${file}.tmp`, file);
 }

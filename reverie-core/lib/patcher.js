@@ -14,10 +14,16 @@
 //   postfixes  in reverse order; each may return a new result (undefined keeps it)
 // Prefix and postfix errors are logged against the mod and the call goes on as if that patch
 // were absent. A replacement is the function itself, so its errors propagate.
+//
+// The same hook gives the text edits of enabled mods (reverie.json "files") to the source of the
+// file they name as Node compiles it (lib/edits.js applySource). On a Native install the launcher
+// has written them into the files already, so nothing changes there. In the Docker image the game
+// files are built in, and this is the only way the edits reach the server.
 
 const Module = require("module");
 const path = require("path");
 const paths = require("./paths");
+const edits = require("./edits");
 
 const WRAPPED = Symbol.for("reverie.wrapped");
 const ORIGINAL = Symbol.for("reverie.original");
@@ -36,6 +42,7 @@ function isThenable(value) {
 
 function createPatcher({ log }) {
   const byFile = new Map(); // normalized file -> Map(exportPath -> entry)
+  const sources = new Map(); // normalized file -> { label, entries: [{ modID, mod, edit }], applied, problems }
   const problems = new Map(); // key -> { modIDs, label, message }
   let sequence = 0;
   let installed = false;
@@ -190,13 +197,59 @@ function createPatcher({ log }) {
     const previous = extensions[".js"];
     if (previous && previous[LOADER_HOOK]) { installed = true; return; }
     const hook = function reverieJsLoader(module, filename) {
-      const out = previous.apply(this, arguments);
+      const source = sources.size > 0 ? sources.get(paths.normalize(filename)) : null;
+      let out;
+      if (source && source.entries.length) {
+        // Node's own loader reads the file and hands its text to module._compile, so this one
+        // module's _compile is shadowed for the call, with every argument passed on.
+        const hadOwn = Object.prototype.hasOwnProperty.call(module, "_compile");
+        const own = module._compile;
+        module._compile = function reverieCompile(content, ...rest) {
+          return own.call(this, editSource(source, content), ...rest);
+        };
+        try { out = previous.apply(this, arguments); } finally {
+          if (hadOwn) module._compile = own; else delete module._compile;
+        }
+      } else {
+        out = previous.apply(this, arguments);
+      }
       if (byFile.size > 0) applyFile(module, filename);
       return out;
     };
     hook[LOADER_HOOK] = true;
     extensions[".js"] = hook;
     installed = true;
+  }
+
+  function editSource(source, content) {
+    if (typeof content !== "string") return content;
+    let out;
+    try { out = edits.applySource(content, source.entries); } catch (error) {
+      log.error(`editing ${source.label} failed, so it loads as it is: ${error && error.stack || error}`);
+      return content;
+    }
+    source.applied = out.applied;
+    for (const message of out.problems) {
+      if (!source.problems.includes(message)) log.warn(`${message}; that edit is left out`);
+    }
+    source.problems = out.problems;
+    return out.text;
+  }
+
+  // A mod's text edits, for the files that have not compiled yet and for every hot reload after.
+  function addSourceEdits(modID, mod) {
+    const list = Array.isArray(mod && mod.reverie && mod.reverie.files) ? mod.reverie.files : [];
+    for (const edit of list) {
+      if (!edit || edit.format !== "text" || (edit.base && edit.base !== "evejs") || typeof edit.path !== "string" || !edit.path.startsWith("server/")) continue;
+      const file = path.join(paths.serverRoot, ...edit.path.slice("server/".length).split("/"));
+      const key = paths.normalize(file);
+      let source = sources.get(key);
+      if (!source) {
+        source = { label: edit.path, entries: [], applied: [], problems: [] };
+        sources.set(key, source);
+      }
+      source.entries.push({ modID, mod, edit });
+    }
   }
 
   // spec: { prefix, postfix, async, priority } or { replace }.
@@ -236,6 +289,10 @@ function createPatcher({ log }) {
   }
 
   function removeMod(modID) {
+    for (const [key, source] of sources) {
+      source.entries = source.entries.filter((entry) => entry.modID !== modID);
+      if (!source.entries.length) sources.delete(key);
+    }
     for (const map of byFile.values()) {
       for (const entry of map.values()) {
         entry.patches = entry.patches.filter((patch) => patch.modID !== modID);
@@ -259,10 +316,16 @@ function createPatcher({ log }) {
         });
       }
     }
-    return { installed, entries, problems: [...problems.values()] };
+    const edited = [...sources.values()].map((source) => ({
+      file: source.label,
+      mods: [...new Set(source.entries.map((entry) => entry.modID))],
+      applied: source.applied,
+      problems: source.problems,
+    }));
+    return { installed, entries, sources: edited, problems: [...problems.values()] };
   }
 
-  return { install, add, removeMod, status, skip };
+  return { install, add, addSourceEdits, removeMod, status, skip };
 }
 
 module.exports = { createPatcher, skip, Skip, WRAPPED, ORIGINAL };

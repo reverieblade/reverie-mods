@@ -19,7 +19,7 @@ const { startLoginScripts } = require("./loginScripts");
 const { createMarketStock } = require("./marketStock");
 
 const CORE_KEY = Symbol.for("reverie.core");
-const VERSION = "0.4.5";
+const VERSION = "0.4.6";
 const CORE_ID = "reverie-core";
 
 function createLog() {
@@ -123,6 +123,9 @@ function createCore() {
       log.error(`${mod.id} is not loaded: ${record.error}`);
       return record;
     }
+    // Its text edits go to every thread that compiles the files, as the launcher's written edits
+    // would, so this comes before the check of which threads run the mod's own code.
+    if (role === "game" || role === "worker") patcher.addSourceEdits(mod.id, mod);
     const processes = Array.isArray(mod.reverie && mod.reverie.processes) ? mod.reverie.processes : ["game", "worker"];
     if (mod.id.toLowerCase() === CORE_ID || !processes.includes(role)) {
       return addRecord(mod, mod.id.toLowerCase() === CORE_ID ? "running" : "listed");
@@ -222,6 +225,7 @@ function createCore() {
     Object.assign(record, { version: mod.version, manifest: mod.manifest, reverie: mod.reverie, requires: mod.requires });
     if (mod.errors.length) { record.state = "failed"; record.error = mod.errors.join("; "); writeStatus(); return { id: record.id, result: `failed: ${record.error}` }; }
     if (!mod.enabled) { record.state = "disabled"; writeStatus(); return { id: record.id, result: "disabled" }; }
+    if (role === "game" || role === "worker") patcher.addSourceEdits(record.id, mod);
     const missing = mod.requires.filter((req) => !host.isModActive(req) && String(req).toLowerCase() !== CORE_ID && !installedClientPackage(req));
     if (missing.length) { record.state = "blocked"; record.error = `requires ${missing.join(", ")}`; writeStatus(); return { id: record.id, result: `blocked: ${record.error}` }; }
     record.state = "patched";
@@ -253,7 +257,7 @@ function createCore() {
   let reloadTimer = null;
   function watchReloads(intervalMs = 2000) {
     if (reloadTimer || role === "other") return;
-    const file = path.join(paths.reverieDir, "reload.json");
+    const file = paths.reloadFile;
     try { reloadSeen = fs.statSync(file).mtimeMs; } catch (_) { reloadSeen = 0; }
     let busy = false;
     reloadTimer = setInterval(async () => {
@@ -319,6 +323,14 @@ function createCore() {
     watchReloads(Number(process.env.REVERIE_RELOAD_POLL_MS) || 2000);
   }
   register(path.resolve(__dirname, ".."));
+  if (role === "game" && paths.inContainer) {
+    // In a Docker container the launcher's helper cannot reach the game tables, so the server
+    // composes the type layer itself, before any table loads, and leaves a copy in mods/ for the
+    // helper to write into the client (client/handoff.js).
+    try { log.info(require("../client/handoff").publish()); } catch (error) {
+      log.error(`could not compose the type layer for the launcher, so the mods' items stay off: ${error && error.stack || error}`);
+    }
+  }
   if (role === "game") {
     // Before the handshake module compiles; the delivery runtime refuses to start after it.
     loginScripts = startLoginScripts({ typeLayer, log });

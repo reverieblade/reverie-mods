@@ -24,7 +24,9 @@ const sha256 = (buffer) => crypto.createHash("sha256").update(buffer).digest("he
 function createTypeLayer({ hooks, log }) {
   const files = {
     layer: path.join(paths.reverieDir, "typeLayer.json"),
-    ledger: path.join(paths.reverieDir, "clientPatch.json"),
+    // In a Docker container the launcher's helper writes the ledger into mods/, the one folder it
+    // shares with the server (client/handoff.js).
+    ledger: paths.inContainer ? path.join(paths.handoffDir, "clientPatch.json") : path.join(paths.reverieDir, "clientPatch.json"),
   };
   let seen = null;
   let current = { active: false, reason: "not read yet", layer: null };

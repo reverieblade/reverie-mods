@@ -15,7 +15,16 @@
 // conflicts, ID ranges) and against this EveJS build, then hand the mod's file edits from
 // reverie.json to the launcher as contributions. The launcher writes them through its journal and
 // puts them back on disable or removal, so prepare_disable and prepare_remove have nothing left to
-// write. Nothing here writes a game file itself.
+// write. The helper writes game files in two cases only, both to keep the launcher's own record
+// true: every action first gives a region the line endings the launcher recorded for it
+// (edits.matchRecord), and prepare_server_start puts back the regions an EveJS update took out,
+// with the game server stopped (edits.repair).
+//
+// On the Docker backend the launcher runs this helper on the host, with evejsRoot the EveJS
+// folder the image is built from. The game files the server runs are inside the image, so edits
+// written on the host would never reach it. The helper there checks that the mod fits this EveJS
+// build and hands over no edits, and the core applies the text edits as the server loads each
+// file (lib/patcher.js). Nothing is written to the host's game files.
 
 const fs = require("fs");
 const path = require("path");
@@ -78,14 +87,16 @@ function gameServerRuns(root) {
   return require("./lib/portProbe").listening(port);
 }
 
-// Everything the launcher asks. Only prepare_server_start writes, and only to put back edits an
-// EveJS update took out. Exported for tests.
+// Everything the launcher asks. Besides the line endings above, only prepare_server_start writes,
+// and only to put back edits an EveJS update took out. Exported for tests.
 function handle(request, modDir) {
   if (!request || request.protocol !== PROTOCOL) return reply(request, { state: "failed", message: "Unsupported helper protocol." });
   if (!ACTIONS.has(request.action)) return reply(request, { state: "failed", message: `Reverie mods do not handle ${request.action}.` });
   const root = request.runtime && request.runtime.evejsRoot;
   if (!root || !fs.existsSync(path.join(root, "server"))) return reply(request, { state: "failed", message: "The EveJS folder the launcher gave has no server folder." });
-  if (request.runtime.backend && request.runtime.backend !== "native") return reply(request, { state: "failed", message: "Reverie mods run on the Native backend only." });
+  const backend = request.runtime.backend || "native";
+  if (backend !== "native" && backend !== "docker") return reply(request, { state: "failed", message: `Reverie mods run on the Native and Docker backends, not ${backend}.` });
+  const docker = backend === "docker";
 
   // Paths resolve against the launcher's EveJS root, not wherever this file happens to sit.
   process.env.REVERIE_REPO_ROOT = root;
@@ -98,7 +109,9 @@ function handle(request, modDir) {
   // The launcher removes or updates a mod only while each region holds exactly the text it has on
   // record, line endings included, so those are matched whenever the launcher asks anything.
   const launcherRecord = path.join(root, "_local", "launcher-mods", "contributions.json");
-  try { edits.matchRecord(edits.resolveMod(mod, root).results, launcherRecord); } catch (error) { /* the action below reports what is wrong */ }
+  if (!docker) {
+    try { edits.matchRecord(edits.resolveMod(mod, root).results, launcherRecord); } catch (error) { /* the action below reports what is wrong */ }
+  }
 
   if (request.action === "prepare_disable" || request.action === "prepare_remove") {
     // The launcher owns every edit this mod made and restores them itself. The running server
@@ -117,6 +130,16 @@ function handle(request, modDir) {
   const resolved = edits.resolveMod(mod, root);
   if (resolved.errors.length) {
     return reply(request, { state: "failed", message: `${name} does not fit this EveJS build:\n${resolved.errors.join("\n")}` });
+  }
+  if (docker) {
+    // Only a text edit can be made as a file loads. A staged file or a configuration key would
+    // have to be written into the image or the config folder, which this helper does not do.
+    const other = (Array.isArray(mod.reverie && mod.reverie.files) ? mod.reverie.files : []).filter((edit) => edit && edit.format !== "text").map((edit) => edit.path);
+    if (other.length) return reply(request, { state: "failed", message: `${name} changes ${other.join(", ")} in a way that works on the Native backend only.` });
+  }
+
+  if (docker && (request.action === "verify" || request.action === "prepare_server_start")) {
+    return reply(request, { state: "ready", message: `${name} is in place. Its changes are made as the game server loads.` });
   }
 
   if (request.action === "verify" || request.action === "prepare_server_start") {
@@ -156,6 +179,7 @@ function handle(request, modDir) {
   const clash = claims.check(loaded).errors.filter((line) => word.test(line));
   if (clash.length) return reply(request, { state: "failed", message: `${name} clashes with an enabled mod:\n${clash.join("\n")}` });
 
+  if (docker) return reply(request, { state: "ready", message: `${name} is ready.`, restartRequired: ["game_server"] });
   const count = resolved.contributions.length;
   return reply(request, {
     state: "ready",

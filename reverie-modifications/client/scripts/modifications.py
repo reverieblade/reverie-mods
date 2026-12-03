@@ -1132,7 +1132,7 @@ if UI_ERROR is None:
             recipe = self.SelectedRecipe()
             if family is None or recipe is None:
                 mod_para(stage, u'You have not learned a schematic that works on this module. Schematics turn up '
-                                u'in wrecks and loot containers, and some traders carry them as well.',
+                                u'in wrecks and loot containers, and other pilots sell the ones they find.',
                          color=COLOR_DIM, padTop=16, padLeft=16, padRight=16)
                 return
             # The strip along the bottom: what stops the schematic, and the button.
@@ -1866,8 +1866,8 @@ if UI_ERROR is None:
             if not known:
                 self.ClearPage()
                 mod_para(self.list, u'You have not learned any modification schematics yet. Schematics turn up in '
-                                    u'wrecks and loot containers, some traders carry them, and you learn one from '
-                                    u'its menu.', color=COLOR_DIM, padding=(12, 4, 12, 0))
+                                    u'wrecks and loot containers, and you learn one by choosing Learn Schematic '
+                                    u'from its menu.', color=COLOR_DIM, padding=(12, 4, 12, 0))
                 return
             shown = [family for family in known if self.Matches(family)]
             # The families under their kinds, in the market's order; a kind the server does not

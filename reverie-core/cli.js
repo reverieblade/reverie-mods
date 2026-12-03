@@ -224,10 +224,11 @@ const commands = {
 };
 
 // _local/reverie/reload.json, which the running server's game thread and workers watch by mtime:
-// { mods: [ids to reload] } (client/run.js writes { typeLayer: true } after a client patch).
+// { mods: [ids to reload] } (client/run.js writes { typeLayer: true } after a client patch). On the
+// Docker backend it is mods/reverie-core/_handoff/reload.json, which the container can see.
 function requestReload(request) {
-  fs.mkdirSync(paths.reverieDir, { recursive: true });
-  const file = path.join(paths.reverieDir, "reload.json");
+  const file = paths.reloadFile;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ ...request, at: new Date().toISOString() }, null, 2)}\n`);
   fs.renameSync(`${file}.tmp`, file);
 }

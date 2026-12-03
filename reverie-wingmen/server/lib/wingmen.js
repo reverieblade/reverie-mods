@@ -213,6 +213,30 @@ function botInSpace(botID) {
   return { bot, session, scene, entity };
 }
 
+// Where a ship launched from a maintenance bay inside a dungeon site appears: beside the source
+// ship, carrying only its position. The stock launch copies the source's site scope onto the
+// hull, and the scene refuses a player-owned hull with that scope as malformed
+// (MALFORMED_ENTITY_SCOPE), so the bay's own "Launch" failed in every anomaly. Returns null outside
+// a site, and in an Abyssal run, where the stock launch and its swap guard stay in charge.
+// launch() below builds the same anchor from the mother it tracks; the patch on
+// ShipService.Handle_LaunchFromContainer in index.js uses this one.
+const SITE_SCOPE_FIELDS = ["dungeonSiteID", "dungeonSiteInstanceID", "dungeonCurrentInstanceID"];
+const ABYSSAL_SCOPE_FIELDS = ["abyssalRunID", "evejsAbyssalInstanceID", "evejsAbyssalPocketInstanceID"];
+function siteLaunchAnchor(session, sourceID) {
+  try {
+    const scene = session && session._space ? space().getSceneForSession(session) : null;
+    const from = scene ? scene.getEntityByID(toInt(sourceID)) : null;
+    if (!from || !from.position) return null;
+    const own = scene.getShipEntityForSession(session);
+    const set = (entity, field) => entity && entity[field] !== undefined && entity[field] !== null && entity[field] !== "" && entity[field] !== 0;
+    if ([from, own].some((entity) => ABYSSAL_SCOPE_FIELDS.some((field) => set(entity, field)))) return null;
+    if (!SITE_SCOPE_FIELDS.some((field) => set(from, field))) return null;
+    return { systemID: from.systemID, position: from.position, direction: from.direction, radius: from.radius };
+  } catch (_) {
+    return null;
+  }
+}
+
 function distance(left, right) {
   if (!left || !right || !left.position || !right.position) return Number.POSITIVE_INFINITY;
   const dx = Number(left.position.x) - Number(right.position.x);
@@ -1246,9 +1270,6 @@ function handHelmBack(contract, here) {
   // The crew wait for the player to board before anyone takes the helm again.
   helmHandedBack.set(motherID, Number.POSITIVE_INFINITY);
   const pod = botInSpace(botID);
-  if (pod && pod.session && pod.session._space) {
-    space().detachSession(pod.session, { broadcast: true, lifecycleReason: "reverie-wingman-aboard" });
-  }
   crew().update(botID, {
     state: "aboard", order: "", helmOrder: "", helmTargetID: 0, helmCloak: false, employerAwaySince: 0,
     flyingHullID: 0, ballID: 0, targetID: 0, workTargetID: 0, docking: false, dockingAt: 0, waiting: false,
@@ -1257,6 +1278,13 @@ function handHelmBack(contract, here) {
 
   const previousID = activeShipID(employer);
   const boarded = transitions().boardSpaceShip(employer, motherID);
+  // The pilot's pod leaves space only now. Inside the board the player is briefly out of the
+  // scene, and a scene with no session left runs a catch-up tick as the player is attached
+  // again, which forgets what the player's client was told: the capsule the player boarded
+  // from, and a hull stored a moment before, would stay on the player's screen until a dock.
+  if (pod && pod.session && pod.session._space) {
+    space().detachSession(pod.session, { broadcast: true, lifecycleReason: "reverie-wingman-aboard" });
+  }
   if (!boarded || boarded.success !== true) {
     note(botID, `the player could not board ${motherID}: ${boarded && boarded.errorMsg}`);
     return `${name} has left the helm of your ${ship} and gone back aboard, so board it when you are ready.`;
@@ -2943,6 +2971,9 @@ function unloadGathered(contract, hullID, motherEntity) {
       refused += 1;
       continue;
     }
+    // The player's client hears of the stack arriving in its hold, or the hold looks empty
+    // until the player relogs.
+    tellPlayer(toInt(contract.employerID), result);
     stackWithLike(contract, toInt(item.itemID), motherID, hold.flag);
     moved += 1;
   }
@@ -3020,6 +3051,7 @@ function unloadForBay(contract, hullID, motherID) {
       note(toInt(contract.botID), `could not unload item ${itemID}: ${result && result.errorMsg}`);
       return -1;
     }
+    tellPlayer(toInt(contract.employerID), result);
     stackWithLike(contract, toInt(itemID), motherID, flag);
     moved += 1;
   }
@@ -3153,4 +3185,5 @@ function activeWork() {
 
 module.exports = {
   bind, Refusal, addonPresent, state, hireable, hire, dismiss, assign, launch, order, tick, activeWork, describeContract,
+  siteLaunchAnchor,
 };

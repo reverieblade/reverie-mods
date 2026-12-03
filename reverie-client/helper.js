@@ -116,8 +116,11 @@ function handle(request, coreDir) {
   if (!runtime.evejsRoot || !fs.existsSync(path.join(runtime.evejsRoot, "server"))) {
     return reply(request, { state: "failed", message: "The EveJS folder the launcher gave has no server folder." });
   }
-  // Paths resolve against the launcher's EveJS root before any core module loads.
+  // Paths resolve against the launcher's EveJS root before any core module loads. On the Docker
+  // backend the game server composes the items in its container and this side writes them into
+  // the client, the two passing them through mods/ (reverie-core client/handoff.js).
   process.env.REVERIE_REPO_ROOT = runtime.evejsRoot;
+  if (runtime.backend === "docker") process.env.REVERIE_BACKEND = "docker";
   const run = require(path.join(coreDir, "client", "run"));
   const lines = [];
   const log = (line) => lines.push(line);
@@ -125,7 +128,15 @@ function handle(request, coreDir) {
   const tq = runtime.clientRoot;
 
   const doInstall = (verb) => {
-    const out = run.install({ tq, log });
+    let out;
+    try { out = run.install({ tq, log }); } catch (error) {
+      // Docker only: the server has not started since the mods were installed, so it has not
+      // composed their items. The client launches as it is, which the server agrees with, since it
+      // turns the items on only for a client that has them, and the next launch writes them in.
+      if (!error || !error.notComposed) throw error;
+      writeReceipt(request, "active", { layerSha256: null, mods: [] });
+      return reply(request, { state: "ready", message: `${error.message} Until then the client has none of the mods' items.`, receipt: "active", restartRequired: [] });
+    }
     writeReceipt(request, "active", { layerSha256: out.layerSha256, mods: out.layer.mods });
     const message = out.unchanged
       ? `The client already has the items of ${modList(out.layer.mods)}.`
@@ -147,6 +158,9 @@ function handle(request, coreDir) {
     case "recover": return receipt && receipt.state === "restored" ? doRestore() : doInstall("Recovered the client and wrote the items of {mods} into it.");
     case "verify": {
       if (receipt && receipt.state === "restored") return reply(request, { state: "ready", message: "Reverie Client Data is off.", receipt: "restored" });
+      // Docker only: the launcher may have restarted the game server just before this launch, so
+      // wait up to 45 seconds for it to compose the changed mods' items (the launcher allows 2 minutes).
+      if (runtime.backend === "docker") process.env.REVERIE_HANDOFF_WAIT_MS = "45000";
       const state = run.check({ tq });
       if (state.ok && receipt && receipt.state === "active" && !receipt.adopted) return reply(request, { state: "ready", message: `The client has the items of ${modList(state.mods)}.`, receipt: "active" });
       // The mod list changed since install: bring the client up to it now, while it is closed.

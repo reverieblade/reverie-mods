@@ -4,7 +4,7 @@ Reverie Client Data writes the new items of the installed Reverie mods into the 
 
 ## What it does
 
-The helper (`helper.js`) does no patching of its own. It calls the core's `client/run.js`, which is the same code as `node mods/reverie-core/cli.js client apply`. That code composes every enabled mod's type layer into `_local/reverie/typeLayer.json` and writes the composition into the client.
+The helper (`helper.js`) does no patching of its own. It calls the core's `client/run.js`, which is the same code as `node mods/reverie-core/cli.js client apply`. That code composes the type layer of every installed Reverie mod into `_local/reverie/typeLayer.json` and writes the composition into the client. A disabled mod keeps its items in the layer, so items of its types already in the game stay known to the client. Only removing a mod takes its items out.
 
 The client patch changes these resources:
 
@@ -24,7 +24,7 @@ The launcher runs these while every client is closed:
 | Action | What happens |
 |---|---|
 | `install`, `recover` | compose and write the layer, and ask a running game server to take it (`_local/reverie/reload.json`); no restart is asked for |
-| `verify` (before each launch) | nothing when the client already has the layer the enabled mods compose to; when a Reverie mod was enabled, disabled or updated since, write the new layer now |
+| `verify` (before each launch) | nothing when the client already has the layer the installed mods compose to; when a Reverie mod was added, removed or updated since, write the new layer now |
 | `prepare_disable`, `prepare_remove` | put every client file Reverie changed back to the client's own, remove the ledger and ask a running server to turn the layer off |
 
 Each reply carries a receipt at `<client tq>/_local/mod-receipts/reverie-client.json`, with the state `active` or `restored`. When a client update or another tool changed one of the same index lines after Reverie did, the restore leaves that line alone and says so. The restore still finishes, and the receipt is `restored`.
@@ -44,6 +44,19 @@ The launcher shows a reply's message only when it is one line of plain text, and
 The item layer is checked against the static game tables EveJS builds during its setup, in `_local/gameStore/data`. When they are not there yet, the reply says so and names the missing file. Finish the EveJS setup, then enable Reverie Client Data again.
 
 A client folder that holds an `EVEJS_TEST_CLIENT` file is treated as a test copy, and the check for a running client is skipped.
+
+## On the Docker backend
+
+On Docker the helper runs on your computer and the game server runs in a container, so the helper cannot read the game tables. The two sides pass what they need through `mods/reverie-core/_handoff`, the one folder both can reach.
+
+| File | Written by | What it holds |
+|---|---|---|
+| `typeLayer.json` | the game server, as it starts | the layer the installed mods compose to |
+| `composeErrors.json` | the game server, in place of the layer | why the layer could not be composed |
+| `clientPatch.json` | the helper | a copy of the ledger, so the server can turn the layer on |
+| `reload.json` | the helper | a request to a running server to take the new ledger |
+
+When the server has not started since the mods were installed, `install` says so and the client has none of the mods' items yet. The client gets them at the first launch after the server has started. When the layer could not be composed, the helper's message gives the reasons from `composeErrors.json`.
 
 ## Without the launcher
 

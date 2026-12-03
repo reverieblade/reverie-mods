@@ -27,6 +27,19 @@
 //   node tools/Upgrade/prepareSave261130.js [path/to/gamestore.sqlite]          report only
 //   node tools/Upgrade/prepareSave261130.js [path/to/gamestore.sqlite] --apply  change it
 //
+// --trim-wallet-receipts=<n> also keeps only the newest n command and operation
+// receipts of every wallet. Use it when the server runs with receipt limits below
+// EveJS's own (Scarlet uses 128): each wallet command rewrites its owner's whole
+// list, so 500 wallets with full lists make the first minutes after the update
+// write hundreds of megabytes and the save's write lock is held for too long.
+//
+// --trim-bot-mining-ledger-days=<n> drops the mining ledger entries of playerbots
+// that are older than n days. 261130 moves every ledger entry into a new layout
+// in one write the first time the server touches the ledger; with 400,000 bot
+// entries that write was 163 MB, held the save's write lock for over 30 seconds
+// and the server lost its persistence lease and stopped. Other pilots' entries
+// are left alone.
+//
 // Reverie Salvage carries the same file as mods/reverie-salvage/tools/prepareSave261130.js
 // for players whose EveJS has no tools/Upgrade. Keep the two copies identical.
 //
@@ -52,6 +65,16 @@ const SEP = "\u001f";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
+const receiptLimitArg = args.find((arg) => arg.startsWith("--trim-wallet-receipts="));
+const receiptLimit = receiptLimitArg ? Number(receiptLimitArg.split("=")[1]) : 0;
+if (receiptLimitArg && !(Number.isSafeInteger(receiptLimit) && receiptLimit >= 16)) {
+  fail("--trim-wallet-receipts needs a whole number of 16 or more.");
+}
+const botLedgerArg = args.find((arg) => arg.startsWith("--trim-bot-mining-ledger-days="));
+const botLedgerDays = botLedgerArg ? Number(botLedgerArg.split("=")[1]) : 0;
+if (botLedgerArg && !(botLedgerDays > 0)) {
+  fail("--trim-bot-mining-ledger-days needs a number of days above 0.");
+}
 const saveFile = path.resolve(args.find((arg) => !arg.startsWith("--")) ||
   path.join(REPO, "_local", "gameStore", "gamestore.sqlite"));
 const dataDir = path.join(path.dirname(saveFile), "data");
@@ -151,12 +174,52 @@ function stripOrderIDs(list) {
   return stripped;
 }
 
-// walletAuthorityState: market transactions.
+// Shortens a newest-first receipt list to the limit given with --trim-wallet-receipts.
+function trimReceipts(owner, field) {
+  const list = owner && owner[field];
+  if (!receiptLimit || !Array.isArray(list) || list.length <= receiptLimit) return 0;
+  const dropped = list.length - receiptLimit;
+  owner[field] = list.slice(0, receiptLimit);
+  return dropped;
+}
+
+// walletAuthorityState: market transactions, and the receipt lists when asked.
 eachRow("walletAuthorityState", (key, value) => {
   const stripped = stripOrderIDs(value && value.marketTransactions);
   if (stripped) note("walletAuthorityState: orderID removed from market transactions", stripped);
-  return stripped > 0;
+  const trimmed = trimReceipts(value, "walletAuthorityReceipts") +
+    trimReceipts(value, "walletOperationReceipts") +
+    trimReceipts(value && value.wallet, "authorityReceipts");
+  if (trimmed) note(`walletAuthorityState: old wallet receipts dropped (newest ${receiptLimit} kept per list)`, trimmed);
+  return stripped > 0 || trimmed > 0;
 });
+
+// miningLedger: with --trim-bot-mining-ledger-days, a playerbot's entries older than that.
+if (botLedgerDays && hasTable("playerBots")) {
+  const bots = new Set();
+  for (const row of db.prepare('SELECT key FROM "playerBots"').iterate()) {
+    if (/^\d+$/.test(row.key)) bots.add(row.key);
+  }
+  // Ledger dates are Windows file times: 100 ns ticks since 1601.
+  const cutoff = (BigInt(Date.now() - Math.round(botLedgerDays * 86400000)) + 11644473600000n) * 10000n;
+  const isOld = (entry) => {
+    try {
+      return BigInt(String(entry && entry.eventDate)) < cutoff;
+    } catch (_) {
+      return false;
+    }
+  };
+  const trimBucket = (characterID, bucket) => {
+    if (!bots.has(String(characterID)) || !bucket || !Array.isArray(bucket.entries)) return false;
+    const kept = bucket.entries.filter((entry) => !isOld(entry));
+    const dropped = bucket.entries.length - kept.length;
+    if (!dropped) return false;
+    bucket.entries = kept;
+    note(`miningLedger: playerbot entries older than ${botLedgerDays} days dropped`, dropped);
+    return true;
+  };
+  eachGroupEntry("miningLedger", "characters", trimBucket);
+}
 
 // characters: the old wallet copy, and appearanceInfo.
 eachRow("characters", (key, value) => {

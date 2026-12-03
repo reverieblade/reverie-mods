@@ -24,7 +24,8 @@
 //                 basePrice / like's base price (lib/marketStock.js). basePrice defaults to the
 //                 type's own, from the layer or the game's data.
 //
-// ctx gives the server's raw static tables (before any layer), read from _local/gameStore/data:
+// ctx gives the server's raw static tables (before any layer), read from _local/gameStore/data
+// (EVEJS_GAMESTORE_DATA_DIR when EveJS names another place, see lib/paths.js):
 //   ctx.itemType(typeID), ctx.itemTypes(), ctx.typeDogma(typeID), ctx.attributeType(id),
 //   ctx.effectType(id), ctx.materials(typeID), ctx.blueprint(blueprintTypeID), ctx.mod, ctx.layers
 //
@@ -61,7 +62,7 @@ const LAYER_FILE = () => path.join(paths.reverieDir, "typeLayer.json");
 const TABLES_HEAD = "EveJS has not built its static game tables";
 
 function readTable(name) {
-  const file = path.join(paths.localDir, "gameStore", "data", name, "data.json");
+  const file = path.join(paths.gameStoreDataDir, name, "data.json");
   const fail = (reason) => Object.assign(new Error(`${TABLES_HEAD} (${file} ${reason}). Finish the EveJS setup, which builds them, then turn Reverie Client Data on again.`), { tables: true });
   if (!fs.existsSync(file)) throw fail("is missing");
   // V8 quotes the file's text, newlines and all, in its own message; one plain line says more.

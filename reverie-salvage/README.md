@@ -6,7 +6,7 @@ Salvage turns a wreck into something worth working, the way an asteroid is. A wr
 
 This is the first mod built for Reverie's Module Manager. It is written as a design of record: each section says what the mod does and whether it is built today in the main tree. Version 0.1, with its server side, type layer and client script, is in this folder and runs on a clean EveJS 261115.1 (see [Version 0.1](#version-01) below). The rest waits on the extraction steps at the end.
 
-The full numbers, balance passes and history stay in [doc/SALVAGE.md](../../doc/SALVAGE.md). This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
+The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
 ## Version 0.3.1
 
@@ -40,14 +40,14 @@ Version 0.1 carries salvage to a clean EveJS, server and client together. Its ty
 - Alloys from the hull on every salvage, scaled by the hull left on the wreck, and the alloy rolls on scavenger and hauler cargo.
 - Guns destroy NPC wrecks and panels.
 - The Salvage Hold rules: it takes Metal Scraps and Reinforced Metal Scraps, salvage fills it before cargo, and Loot All in space sends what it takes there. These rules do nothing yet with this mod alone. The only type in CCP's data with a Salvage Hold (`specialSalvageHoldCapacity`) is the unpublished Cockroach, so no ship a player can fly has one until the holds mod gives the hold to the salvagers and to hulls (checked 2026-11-25). In the main tree the holds come from the Salvage Hold Extensions and the salvagers' own bays. Since version 0.3 they come from Reverie's Holds and Bays (see [Version 0.3](#version-03)).
-- The `salvage` service for other mods and bots (under [Provides](#provides)).
+- The `salvage` service for other mods (under [Provides](#provides)).
 - Salvage gear in NPC loot (version 0.2). Cutters and salvagers join the module pools of EveJS's own loot tables and drop like any other module, from plain T1 and meta models off ordinary NPCs up to the Angel officer pieces (see [Loot tables](#loot-tables)).
 - A Configure form in the EveJS Launcher (version 0.2) for twelve settings, which apply without a restart (see [Settings](#settings)).
 - The six T1 cutter blueprints on sale wherever Salvager I Blueprint is sold, and every one of them researches, copies and invents its T2 blueprint (see [Blueprints and invention](#blueprints-and-invention)).
 
 **What waits for later versions:**
 
-- bot salvagers, which need the bot-jobs service;
+- bot salvagers, which need a bot mod that provides a `bot-jobs` service, and no such mod is published yet;
 - the salvagers' own holds and the Field Reclaimer's mineral hold, which belong to the holds mod (done in version 0.3 with Reverie's Holds and Bays).
 
 **The client and the server stay in step.** The server turns the layer on only while the client was patched with exactly that layer: the core compares the layer's sha-256 with the one in the client patch ledger. Until then the server has none of the new types, the three cutters are CCP's unpublished lasers under CCP's names (they still cut, because they keep their mining amount), and panels are the plain small, medium and large wrecks. A server whose players patch their own clients from the same mods can turn the layer on with `REVERIE_TYPE_LAYER=server`.
@@ -183,7 +183,7 @@ Status: built and installed in the client 2026-11-16, 59 of 59 variants live. Th
 
 Status: built and live; recipes written into the client 2026-11-16. The T1 blueprints are seeded at the Scarlet hub.
 
-**On the market (v0.1, 2026-11-25).** The six T1 blueprints are sold wherever the server's market sells Salvager I Blueprint, in the same quantity, at that station's Salvager I Blueprint price times the ratio of base prices. Hull Panel Cutter I and Wreck Breaker I Blueprints cost what Salvager I Blueprint does (332,640 ISK base), Precision Hull Cutter I Blueprint 1.25 times that, and the three new kinds' blueprints 1.5 times. The base prices CCP left on the three taken-over blueprints belong to the mining lasers they were, so the layer replaces them. The layer lists the six as `marketStock`, and the core writes the stock (doc/REVERIE.md "Market stock"). The stock appears while this mod runs and the client has the layer, and it goes again when the mod is disabled. T2 blueprints come only from invention, and the cutters themselves come from building and loot.
+**On the market (v0.1, 2026-11-25).** The six T1 blueprints are sold wherever the server's market sells Salvager I Blueprint, in the same quantity, at that station's Salvager I Blueprint price times the ratio of base prices. Hull Panel Cutter I and Wreck Breaker I Blueprints cost what Salvager I Blueprint does (332,640 ISK base), Precision Hull Cutter I Blueprint 1.25 times that, and the three new kinds' blueprints 1.5 times. The base prices CCP left on the three taken-over blueprints belong to the mining lasers they were, so the layer replaces them. The layer lists the six as `marketStock`, and Reverie Core writes the stock into the market. The stock appears while this mod runs and the client has the layer, and it goes again when the mod is disabled. T2 blueprints come only from invention, and the cutters themselves come from building and loot.
 
 ### Loot tables
 
@@ -202,7 +202,7 @@ The mod owns every salvage-related roll on NPC wrecks:
 - **Scrap** (`carriesSalvage`, `rollScrap`). Metal Scraps on the wrecks of ships that would carry them.
 - **Salvaging extras** (`salvageChanceBonus`, `salvageEmptyFactor`, `salvageExtras`), described under Salvaging.
 
-Status: built and live in the main tree since 2026-11-15, where these rolls are written into npc-loot's file, `npcLootOverhaul.js`. On a clean EveJS the gear joins the game's own loot pools (the `npcLoot.js` text region) and the cargo alloy roll is added to the game's own loot table (a postfix on `npcLoot.rollNpcLootEntries`). Once npc-loot provides a way to add rolls, the mod gives them to npc-loot instead (see Partners).
+Status: built and live in the main tree since 2026-11-15, where these rolls are written into npc-loot's file, `npcLootOverhaul.js`. On a clean EveJS the gear joins the game's own loot pools (the `npcLoot.js` text region) and the cargo alloy roll is added to the game's own loot table (a postfix on `npcLoot.rollNpcLootEntries`). If an npc-loot mod is published with a way to add rolls, these rolls are meant to move into it.
 
 ### Alloy volumes
 
@@ -210,15 +210,15 @@ Each alloy is 1.5 times the volume of the minerals it refines into, from 77.82 m
 
 Status: installed and seen in game.
 
-### Bot salvagers
+### Bot salvagers (Scarlet only, not in this mod)
 
-A share of non-combat pilots (`EVEJS_BOT_SALVAGER_SHARE`, picked by a personality trait so the same pilots salvage every time) buy a cutter and a salvager that fit their ship, cut the wrecks in their system, salvage the panels and bring the metal home for the sell job.
+On the Scarlet server, a share of non-combat pilots (`EVEJS_BOT_SALVAGER_SHARE`, picked by a personality trait so the same pilots salvage every time) buy a cutter and a salvager that fit their ship, cut the wrecks in their system, salvage the panels and bring the metal home for the sell job.
 
 - A run starts when the pilot's system holds at least `EVEJS_BOT_SALVAGE_MIN_WRECKS` wrecks with no pirate within 100 km, no station mission and no other bot's claim, and the pilot can get gear it can fit and use, spending at most `EVEJS_BOT_SALVAGE_GEAR_SHARE` of its wallet.
 - The run's stages are gear, fit, fly, return and restore. It stops at 45 minutes, a full hold or no wrecks left, and leaves the rest of a big wreck for whoever comes next.
 - A salvage pilot keeps one cutter and one salvager in its hangar, and bot mining fits never take a cutter.
 
-Status: built and live 2026-11-16. Today the bot code calls the salvage run by name in four places; in the mod it registers through the bot-jobs service (see [Bots](#bots)).
+Status: built and live on Scarlet since 2026-11-16, where the bot code calls the salvage run by name in four places. This mod does not carry it. It waits for a published bot mod that provides a `bot-jobs` service (see [Bots](#bots-planned)).
 
 ### In the client
 
@@ -243,7 +243,7 @@ Status: built and live 2026-11-16. Today the bot code calls the salvage run by n
 
 ### GM tools and tunables
 
-GM (`gm_salvage`, `gm.js salvage action=...`): `wrecks`, `cut`, `salvage`, `debris`, `respawn`, `types`, `applyTypes`, and for bots `bots`, `botPlan`, `botRun`.
+GM actions: the `salvage` service's `gm(body, context)` takes `wrecks`, `cut`, `salvage`, `debris` and `respawn`. The mod adds no GM command of its own. On the Scarlet server the same actions, with `types`, `applyTypes` and the bot actions, are reached through its own GM tools.
 
 Live tunables:
 
@@ -259,9 +259,6 @@ Live tunables:
 | `EVEJS_SALVAGE_ALLOYS` | whether direct salvage gives alloys |
 | `EVEJS_SALVAGE_GEAR_LOOT` | whether salvage gear is in the NPC loot pools |
 | `EVEJS_NPC_ALLOY_LOOT` | alloys in wreck cargo |
-| `EVEJS_BOT_SALVAGER_SHARE` | the share of pilots who salvage |
-| `EVEJS_BOT_SALVAGE_MIN_WRECKS` | wrecks needed before a bot starts a run |
-| `EVEJS_BOT_SALVAGE_GEAR_SHARE` | the share of its wallet a bot spends on gear |
 
 ## What it leaves to other mods
 
@@ -286,19 +283,16 @@ That is the only requirement. With nothing else installed, salvage still works: 
 
 ### Works with
 
-Each partner adds features when it is installed and enabled, and the features go away cleanly when it is disabled, live. The mod attaches through `api.when(service, version, fn)`, so load order does not matter, with one exception: salvage loads after Holds so it can tell, while declaring its patches, that Holds handles Loot All.
+Salvage needs nothing from a partner mod. The partners below reach salvage, not the other way round: Holds and Bays reads the bays salvage asks for in its type layer (`contributes`), and Wingmen looks up the `salvage` service when one of its pilots is given salvage work. Salvage loads after Holds so it can tell, while declaring its patches, that Holds handles Loot All, and in that case it leaves Loot All to Holds.
 
-| Mod | Service | What it adds |
-|---|---|---|
-| Reverie's Holds and Bays (`reverie-holds`) | `holds` 1 | What a salvager takes and what is looted in space goes to the Salvage Hold first. Each salvager carries a salvage hold of its own, and each Field Reclaimer a mineral hold that its minerals fill first. Its Salvage Hold Extensions grow the hold the salvagers fill. Without holds, everything goes to the cargo hold. |
-| npc-loot | `npc-loot` 1 | The salvage gear, alloy, scrap and salvaging rolls become rolls in npc-loot's table, so they follow its luck and NPC tiers and come after its own rolls in a fixed order. Without npc-loot, salvage adds its rolls to the game's own loot table. |
-| bot economy | `bot-jobs` 1 | Bot salvagers. Without a bot mod, no bot salvages. |
-| field-modules | `field-modules` 1 | The Field Reprocessor refines this mod's alloys in space. Salvage provides the alloy classes it reads. |
-| space-agents | `space-agents` 1 | Space agents stock salvage gear by variant (`variantOf`). |
+| Mod | What it adds |
+|---|---|
+| Reverie's Holds and Bays (`reverie-holds`) | Each salvager carries a Salvage Hold of its own, and each Field Reclaimer a Mineral Hold that its minerals fill first. Salvage Hold Extensions grow the hold the salvagers fill, and Loot All sends salvage to the Salvage Hold. Without Holds, salvage still fills a Salvage Hold the hull was built with, and goes to the cargo hold on any other ship. |
+| Reverie's Wingmen (`reverie-wingmen`) | Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them. |
 
 ### Provides
 
-Salvage provides the `salvage` 1 service for mods that read its data, and for a bot mod's salvage job. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`. These are the calls in v0.1.0:
+Salvage provides the `salvage` 1 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
 
 | Call | Returns |
 |---|---|
@@ -346,7 +340,6 @@ Later versions add these:
 | File | What salvage does there | Way in |
 |---|---|---|
 | `space/npc/nativeNpcWreckService.js` | custom info on loot entries | patch |
-| `playerbots/*` | bot salvagers | none: the bot mod calls the registered job |
 
 ## IDs it claims
 
@@ -365,16 +358,15 @@ It also edits CCP types, each listed under `edits.types` in `reverie.json`. Thos
 
 ## State and reload
 
-- No module state. A wreck's cutting state is on the wreck and panel records (`cutting`, `wreckPanel`), or on the item's `customInfo.evejsWreckCut`.
-- A bot run's state is on its operation, so a reload mid-run carries on.
+- No module state. A wreck's cutting state and a panel's alloys are in the game store's `salvageWreckState` table, keyed by wreck ID, or on the item's `customInfo.evejsWreckCut`.
 - Server code reloads live with `reverie reload reverie-salvage`.
 - A change to the type layer needs the client patch again, with the client closed. The server reads the layer and the ledger by mtime and drops its cached tables, so edits to existing types' names, groups and blueprints go live at once. New types go live too: each layer change raises a generation counter, and the core's region in `itemTypeRegistry.js` drops the type index when it sees a new one. Dogma edits to a type the server had already looked up are the exception: the fitting code caches each type's attributes and effects and nothing clears that cache, so the three CCP mining lasers that become cutters keep their mining laser dogma in fitting until the server restarts. Install the mod with the server stopped, as the trial does, or restart once after a live install. `test/workflow.js` checks a server started with the layer on.
 - A change to the client script needs a server start, because login delivery fixes its scripts at the first login, and then a fresh login.
 - The blueprints' market stock follows the mod live: the core syncs it at start, after a layer change and after a reload of this mod, so enabling or disabling the mod adds or removes the stock with no restart of the market server.
 
-## Bots
+## Bots (planned)
 
-The bot API is described in [doc/REVERIE.md](../../doc/REVERIE.md#bots). Salvage registers one job:
+No published mod provides a `bot-jobs` service yet, so this code is not in the mod. When a bot mod provides one, salvage is meant to register its job like this:
 
 ```js
 api.when("bot-jobs", 1, (jobs) => jobs.register({
