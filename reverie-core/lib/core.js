@@ -19,7 +19,7 @@ const { startLoginScripts } = require("./loginScripts");
 const { createMarketStock } = require("./marketStock");
 
 const CORE_KEY = Symbol.for("reverie.core");
-const VERSION = "0.4.6";
+const VERSION = "0.5.0";
 const CORE_ID = "reverie-core";
 
 function createLog() {
@@ -48,6 +48,10 @@ function createCore() {
   const services = createServices({ log });
   // The type layer reshapes static tables wherever they load, so every thread gets it.
   const typeLayer = role === "game" || role === "worker" ? createTypeLayer({ hooks, log: role === "game" ? log : null }) : null;
+  // Reprocessing outputs of the layer's types (core 0.5.0) are answered through three patched getters.
+  if (typeLayer && role === "game") {
+    try { patcher.install(); typeLayer.installReprocessing(patcher, patcher.skip); } catch (error) { log.warn(`type layer reprocessing hook: ${error.message}`); }
+  }
   let loginScripts = { started: false, reason: "not the game thread" };
   // NPC sell stock for the types mods add; the game thread alone writes the market's database.
   const marketStock = role === "game" && typeLayer && process.env.REVERIE_MARKET_STOCK !== "off"

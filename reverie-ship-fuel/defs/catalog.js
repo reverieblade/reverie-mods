@@ -1,0 +1,201 @@
+"use strict";
+
+// Reverie's Ship Fuel, the one table of fuels, feedstocks and recipes. The type layer
+// (defs/layer.js) builds the client's and server's types from it, and the server (server/lib)
+// reads the same numbers, so the two never disagree. doc/REVERIE_SHIP_FUEL.md explains the design.
+//
+// Type IDs, all in the mod's claim 986000-986999:
+//   986000-986003  the four Pressurized fuels (tech 2), Helium, Nitrogen, Oxygen, Hydrogen
+//   986004-986006  Volatile Condensate Fuel, Refined Distillate Fuel, Fullerene Plasma Fuel
+//   986010-986012  the three feedstocks that crack into them
+//   986500-986538  blueprints and reaction formulas (BLUEPRINTS below)
+//   986800, 986801 Fuel Scoop I and its blueprint
+// Messages 9715000-9715999: 9715000 + 2 × index for each type's name and description, 9715500 +
+// index for each blueprint's name, 9715990 for the ice lasers' new description.
+
+const MOD_ID = "reverie-ship-fuel";
+
+const FUEL_BAY_FLAG = 133;
+const FUEL_BAY_ATTRIBUTE_ID = 1549;
+const ICE_PRODUCT_GROUP_ID = 423;
+
+// What a unit of each grade gives the reactor. A grade's bonus raises capacitor recharge while it
+// burns, and the grade with the highest bonus in the fuel bay or the reactor's banks burns first.
+const GRADES = Object.freeze([
+  Object.freeze({ grade: 1, gj: 100, volume: 0.03, bonus: 0 }),
+  Object.freeze({ grade: 2, gj: 150, volume: 0.03, bonus: 0.05 }),
+  Object.freeze({ grade: 3, gj: 225, volume: 0.075, bonus: 0.12 }),
+  Object.freeze({ grade: 4, gj: 338, volume: 0.03, bonus: 0.10 }),
+  Object.freeze({ grade: 5, gj: 506, volume: 0.2, bonus: 0.26 }),
+]);
+const gradeOf = (grade) => GRADES.find((row) => row.grade === grade);
+
+const ISOTOPES = Object.freeze([
+  Object.freeze({ typeID: 16274, element: "Helium", race: "amarr", raceID: 4, fuelBlockTypeID: 4247 }),
+  Object.freeze({ typeID: 17888, element: "Nitrogen", race: "caldari", raceID: 1, fuelBlockTypeID: 4051 }),
+  Object.freeze({ typeID: 17887, element: "Oxygen", race: "gallente", raceID: 8, fuelBlockTypeID: 4312 }),
+  Object.freeze({ typeID: 17889, element: "Hydrogen", race: "minmatar", raceID: 2, fuelBlockTypeID: 4246 }),
+]);
+
+const TYPE = Object.freeze({
+  pressurized: 986_000, // + the isotope's index
+  condensate: 986_004,
+  distillate: 986_005,
+  plasma: 986_006,
+  mykoFeedstock: 986_010,
+  cytoFeedstock: 986_011,
+  fulleriteFeedstock: 986_012,
+  scoop: 986_800,
+  scoopBlueprint: 986_801,
+});
+
+const MATERIAL = Object.freeze({
+  heavyWater: 16272,
+  liquidOzone: 16273,
+  strontium: 16275,
+  hydrocarbons: 16633,
+  atmosphericGases: 16634,
+  graphite: 30019,
+});
+
+// Every fuel the reactor burns: the four isotopes (CCP's, tech 1) and the seven the mod adds.
+// basePrice is the recipe's cost at The Forge's 30-day prices on 2026-12-03, for the demo market's
+// seeder (the cracking design in doc/REVERIE_SHIP_FUEL.md).
+const NEW_FUELS = Object.freeze([
+  ...ISOTOPES.map((iso, index) => Object.freeze({
+    typeID: TYPE.pressurized + index, grade: 2, key: `pressurized-${iso.element.toLowerCase()}`,
+    name: `Pressurized ${iso.element} Fuel`, isotope: iso,
+    basePrice: [1166, 962, 967, 936][index], iconID: { 16274: 10835, 17888: 10834, 17887: 10833, 17889: 10836 }[iso.typeID],
+  })),
+  Object.freeze({ typeID: TYPE.condensate, grade: 3, key: "condensate", name: "Volatile Condensate Fuel", basePrice: 2135, iconID: 10039 }),
+  Object.freeze({ typeID: TYPE.distillate, grade: 4, key: "distillate", name: "Refined Distillate Fuel", basePrice: 5346, iconID: 1187 }),
+  Object.freeze({ typeID: TYPE.plasma, grade: 5, key: "plasma", name: "Fullerene Plasma Fuel", basePrice: 25609, iconID: 10017 }),
+]);
+
+// typeID -> { typeID, grade, gj, volume, bonus }
+function fuelTable() {
+  const table = new Map();
+  for (const iso of ISOTOPES) table.set(iso.typeID, { typeID: iso.typeID, ...gradeOf(1) });
+  for (const fuel of NEW_FUELS) table.set(fuel.typeID, { typeID: fuel.typeID, ...gradeOf(fuel.grade) });
+  return table;
+}
+
+// Feedstocks crack into fuel through reprocessing. Their materials are per portion of 100 units at
+// 100% yield, so a station's usual 55% gives a little over half of this.
+const FEEDSTOCKS = Object.freeze([
+  Object.freeze({
+    typeID: TYPE.mykoFeedstock, key: "myko", name: "Mykoserocin Feedstock", volume: 0.2, basePrice: 1314, iconID: 10042,
+    cracksInto: [[TYPE.condensate, 100], ...ISOTOPES.map((iso) => [iso.typeID, 10])],
+  }),
+  Object.freeze({
+    typeID: TYPE.cytoFeedstock, key: "cyto", name: "Cytoserocin Feedstock", volume: 0.2, basePrice: 3410, iconID: 2664,
+    cracksInto: [[TYPE.distillate, 100], [TYPE.condensate, 40]],
+  }),
+  Object.freeze({
+    typeID: TYPE.fulleriteFeedstock, key: "fullerite", name: "Fullerite Feedstock", volume: 0.25, basePrice: 15320, iconID: 2684,
+    cracksInto: [[TYPE.plasma, 100], [TYPE.distillate, 30], [TYPE.condensate, 30]],
+  }),
+]);
+const FEEDSTOCK_PORTION = 100;
+
+// One blueprint or formula per gas: the inputs are the same and only the output changes, set from
+// each gas's price so a unit of feedstock costs about the same whichever gas went in.
+const MYKOSEROCIN = Object.freeze([
+  ["Amber", 28694, 160], ["Azure", 28695, 138], ["Celadon", 28696, 157], ["Golden", 28697, 169],
+  ["Lime", 28698, 159], ["Malachite", 28699, 165], ["Vermillion", 28700, 159], ["Viridian", 28701, 166],
+]);
+const CYTOSEROCIN = Object.freeze([
+  ["Amber", 25268, 161, 4247], ["Azure", 25279, 156, 4051], ["Celadon", 25275, 157, 4312], ["Golden", 25273, 154, 4246],
+  ["Lime", 25277, 182, 4247], ["Malachite", 25276, 271, 4051], ["Vermillion", 25278, 151, 4312], ["Viridian", 25274, 205, 4246],
+]);
+// [name, typeID, units for 300 m3, feedstock out]
+const FULLERITES = Object.freeze([
+  ["C50", 30370, 300, 202], ["C60", 30371, 300, 181], ["C70", 30372, 300, 252], ["C72", 30373, 150, 125],
+  ["C84", 30374, 150, 151], ["C28", 30375, 150, 185], ["C32", 30376, 60, 144], ["C320", 30377, 60, 203], ["C540", 30378, 30, 165],
+]);
+
+const MANUFACTURING_SKILLS = Object.freeze([{ typeID: 3380, level: 1 }]); // Industry
+const REACTION_SKILLS = Object.freeze([{ typeID: 45746, level: 1 }]); // Reactions
+
+// Every blueprint and formula: { typeID, kind, name, productTypeID, quantity, materials, time, skills, cloneFrom, basePrice }
+function blueprints() {
+  const out = [];
+  ISOTOPES.forEach((iso, index) => {
+    const fuel = NEW_FUELS[index];
+    out.push({
+      typeID: 986_500 + index, kind: "manufacturing", name: `${fuel.name} Blueprint`, cloneFrom: 4315,
+      productTypeID: fuel.typeID, quantity: 100, time: 900, skills: MANUFACTURING_SKILLS, basePrice: 5_000_000,
+      materials: [[iso.typeID, 150], [MATERIAL.heavyWater, 40], [MATERIAL.liquidOzone, 20]],
+    });
+  });
+  MYKOSEROCIN.forEach(([colour, gasTypeID, quantity], index) => {
+    out.push({
+      typeID: 986_510 + index, kind: "manufacturing", name: `${colour} Mykoserocin Feedstock Blueprint`, cloneFrom: 4315,
+      productTypeID: TYPE.mykoFeedstock, quantity, time: 900, skills: MANUFACTURING_SKILLS, basePrice: 10_000_000,
+      materials: [[gasTypeID, 1], [MATERIAL.strontium, 10], [MATERIAL.hydrocarbons, 150], [MATERIAL.heavyWater, 150]],
+    });
+  });
+  CYTOSEROCIN.forEach(([colour, gasTypeID, quantity, blockTypeID], index) => {
+    out.push({
+      typeID: 986_520 + index, kind: "reaction", name: `${colour} Cytoserocin Feedstock Reaction Formula`, cloneFrom: 46219,
+      productTypeID: TYPE.cytoFeedstock, quantity, time: 10_800, skills: REACTION_SKILLS, basePrice: 10_000_000,
+      materials: [[TYPE.mykoFeedstock, 150], [gasTypeID, 4], [MATERIAL.atmosphericGases, 400], [MATERIAL.liquidOzone, 400], [blockTypeID, 5]],
+    });
+  });
+  FULLERITES.forEach(([name, gasTypeID, units, quantity], index) => {
+    out.push({
+      typeID: 986_530 + index, kind: "manufacturing", name: `Fullerite-${name} Feedstock Blueprint`, cloneFrom: 4315,
+      productTypeID: TYPE.fulleriteFeedstock, quantity, time: 1800, skills: MANUFACTURING_SKILLS, basePrice: 20_000_000,
+      materials: [[TYPE.cytoFeedstock, 100], [MATERIAL.graphite, 100], [gasTypeID, units]],
+    });
+  });
+  return out;
+}
+
+// The Fuel Scoop (ported from Scarlet's shipSystems/fieldFuelFamily.js): a copy of Ice Mining
+// Laser I that keeps only a share of the isotopes in the ice it cuts.
+const SCOOP = Object.freeze({
+  typeID: TYPE.scoop,
+  blueprintTypeID: TYPE.scoopBlueprint,
+  cloneFrom: 37450,
+  blueprintCloneFrom: 25862, // Salvager I Blueprint, as in Scarlet
+  name: "Fuel Scoop I",
+  isotopeShare: 0.1,
+  miningAmountM3: 1000,
+  durationMs: 360_000,
+  capacitorNeed: 5,
+  power: 1,
+  cpu: 10,
+  rangeM: 7_000,
+  basePrice: 20_000,
+  blueprint: { time: 900, materials: [[34, 1500], [35, 400], [36, 120], [37, 20]], skills: [{ typeID: 3380, level: 1 }] },
+});
+
+// CCP's ice mining lasers, which lose their fitting limit (canFitShipGroup01 = Expedition Frigates,
+// canFitShipType1 = the Perseverance) so that any ship can fit one.
+const ICE_LASERS = Object.freeze([37450, 37451, 37452, 90502]);
+const ICE_LASER_LIMITS = Object.freeze([1298, 1302]);
+
+// The fuel bay every ship gets: 2.5 hours of the hull's peak capacitor recharge in isotopes,
+// at least 5 m3. A ship whose own bay is bigger keeps it.
+const BAY = Object.freeze({ hoursAtPeak: 2.5, minM3: 5, capacitorCapacity: 482, capacitorRechargeMs: 55 });
+
+function peakRecharge(capacityGJ, rechargeMs) {
+  const tau = (Number(rechargeMs) || 0) / 1000;
+  return tau > 0 ? 2.5 * Math.max(0, Number(capacityGJ) || 0) / tau : 0;
+}
+
+function fuelBayCapacity(peakGJs) {
+  const t1 = gradeOf(1);
+  const units = Math.max(0, Number(peakGJs) || 0) * BAY.hoursAtPeak * 3600 / t1.gj;
+  const raw = units * t1.volume;
+  const rounded = raw < 20 ? Math.round(raw) : Math.round(raw / 5) * 5;
+  return Math.max(BAY.minM3, rounded);
+}
+
+module.exports = {
+  MOD_ID, FUEL_BAY_FLAG, FUEL_BAY_ATTRIBUTE_ID, ICE_PRODUCT_GROUP_ID,
+  GRADES, gradeOf, ISOTOPES, TYPE, MATERIAL, NEW_FUELS, fuelTable,
+  FEEDSTOCKS, FEEDSTOCK_PORTION, MYKOSEROCIN, CYTOSEROCIN, FULLERITES, blueprints,
+  SCOOP, ICE_LASERS, ICE_LASER_LIMITS, BAY, peakRecharge, fuelBayCapacity,
+};

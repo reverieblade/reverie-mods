@@ -2,7 +2,7 @@
 // Writes the composed type layer (client/compose.js) into an EVE client, and takes it out again.
 //
 // What it changes, each as a new file in ResFiles with the index line pointed at it:
-//   res:/staticdata/{types,groups,dogmaattributes,dogmaeffects,typedogma,marketgroups,requiredskillsfortypes}.fsdbinary
+//   res:/staticdata/{types,groups,dogmaattributes,dogmaeffects,typedogma,marketgroups,typematerials,requiredskillsfortypes}.fsdbinary
 //   res:/localizationfsd/localization_fsd_<language>.pickle    the layer's names and descriptions
 //   res:/staticdata/blueprints.static                        recipes, and the product index
 //   res:/staticdata/blueprintsbymaterialtypeids.pickle       which blueprints use a material
@@ -33,7 +33,7 @@ function writeClientLedger(tq, text) {
     writeFileAtomic(clientLedgerFile(tq), text);
   } catch (error) { /* the copy is a convenience; the ledger in _local/reverie is the record */ }
 }
-const FSD = ["types", "groups", "dogmaattributes", "dogmaeffects", "typedogma", "marketgroups"];
+const FSD = ["types", "groups", "dogmaattributes", "dogmaeffects", "typedogma", "marketgroups", "typematerials"];
 const SKILLS = "requiredskillsfortypes";
 const fsdResource = (name) => `res:/staticdata/${name}.fsdbinary`;
 const localizationResource = (language) => `res:/localizationfsd/localization_fsd_${language}.pickle`;
@@ -269,6 +269,18 @@ function buildFsd(indexes, ledger, layer) {
     if (!Object.keys(d.setAttributes || {}).length && !(d.removeAttributes || []).length && !(d.addEffects || []).length && !(d.removeEffects || []).length) continue;
     edit("typedogma", Number(typeEdit.typeID), editDogma(get("typedogma", typeEdit.typeID, "a mod edits its dogma"), d));
   }
+  // Reprocessing outputs of the mods' own types (core 0.5.0).
+  for (const entry of layer.materials || []) {
+    const key = Number(entry.typeID);
+    for (const m of entry.materials) {
+      if (!decoded.types.records.has(Number(m.materialTypeID))) throw new Error(`type ${key} reprocesses into ${m.materialTypeID}, which the client does not have`);
+    }
+    add("typematerials", key, {
+      _bits: 0,
+      materials: entry.materials.map((m) => ({ materialTypeID: Number(m.materialTypeID), quantity: Number(m.quantity) })),
+      randomizedMaterials: [],
+    });
+  }
   for (const key of changed.typedogma) {
     const rec = decoded.typedogma.records.get(key);
     for (const a of rec.dogmaAttributes) if (!decoded.dogmaattributes.records.has(a.attributeID)) throw new Error(`type ${key} uses attribute ${a.attributeID}, which the client does not have`);
@@ -282,7 +294,7 @@ function buildFsd(indexes, ledger, layer) {
     const bytes = cfsd.encode(dec);
     const back = cfsd.decode(bytes, dec.schema);
     assert.strictEqual(back.records.size, dec.records.size, `${name}: record count`);
-    assert.strictEqual(bytes.readBigUInt64LE(16), name === "types" || name === "typedogma" ? cfsd.checksum(bytes) : cfsd.checksumSlow(bytes), `${name}: checksum`);
+    assert.strictEqual(bytes.readBigUInt64LE(16), name === "types" || name === "typedogma" || name === "typematerials" ? cfsd.checksum(bytes) : cfsd.checksumSlow(bytes), `${name}: checksum`);
     for (const key of changed[name]) assert.deepStrictEqual(back.records.get(key), dec.records.get(key), `${name} ${key} reads back differently`);
     for (const [key, rec] of before[name].records) {
       if (!changed[name].has(key)) assert.deepStrictEqual(back.records.get(key), rec, `${name} ${key} changed unexpectedly`);
@@ -359,9 +371,10 @@ function withSqlite(buffer, use) {
   }
 }
 
-const productsOf = (activities) => [activities.manufacturing, activities.invention].filter(Boolean)
+// Reaction formulas are indexed by their product and inputs as blueprints are (core 0.5.0).
+const productsOf = (activities) => [activities.manufacturing, activities.reaction, activities.invention].filter(Boolean)
   .flatMap((activity) => (activity.products || []).map((product) => Number(product.typeID))).filter((id) => id > 0);
-const inputsOf = (activities) => [activities.manufacturing, activities.invention].filter(Boolean)
+const inputsOf = (activities) => [activities.manufacturing, activities.reaction, activities.invention].filter(Boolean)
   .flatMap((activity) => (activity.materials || []).map((material) => Number(material.typeID)));
 
 function buildBlueprints(indexes, ledger, layer) {
@@ -394,17 +407,16 @@ function buildBlueprints(indexes, ledger, layer) {
       insert.run(id, JSON.stringify({ activities: client.activities, blueprintTypeID: Number(id), maxProductionLimit: client.maxProductionLimit }), template.time);
       touched.push({ id: Number(id), activities: client.activities });
     }
-    // The product index the client finds a type's blueprint by.
+    // The product index the client finds a type's blueprint by. A product may have several
+    // makers, as some of CCP's own do (one row each); since core 0.5.0 a mod may add more.
     const dropIndex = db.prepare("DELETE FROM indexes WHERE value = ?");
-    const indexOwner = db.prepare("SELECT value FROM indexes WHERE key = ?");
+    const indexRow = db.prepare("SELECT value FROM indexes WHERE key = ? AND value = ?");
     const addIndex = db.prepare("INSERT INTO indexes (key, value) VALUES (?, ?)");
     for (const { id } of touched) dropIndex.run(String(id));
     for (const { id, activities } of touched) {
-      for (const typeID of productsOf(activities)) {
+      for (const typeID of new Set(productsOf(activities))) {
         const key = `productTypeID.${typeID}`;
-        const owner = indexOwner.get(key);
-        if (owner) throw new Error(`${key} already points at blueprint ${owner.value}; not adding ${id}.`);
-        addIndex.run(key, String(id));
+        if (!indexRow.get(key, String(id))) addIndex.run(key, String(id));
       }
     }
     db.exec("COMMIT");
@@ -416,8 +428,8 @@ function buildBlueprints(indexes, ledger, layer) {
       assert(row, `blueprint ${id} is missing after writing`);
       assert.deepStrictEqual(JSON.parse(row.value).activities, JSON.parse(JSON.stringify(activities)), `blueprint ${id} reads back differently`);
       for (const typeID of productsOf(activities)) {
-        const owner = db.prepare("SELECT value FROM indexes WHERE key = ?").get(`productTypeID.${typeID}`);
-        assert(owner && Number(owner.value) === id, `productTypeID.${typeID} does not point at ${id}`);
+        const owners = db.prepare("SELECT value FROM indexes WHERE key = ?").all(`productTypeID.${typeID}`).map((row) => Number(row.value));
+        assert(owners.includes(id), `productTypeID.${typeID} does not point at ${id}`);
       }
     }
   });

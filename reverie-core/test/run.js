@@ -415,6 +415,27 @@ test("helper writes a region in the line endings the launcher has on record", ()
   assert.strictEqual(fs.readFileSync(file, "utf8"), asLauncherHasIt);
   fs.rmSync(path.join(root, "_local", "launcher-mods"), { recursive: true });
 });
+test("helper leaves a region the launcher has not recorded for the launcher's install", () => {
+  // The launcher recorded region o of this mod. Region p came with a version copied in by hand.
+  const file = path.join(root, "server", "src", "lib", "updated.js");
+  const releaseText = ["// <o>", "exports.o = 1;", "// </o>", "// <p>", "exports.p = 1;", "// </p>", ""].join(CRLF);
+  const recorded = (tag) => ({ baseline: { value: `\r\nexports.${tag} = 1;\r\n` }, key: [`// <${tag}>`, `// </${tag}>`], layers: [{ owner: "omicron", state: { value: `\r\nexports.${tag} = 2;\r\n` } }] });
+  write("_local/launcher-mods/contributions.json", JSON.stringify({ documents: { d1: { target: { path: file, format: "text" }, keys: { o: recorded("o") } } } }));
+  write("server/src/lib/updated.js", releaseText);
+  const verified = helper("omicron", "verify");
+  assert.strictEqual(verified.state, "ready", verified.message);
+  assert.match(verified.message, /did not install this copy of omicron/);
+  const started = helper("omicron", "prepare_server_start");
+  assert.strictEqual(started.state, "ready", started.message);
+  assert.match(started.message, /put its changes back in server\/src\/lib\/updated\.js/);
+  assert.match(started.message, /with its Update button or with Remove and then Add ZIP/);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), releaseText.replace("exports.o = 1;", "exports.o = 2;"), "o is put back and p is left");
+  // Once the launcher records p too, the next start puts it back.
+  write("_local/launcher-mods/contributions.json", JSON.stringify({ documents: { d1: { target: { path: file, format: "text" }, keys: { o: recorded("o"), p: recorded("p") } } } }));
+  assert.strictEqual(helper("omicron", "prepare_server_start").state, "ready");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), releaseText.replace("exports.o = 1;", "exports.o = 2;").replace("exports.p = 1;", "exports.p = 2;"));
+  fs.rmSync(path.join(root, "_local", "launcher-mods"), { recursive: true });
+});
 test("cli enable applies a region, a staged file and a config key", () => {
   // enable ends with check, which fails on this tree's deliberate errors, so look for the line.
   const out = cli("enable", "eta");
@@ -801,8 +822,10 @@ exports.after = (ctx) => {
 };
 `);
   // "partner" hands base data from its build, which wins over reverie.json's, and lists type 300.
+  // It also gives its own type reprocessing materials, and tries to give some to CCP's type 300 (core 0.5.0).
   layerMod("partner", { claims: { types: [9101] }, edits: { types: [300] }, contributes: { base: { from: "reverie.json" } } }, `"use strict";
-exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.stringify(row(9101, 10, 6))} }], contributes: { base: { from: "layer" } } });
+exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.stringify(row(9101, 10, 6))} }], contributes: { base: { from: "layer" } },
+  materials: [{ typeID: 9101, materials: [{ materialTypeID: 400, quantity: 12.4 }], family: "fuel" }, { typeID: 300, materials: [{ materialTypeID: 400, quantity: 1 }] }] });
 `, { version: "2.1.0" });
   put("mods/partner/helper.js", 'module.exports = { name: "partner helper" };\n');
   // "quiet" contributes a file; "stray" points outside itself; "loner" adds a type in category 7
@@ -859,7 +882,11 @@ exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.str
   test("compose: a type outside every right stays unedited", () => {
     assert.ok(!edited.has(9201));
     assert.ok(errors.some((error) => error === "base: edits type 9201, which it does not list in reverie.json edits.types"), errors.join("\n"));
-    assert.strictEqual(errors.length, 2, errors.join("\n"));
+    assert.strictEqual(errors.length, 3, errors.join("\n"));
+  });
+  test("compose: a mod gives reprocessing materials to its own types only", () => {
+    assert.deepStrictEqual(layer.materials, [{ typeID: 9101, materials: [{ materialTypeID: 400, quantity: 12 }], recyclable: true, refinable: false, skillTypeID: 0, family: "fuel", mod: "partner" }]);
+    assert.ok(errors.includes("partner: gives materials to type 300, which it does not add"), errors.join("\n"));
   });
 }
 

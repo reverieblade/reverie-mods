@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "enforce": true,
+  "dryRechargePercent": 10,
+  "idleSharePercent": 3,
+  "thrustSharePercent": 9,
+  "settleMs": 5000,
+  "saveMs": 30000,
+  "fillFirstSeen": true,
+  "scoopSharePercent": 10,
+  "wreckFuel": true,
+  "bonusT2": 5,
+  "bonusT3": 12,
+  "bonusT4": 10,
+  "bonusT5": 26,
+  "burnAddonBots": false
+}

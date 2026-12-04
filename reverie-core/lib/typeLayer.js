@@ -60,7 +60,60 @@ function createTypeLayer({ hooks, log }) {
     return {
       typeEdits: new Map((layer.typeEdits || []).map((edit) => [Number(edit.typeID), edit])),
       blueprintEdits: new Map((layer.blueprintEdits || []).map((edit) => [Number(edit.blueprintTypeID), edit])),
+      materials: indexMaterials(layer),
     };
+  }
+
+  // Reprocessing profiles for the layer's materials, in the shape reprocessingStaticData builds
+  // from its own table (buildCacheFromPayload), so the runtime cannot tell them apart.
+  function indexMaterials(layer) {
+    const rows = new Map((layer.types || []).map((type) => [Number(type.typeID), type.row || {}]));
+    const out = new Map();
+    for (const entry of layer.materials || []) {
+      const typeID = Number(entry.typeID);
+      const row = rows.get(typeID) || {};
+      out.set(typeID, Object.freeze({
+        typeID,
+        name: String(row.name || ""),
+        groupID: Number(row.groupID) || 0,
+        categoryID: Number(row.categoryID) || 0,
+        groupName: String(row.groupName || ""),
+        reprocessingFamily: String(entry.family || "general"),
+        portionSize: Math.max(1, Number(row.portionSize) || 1),
+        basePrice: Math.max(0, Number(row.basePrice) || 0),
+        published: row.published !== false,
+        reprocessingSkillType: Number(entry.skillTypeID) || 0,
+        isRefinable: entry.refinable === true,
+        isRecyclable: entry.recyclable !== false,
+        materials: Object.freeze((entry.materials || []).map((m) => Object.freeze({ materialTypeID: Number(m.materialTypeID), quantity: Number(m.quantity) }))),
+        randomizedMaterials: Object.freeze([]),
+        averageRandomizedOutputs: Object.freeze([]),
+      }));
+    }
+    return out;
+  }
+
+  // The reprocessing table is read straight from the game store, past the data.staticTable hook,
+  // so the three getters the runtime asks are answered for the layer's types first. The patch
+  // layer wraps them as the module loads, so callers that destructure them get the wrapped ones.
+  let materialState = null;
+  let materialStateAt = 0;
+  function materialProfile(typeID) {
+    // At most one look at the layer's files a second: these getters can be asked in a loop.
+    const now = Date.now();
+    if (!materialState || now - materialStateAt > 1000) { materialState = read(); materialStateAt = now; }
+    const state = materialState;
+    return state.active && state.index && state.index.materials ? state.index.materials.get(Number(typeID)) || null : null;
+  }
+  function installReprocessing(patcher, skip) {
+    const target = "services/reprocessing/reprocessingStaticData";
+    const ask = (answer) => ({ prefix: (_ctx, args) => {
+      const profile = materialProfile(args[0]);
+      return profile ? skip(answer(profile)) : undefined;
+    } });
+    patcher.add(OWNER, -1, target, "getReprocessingProfile", ask((profile) => profile));
+    patcher.add(OWNER, -1, target, "getTypeMaterials", ask((profile) => profile.materials));
+    patcher.add(OWNER, -1, target, "hasTypeMaterials", ask((profile) => profile.materials.length > 0));
   }
 
   function editedDogma(record, edit) {
@@ -178,7 +231,7 @@ function createTypeLayer({ hooks, log }) {
     const state = read();
     if (state.layer || state.sha256) log.info(`type layer ${state.active ? "on" : "off"}: ${state.reason}`);
   }
-  return { status, applyLive, layer: current_, read, _testing: { reshapeItemTypes, reshapeTypeDogma, reshapeBlueprints, editedDogma } };
+  return { status, applyLive, layer: current_, read, installReprocessing, _testing: { reshapeItemTypes, reshapeTypeDogma, reshapeBlueprints, editedDogma, materialProfile } };
 }
 
 module.exports = { createTypeLayer };

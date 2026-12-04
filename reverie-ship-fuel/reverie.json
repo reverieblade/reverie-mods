@@ -1,0 +1,17 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-ship-fuel",
+  "processes": ["game"],
+  "claims": {
+    "types": [[986000, 986999]],
+    "messages": [[9715000, 9715999]]
+  },
+  "edits": {
+    "types": [37450, 37451, 37452, 90502],
+    "categories": [6]
+  },
+  "client": {
+    "layer": "defs/layer.js"
+  },
+  "purge": "purge.js"
+}

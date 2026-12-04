@@ -16,6 +16,10 @@
 //                    addEffects, removeEffects}, skills: {..} }]           (types the mod does not own)
 //   blueprints    [{ blueprintTypeID, definition: {server definition}, client: {activities, maxProductionLimit} }]
 //   blueprintEdits [{ blueprintTypeID, activities: {manufacturing, invention}, definition: {fields} }]
+//   materials     [{ typeID, materials: [{ materialTypeID, quantity }], recyclable?, refinable?, skillTypeID?,
+//                    family? }]   what a type the mod adds gives when reprocessed, per portion (the
+//                 type's portionSize). The client's typematerials and the server's reprocessing
+//                 table both get it. Since core 0.5.0.
 //   messages      { "<messageID>": "English text" }
 //   icons         [{ iconID, resource: "res:/ui/texture/icons/..png", file: "client/assets/x.png" }]
 //   clientData    any JSON, handed to the mod's in-game scripts as REVERIE_DATA["<mod id>"]
@@ -135,7 +139,7 @@ function compose({ modsDir, only } = {}) {
   const tables = createTables();
   const out = {
     schemaVersion: SCHEMA_VERSION, mods: [], groups: [], marketGroups: [], attributes: [], effects: [], types: [],
-    typeEdits: [], blueprints: [], blueprintEdits: [], messages: {}, icons: [], clientData: {}, scripts: [], marketStock: [],
+    typeEdits: [], blueprints: [], blueprintEdits: [], materials: [], messages: {}, icons: [], clientData: {}, scripts: [], marketStock: [],
   };
   const owner = { types: new Map(), groups: new Map(), marketGroups: new Map(), attributes: new Map(), effects: new Map(), messages: new Map(), icons: new Map(), resources: new Map() };
   const typeEdits = new Map(); // typeID -> { typeID, client, row, dogma, skills, by: { field: mod } }
@@ -307,6 +311,23 @@ function compose({ modsDir, only } = {}) {
         }
         if (edit.skills) current.skills = { ...edit.skills };
         typeEdits.set(id, current);
+      }
+      // What a type breaks down into when it is reprocessed, for a type the mod added (core 0.5.0).
+      for (const entry of asList(layer.materials, "materials", mod)) {
+        const id = Number(entry.typeID);
+        if (owner.types.get(id) !== mod.id) { errors.push(`${mod.id}: gives materials to type ${id}, which it does not add`); continue; }
+        const list = Array.isArray(entry.materials) ? entry.materials : [];
+        if (!list.length || list.some((m) => !(Number(m.materialTypeID) > 0) || !(Number(m.quantity) > 0))) {
+          errors.push(`${mod.id}: type ${id}'s materials need a materialTypeID and a quantity each`);
+          continue;
+        }
+        if (out.materials.some((other) => Number(other.typeID) === id)) { errors.push(`${mod.id}: type ${id} has materials twice`); continue; }
+        out.materials.push({
+          typeID: id,
+          materials: list.map((m) => ({ materialTypeID: Number(m.materialTypeID), quantity: Math.round(Number(m.quantity)) })),
+          recyclable: entry.recyclable !== false, refinable: entry.refinable === true,
+          skillTypeID: Number(entry.skillTypeID) || 0, family: String(entry.family || "general"), mod: mod.id,
+        });
       }
       for (const edit of asList(layer.blueprintEdits, "blueprintEdits", mod)) {
         const id = Number(edit.blueprintTypeID);

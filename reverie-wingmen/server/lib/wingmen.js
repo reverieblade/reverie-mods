@@ -661,20 +661,28 @@ function launch(session, botID) {
   return { message: `${name} has launched in the ${typeName(hull.typeID)}.` };
 }
 
-// The bay will not take a ship with fuel in its fuel bay, so storing a ship moves the fuel to the
-// mother (unloadForBay). At launch the same fuel goes back: the hull's own isotope, from the
-// mother's fleet hangar or cargo, up to the room in the hull's fuel bay. Nothing is
-// made, so a mother with no isotopes of that kind launches the ship as dry as it is.
+// A ship keeps the fuel in its fuel bay when it goes into the maintenance bay (Reverie's Ship Fuel,
+// or Scarlet's own rule). At launch the bay is topped up with isotopes from the mother's fleet
+// hangar or cargo: the hull's own race's isotope first, then any other, up to the room in the
+// hull's fuel bay. Only isotopes are taken, so a pilot never burns the player's better fuels, and
+// nothing is made, so a mother with no isotopes launches the ship with what it already has.
 const FUEL_BAY_FLAG = 133;
-const RACE_BY_ID = { 1: "caldari", 2: "minmatar", 4: "amarr", 8: "gallente" };
+const ISOTOPE_VOLUME = 0.03;
+const ISOTOPE_BY_RACE_ID = { 4: 16274, 1: 17888, 8: 17887, 2: 17889 };
+const shipFuelMod = () => partner("ship-fuel", "1");
+// Reverie's Ship Fuel first, then Scarlet's own fuel bay module. Null when neither is there.
+function shipFuelBurns() {
+  if (shipFuelMod()) return true;
+  try {
+    need("services/shipSystems/shipFuelBay");
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 function refuelFromMother(contract, hullID, motherID) {
   // Ship fuel is its own feature. A server without it has nothing to refuel.
-  let fuel;
-  try {
-    fuel = need("services/shipSystems/shipFuelBay");
-  } catch (_) {
-    return 0;
-  }
+  if (!shipFuelBurns()) return 0;
   try {
     const fitting = need("services/fitting/liveFittingState");
     const registry = need("services/inventory/itemTypeRegistry");
@@ -683,13 +691,13 @@ function refuelFromMother(contract, hullID, motherID) {
     const capacity = Number(fitting.getTypeAttributeValue(toInt(hull.typeID), "specialFuelBayCapacity")) || 0;
     if (capacity <= 0) return 0;
     const units = (item) => toInt(item.stacksize ?? item.quantity);
-    const held = (items().listContainerItems(null, hullID, FUEL_BAY_FLAG) || []).reduce((sum, item) => sum + units(item), 0);
-    let room = Math.floor(capacity / fuel.ISOTOPE_VOLUME + 1e-6) - held;
+    // Room by volume, since the bay may hold fuels of other sizes.
+    const usedM3 = (items().listContainerItems(null, hullID, FUEL_BAY_FLAG) || []).reduce((sum, item) => sum + stackVolume(item), 0);
+    let room = Math.floor((capacity - usedM3) / ISOTOPE_VOLUME + 1e-6);
     if (room <= 0) return 0;
-    const race = RACE_BY_ID[toInt((registry.resolveItemByTypeID(toInt(hull.typeID)) || {}).raceID)];
-    const own = fuel.ISOTOPES.find((row) => row.race === race);
-    // The hull's race isotope first, then any isotope, as ship fuel burns any of them.
-    const wanted = own ? [own.typeID, ...fuel.ISOTOPE_TYPE_IDS.filter((id) => id !== own.typeID)] : fuel.ISOTOPE_TYPE_IDS;
+    const isotopes = Object.values(ISOTOPE_BY_RACE_ID);
+    const own = ISOTOPE_BY_RACE_ID[toInt((registry.resolveItemByTypeID(toInt(hull.typeID)) || {}).raceID)];
+    const wanted = own ? [own, ...isotopes.filter((id) => id !== own)] : isotopes;
     let moved = 0;
     for (const typeID of wanted) {
       // Not the mother's own fuel bay: that fuel keeps the mother running.

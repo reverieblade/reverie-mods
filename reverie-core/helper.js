@@ -14,11 +14,12 @@
 // install and recover check the mod against the other enabled mods (order, requirements,
 // conflicts, ID ranges) and against this EveJS build, then hand the mod's file edits from
 // reverie.json to the launcher as contributions. The launcher writes them through its journal and
-// puts them back on disable or removal, so prepare_disable and prepare_remove have nothing left to
-// write. The helper writes game files in two cases only, both to keep the launcher's own record
-// true: every action first gives a region the line endings the launcher recorded for it
+// puts them back on disable or removal, so prepare_disable and prepare_remove have no file edits
+// left to write. The helper writes game files in two cases only, both to keep the launcher's own
+// record true: every action first gives a region the line endings the launcher recorded for it
 // (edits.matchRecord), and prepare_server_start puts back the regions an EveJS update took out,
-// with the game server stopped (edits.repair).
+// with the game server stopped (edits.repair). prepare_remove also runs the mod's purge, if it
+// has one, which changes the saved game with the server stopped (lib/purge.js).
 //
 // On the Docker backend the launcher runs this helper on the host, with evejsRoot the EveJS
 // folder the image is built from. The game files the server runs are inside the image, so edits
@@ -118,13 +119,26 @@ function handle(request, modDir) {
     // drops the mod's patches at its next start, or at once through the CLI's reload. A mod's
     // market stock goes at the core's next sync; when the core itself goes, no sync follows, so
     // the stock is taken out of the market's database here.
+    // On removal a mod's purge tidies the saved game first (lib/purge.js), with the server stopped.
+    // Its refusal stops the removal, so nothing is lost while the player stops the server. On
+    // Docker the save is inside the container's volume, out of this helper's reach.
+    let purged = "";
+    if (request.action === "prepare_remove" && mod.reverie && mod.reverie.purge) {
+      if (docker) {
+        purged = `${name} could not reach the saved game on the Docker backend, so the saved game was left as it is.`;
+      } else {
+        try { purged = require("./lib/purge").run(mod, modDir, { serverRunning: () => gameServerRuns(root) }); } catch (error) {
+          return reply(request, { state: "failed", message: error && error.refuse ? error.message : `${name} could not tidy the saved game before it goes: ${error && error.message || error}` });
+        }
+      }
+    }
     let market = "";
     if (mod.id.toLowerCase() === "reverie-core") {
       try { market = require("./lib/marketStock").removeAllOffline(path.join(root, "server")); } catch (error) {
         market = `The market stock Reverie added could not be taken out: ${error && error.message || error}`;
       }
     }
-    return reply(request, { state: "ready", message: [`${name} has nothing else to undo.`, market].filter(Boolean).join(" "), restartRequired: ["game_server"] });
+    return reply(request, { state: "ready", message: [purged, `${name} has nothing else to undo.`, market].filter(Boolean).join(" "), restartRequired: ["game_server"] });
   }
 
   const resolved = edits.resolveMod(mod, root);
@@ -143,13 +157,23 @@ function handle(request, modDir) {
   }
 
   if (request.action === "verify" || request.action === "prepare_server_start") {
-    const stale = resolved.results.filter((r) => r.state === "original" || r.state === "missing").map((r) => r.contribution.path);
-    if (!stale.length) return reply(request, { state: "ready", message: `${name} is in place.` });
+    const staleResults = resolved.results.filter((r) => r.state === "original" || r.state === "missing");
+    if (!staleResults.length) return reply(request, { state: "ready", message: `${name} is in place.` });
+    // A region the launcher has never recorded belongs to its install, not to a repair: written
+    // here, the launcher would record it as the file's own text and never take it out again
+    // (lib/edits.js repair). It happens only when a mod's files were copied in by hand.
+    const record = edits.launcherRecordOf(resolved.results, launcherRecord);
+    const waiting = [...new Set(staleResults.filter((r) => record.unrecorded(r)).map((r) => r.contribution.path))];
+    const waitText = waiting.length
+      ? `The EveJS Launcher did not install this copy of ${name}, so its change to ${waiting.join(", ")} is left out until the launcher installs ${name} itself, with its Update button or with Remove and then Add ZIP.`
+      : "";
+    const stale = staleResults.filter((r) => !record.unrecorded(r)).map((r) => r.contribution.path);
+    if (!stale.length) return reply(request, { state: "ready", message: waitText });
     // An EveJS update replaced files this mod edits. They are put back here, before the server
     // starts, so the player has nothing to disable and enable (lib/edits.js repair). A running
     // game server keeps the code it loaded, so its files are left alone until it next starts.
     const files = [...new Set(stale)];
-    const later = `${name}'s changes are put back in ${files.length === 1 ? "one file" : `${files.length} files`} the next time the game server starts.`;
+    const later = [`${name}'s changes are put back in ${files.length === 1 ? "one file" : `${files.length} files`} the next time the game server starts.`, waitText].filter(Boolean).join(" ");
     if (request.action === "verify") return reply(request, { state: "ready", message: later });
     if (gameServerRuns(root)) return reply(request, { state: "ready", message: later });
     const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
@@ -158,11 +182,11 @@ function handle(request, modDir) {
     try { out = edits.repair(resolved.results, { backupDir, launcherRecord }); } catch (error) {
       return reply(request, { state: "failed", message: `${name} could not put its changes back after the EveJS update: ${error && error.message || error}` });
     }
-    const left = edits.resolveMod(mod, root).results.filter((r) => r.state === "original" || r.state === "missing").map((r) => r.contribution.path);
+    const left = edits.resolveMod(mod, root).results.filter((r) => (r.state === "original" || r.state === "missing") && !record.unrecorded(r)).map((r) => r.contribution.path);
     if (left.length) {
       return reply(request, { state: "failed", message: `${name} could not put its changes back in ${[...new Set(left)].join(", ")} after the EveJS update, because the text there is not the release's own. Update ${name} for this EveJS version.` });
     }
-    return reply(request, { state: "ready", message: `${name} put its changes back in ${out.written.join(", ")} after the EveJS update.` });
+    return reply(request, { state: "ready", message: [out.written.length ? `${name} put its changes back in ${out.written.join(", ")} after the EveJS update.` : "", waitText].filter(Boolean).join(" ") || `${name} is in place.` });
   }
 
   // install, recover: the mod has to fit beside the mods already on.

@@ -129,6 +129,12 @@ const SCHEMAS = {
     ["descriptionID", "u32", 1], ["iconID", "u32", 1], ["nameID", "u32"], ["parentGroupID", "u32", 1],
     ["hasTypes", "bool"],
   ]),
+  // typematerials.fsdbinary (typeMaterialsLoader.pyd), keyed by typeID: what a type gives when
+  // reprocessed. Only the ten randomized-output types (90041...) set randomizedMaterials.
+  typematerials: struct("typeMaterials", [
+    ["materials", { list: struct("material", [["materialTypeID", "u32"], ["quantity", "u32"]]) }],
+    ["randomizedMaterials", { list: struct("randomMaterial", [["materialTypeID", "u32"], ["quantityMax", "u32"], ["quantityMin", "u32"]]) }, 1],
+  ]),
   // CCP keeps each type's attribute list sorted by attributeID.
   typedogma: struct("typeDogma", [
     ["dogmaAttributes", { list: struct("attr", [["attributeID", "u32"], ["value", "f64"]]) }],

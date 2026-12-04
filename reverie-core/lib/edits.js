@@ -176,6 +176,50 @@ function resolveMod(mod, root) {
   return { contributions: errors.length ? [] : results.map((r) => r.contribution).filter(Boolean), results, errors };
 }
 
+// What the launcher's record (_local/launcher-mods/contributions.json) says of a mod's text
+// regions. The launcher records each region with the line endings the file had when the mod was
+// installed, and treats any other text there as an edit it does not know, so `asRecorded` gives
+// the region's text as recorded. `unrecorded(result)` is true for a region the launcher has no
+// layer of, once it knows any region of the mod by file and key.
+function launcherRecordOf(results, launcherRecord) {
+  const lf = (text) => String(text).replace(/\r\n/g, "\n");
+  let recorded = null;
+  const entriesFor = (target) => {
+    if (!launcherRecord) return [];
+    if (recorded === null) {
+      try { recorded = Object.values(JSON.parse(fs.readFileSync(launcherRecord, "utf8").replace(/^﻿/, "")).documents || {}); } catch (error) { recorded = []; }
+    }
+    const wanted = path.resolve(target).toLowerCase();
+    const out = [];
+    for (const doc of recorded) {
+      if (!doc || !doc.target || doc.target.format !== "text" || path.resolve(String(doc.target.path)).toLowerCase() !== wanted) continue;
+      for (const entry of Object.values(doc.keys || {})) if (entry) out.push(entry);
+    }
+    return out;
+  };
+  const sameKey = (entry, key) => Array.isArray(entry.key) && Array.isArray(key) && entry.key.length === 2
+    && lf(entry.key[0]) === lf(key[0]) && lf(entry.key[1]) === lf(key[1]);
+  // The recorded text of this region, or null when the launcher has no layer with this value.
+  const recordedValue = (target, key, value) => {
+    for (const entry of entriesFor(target)) {
+      if (!sameKey(entry, key)) continue;
+      for (const layer of entry.layers || []) {
+        const text = layer && layer.state && layer.state.value;
+        if (typeof text === "string" && lf(text) === lf(value)) return text;
+      }
+    }
+    return null;
+  };
+  const texts = (results || []).filter((r) => !r.error && r.contribution && r.contribution.format === "text" && r.target);
+  const knowsMod = texts.some((r) => entriesFor(r.target).some((entry) => sameKey(entry, r.contribution.key)));
+  return {
+    knowsMod,
+    asRecorded: (target, key, value) => recordedValue(target, key, value) || value,
+    unrecorded: (result) => Boolean(knowsMod && result && result.contribution && result.contribution.format === "text" && result.target
+      && recordedValue(result.target, result.contribution.key, result.contribution.value) === null),
+  };
+}
+
 // Puts back the edits an EveJS update took out, before the server starts (the launcher's
 // prepare_server_start contract, docs/how-to-make-a-mod/reference/evejs-upgrades.md). The update
 // replaces release files and keeps mods/, so the launcher still records each edit as this mod's
@@ -184,32 +228,17 @@ function resolveMod(mod, root) {
 // absent or is the build's own. The bytes replaced are kept under `backupDir` first, and each file
 // is swapped in whole. The text written is exactly what install hands the launcher, so the
 // launcher's record of the edit is true again and disable still restores it.
-// Returns { written: [paths], skipped: [labels] }.
+//
+// Once the launcher has recorded any region of this mod, its record decides: a region it has not
+// recorded (a mod version copied in by hand, or one whose install has not run) is left for the
+// launcher's install, never written here. Written outside the journal, the launcher would take it
+// for the file's own text when it records the install, and disable would never take it out.
+// Returns { written: [paths], skipped: [labels], unrecorded: [paths] }.
 function repair(results, { backupDir, launcherRecord } = {}) {
   const written = [];
   const skipped = [];
-  // The launcher records each region with the line endings the file had when the mod was
-  // installed, and treats any other text there as an edit it does not know. An update can bring
-  // the file back with other line endings, so the region is written as the launcher recorded it.
-  const lf = (text) => String(text).replace(/\r\n/g, "\n");
-  let recorded = null;
-  const asRecorded = (target, value) => {
-    if (!launcherRecord) return value;
-    if (recorded === null) {
-      try { recorded = Object.values(JSON.parse(fs.readFileSync(launcherRecord, "utf8").replace(/^\uFEFF/, "")).documents || {}); } catch (error) { recorded = []; }
-    }
-    const wanted = path.resolve(target).toLowerCase();
-    for (const doc of recorded) {
-      if (!doc || !doc.target || doc.target.format !== "text" || path.resolve(String(doc.target.path)).toLowerCase() !== wanted) continue;
-      for (const entry of Object.values(doc.keys || {})) {
-        for (const layer of (entry && entry.layers) || []) {
-          const text = layer && layer.state && layer.state.value;
-          if (typeof text === "string" && lf(text) === lf(value)) return text;
-        }
-      }
-    }
-    return value;
-  };
+  const unrecorded = [];
+  const record = launcherRecordOf(results, launcherRecord);
   const swap = (target, bytes) => {
     const temp = `${target}.${process.pid}.reverie.tmp`;
     fs.writeFileSync(temp, bytes);
@@ -232,18 +261,19 @@ function repair(results, { backupDir, launcherRecord } = {}) {
       swap(result.target, result.staged);
       written.push(edit.path);
     } else if (edit.format === "text" && result.pinned) {
+      if (record.unrecorded(result)) { unrecorded.push(edit.path); continue; }
       // Read again: an earlier edit of this mod may have just changed the same file.
       const { bom, text } = decode(fs.readFileSync(result.target));
       const found = locate(text, edit.key[0], edit.key[1]);
       if (typeof found === "string" || found.region !== result.region.region) { skipped.push(result.label); continue; }
       keep(result);
-      swap(result.target, Buffer.concat([bom, Buffer.from(found.before + asRecorded(result.target, edit.value) + found.after, "utf8")]));
+      swap(result.target, Buffer.concat([bom, Buffer.from(found.before + record.asRecorded(result.target, edit.key, edit.value) + found.after, "utf8")]));
       written.push(edit.path);
     } else {
       skipped.push(result.label);
     }
   }
-  return { written: [...new Set(written)], skipped };
+  return { written: [...new Set(written)], skipped, unrecorded: [...new Set(unrecorded)] };
 }
 
 // Puts each applied text region into the line endings the launcher has on record for it. A
@@ -330,4 +360,4 @@ function fingerprint(root, edit) {
   return sha256(found.region.replace(/\r\n/g, "\n"));
 }
 
-module.exports = { resolveEdit, resolveMod, repair, matchRecord, applySource, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };
+module.exports = { resolveEdit, resolveMod, repair, launcherRecordOf, matchRecord, applySource, fingerprint, locate, decode, newlineOf, sha256, MAX_VALUE, MAX_ANCHOR, MAX_FILE };

@@ -14,6 +14,10 @@
     { "path": "server/src/services/inventory/itemTypeRegistry.js", "format": "text",
       "start": "function loadRegistry() {",
       "end": "function dedupeEntries(entries) {",
-      "valueFile": "edits/itemTypeRegistry.generation.js", "builtIn": "Reverie hook point (reverie-core), built into this tree", "originalSha256": "44840156c67787299b15c065cbb75ef90e9829d370473d8f57a653e296a75e11" }
+      "valueFile": "edits/itemTypeRegistry.generation.js", "builtIn": "Reverie hook point (reverie-core), built into this tree", "originalSha256": "44840156c67787299b15c065cbb75ef90e9829d370473d8f57a653e296a75e11" },
+    { "path": "server/src/services/fitting/liveFittingState.js", "format": "text",
+      "start": "function ensureNormalizedTypeAttributeMapCache() {",
+      "end": "function ensureSkillEffectiveAttributeCache() {",
+      "valueFile": "edits/liveFittingState.generation.js", "originalSha256": "4d4cc852931c1dd59a392a6662cf570ce52e2d1707ecd1b78aa93434be21c660" }
   ]
 }
