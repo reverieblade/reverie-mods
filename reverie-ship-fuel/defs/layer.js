@@ -1,8 +1,9 @@
 "use strict";
 
-// Reverie's Ship Fuel, type layer (reverie-core/client/compose.js): the new fuels, the feedstocks
+// Reverie's Ship Fuel, type layer (reverie-core/client/compose.js): the new fuels, the polymers
 // they are cracked from, the blueprints and reaction formulas, the Fuel Scoop, a fuel bay on every
-// ship and the ice mining lasers' fitting limit, for the client patch and the server alike.
+// ship, the ice mining lasers' fitting limit and the mod's ten icons, for the client patch and the
+// server alike.
 // The numbers are in catalog.js and the text in text.js.
 
 const catalog = require("./catalog");
@@ -68,7 +69,7 @@ function build(ctx) {
     });
   }
 
-  // ------------------------------------------------------------------ the feedstocks
+  // ------------------------------------------------------------------ the unrefined polymers ("feedstocks")
   const feedstockRow = rowOf(FEEDSTOCK_CLONE);
   for (const feedstock of catalog.FEEDSTOCKS) {
     const fields = { volume: feedstock.volume, basePrice: feedstock.basePrice, iconID: feedstock.iconID, marketGroupID: ICE_PRODUCTS_MARKET_GROUP, portionSize: catalog.FEEDSTOCK_PORTION, published: true };
@@ -190,6 +191,7 @@ function build(ctx) {
 
   return {
     types, typeEdits, blueprints, materials, messages, marketStock,
+    icons: Object.values(catalog.ICONS).map((icon) => ({ ...icon })),
     clientData: { fuels: [...catalog.fuelTable().values()], bays: bays.length },
   };
 }

@@ -6,7 +6,7 @@
 // Once the mod's type layer is gone, the client no longer knows the mod's types, and one unknown
 // item leaves a whole hangar window empty. So, as doc/REVERIE.md asks of every purge:
 //
-// 1. The mod's own items (its fuels, feedstocks, blueprints and Fuel Scoop I, the claimed type
+// 1. The mod's own items (its fuels, polymers, blueprints and Fuel Scoop I, the claimed type
 //    range) are taken out of the game wherever they are, with the blueprints' industry records and
 //    the industry jobs that used or made them.
 // 2. Every hull keeps only the fuel bay CCP gave it, which for most hulls is none. CCP fuel left in
@@ -161,7 +161,7 @@ module.exports = function purge({ db, table, backup, log }) {
   } else if (doomed.length) {
     const jobs = jobKeys.length ? `, along with ${plural(jobKeys.length, "industry job", "industry jobs")} that used them` : "";
     const verb = doomed.length === 1 ? "was" : "were";
-    sentences.push(`${plural(doomed.length, "stack", "stacks")} of the mod's own fuels, feedstocks, blueprints and Fuel Scoop I ${verb} taken out of the game${jobs}, since the game no longer knows those items.`);
+    sentences.push(`${plural(doomed.length, "stack", "stacks")} of the mod's own fuels, polymers, blueprints and Fuel Scoop I ${verb} taken out of the game${jobs}, since the game no longer knows those items.`);
   }
   return { message: sentences.join(" ") };
 };

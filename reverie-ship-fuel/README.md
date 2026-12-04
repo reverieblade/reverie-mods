@@ -20,9 +20,9 @@ Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Iso
 |---|---|---|---|---|
 | T1 | Helium, Nitrogen, Oxygen and Hydrogen Isotopes | 100 GJ | none | refining ice, Fuel Scoop I, wrecks |
 | T2 | Pressurized Helium, Nitrogen, Oxygen and Hydrogen Fuel | 150 GJ | 5% | manufacturing |
-| T3 | Volatile Condensate Fuel | 225 GJ | 12% | reprocessing Mykoserocin Feedstock |
-| T4 | Refined Distillate Fuel | 338 GJ | 10% | reprocessing Cytoserocin Feedstock |
-| T5 | Fullerene Plasma Fuel | 506 GJ | 26% | reprocessing Fullerite Feedstock |
+| T3 | Volatile Condensate Fuel | 225 GJ | 12% | reprocessing Serocin Hydrocarbonate |
+| T4 | Refined Distillate Fuel | 338 GJ | 10% | reprocessing Cytoserocin Polyol Gel |
+| T5 | Fullerene Plasma Fuel | 506 GJ | 26% | reprocessing Fullerene Plasma Resin |
 
 - T3 and T5 units are bulkier, so they empty a bay faster. T4 lasts longest.
 - Cruise on T4, and move T5 into the fuel bay just before a fight.
@@ -33,17 +33,17 @@ Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Iso
 | You make | From | Blueprint |
 |---|---|---|
 | Pressurized fuel, 100 a run | 150 isotopes, 40 Heavy Water, 20 Liquid Ozone | one per isotope |
-| Mykoserocin Feedstock | 1 Mykoserocin, 10 Strontium Clathrates, 150 Hydrocarbons, 150 Heavy Water | one per Mykoserocin colour |
-| Cytoserocin Feedstock | 150 Mykoserocin Feedstock, 4 Cytoserocin, 400 Atmospheric Gases, 400 Liquid Ozone, 5 fuel blocks | a reaction formula per Cytoserocin colour |
-| Fullerite Feedstock | 100 Cytoserocin Feedstock, 100 Powdered C-540 Graphite, 300 m³ of one Fullerite | one per Fullerite |
+| Serocin Hydrocarbonate | 1 Mykoserocin, 10 Strontium Clathrates, 150 Hydrocarbons, 150 Heavy Water | one per Mykoserocin colour |
+| Cytoserocin Polyol Gel | 150 Serocin Hydrocarbonate, 4 Cytoserocin, 400 Atmospheric Gases, 400 Liquid Ozone, 5 fuel blocks | a reaction formula per Cytoserocin colour |
+| Fullerene Plasma Resin | 100 Cytoserocin Polyol Gel, 100 Powdered C-540 Graphite, 300 m³ of one Fullerite | one per Fullerite |
 
-Feedstocks crack into fuel. Right-click a feedstock and choose "Reprocess".
+These three polymers crack into fuel. Right-click one and choose "Reprocess".
 
-| Feedstock, 100 units | Gives at full yield |
+| Polymer, 100 units | Gives at full yield |
 |---|---|
-| Mykoserocin Feedstock | 100 Volatile Condensate Fuel, 10 of each isotope |
-| Cytoserocin Feedstock | 100 Refined Distillate Fuel, 40 Volatile Condensate Fuel |
-| Fullerite Feedstock | 100 Fullerene Plasma Fuel, 30 Refined Distillate Fuel, 30 Volatile Condensate Fuel |
+| Serocin Hydrocarbonate | 100 Volatile Condensate Fuel, 10 of each isotope |
+| Cytoserocin Polyol Gel | 100 Refined Distillate Fuel, 40 Volatile Condensate Fuel |
+| Fullerene Plasma Resin | 100 Fullerene Plasma Fuel, 30 Refined Distillate Fuel, 30 Volatile Condensate Fuel |
 
 Any colour of gas works. Each colour has its own blueprint, and only the number made changes.
 
@@ -77,6 +77,8 @@ The mod needs Reverie Core 0.5.0 or later and Reverie Client Data. In the EveJS 
 
 The mod runs on the Native and Docker backends.
 
+To update from 0.1.0, close the EVE client and use the launcher's "Update" button. The items you already own stay as they are. The three polymers called "Feedstock" in 0.1.0 take their new names, and all ten items take their new icons.
+
 ## Removing
 
 Stop the game server, then click "Remove" in the EveJS Launcher. The launcher refuses while the server runs.
@@ -85,7 +87,7 @@ On removal the mod tidies your saved game:
 
 - Most hulls have no fuel bay of their own. Isotopes in a fuel bay that is gone move to the ship's cargo hold.
 - What does not fit in the cargo hold goes to the hangar of the station or structure the ship is docked in. A ship in space keeps it all in cargo, even past the hold's size. EveJS will not let a ship undock with an overfull cargo hold, so when that ship next docks, move the extra fuel to the hangar before you undock again.
-- The mod's own items are deleted: the new fuels, the feedstocks, their blueprints and formulas, and Fuel Scoop I. Industry jobs that use them are deleted too. Your EVE client cannot show these items once the mod is gone.
+- The mod's own items are deleted: the new fuels, the three polymers, their blueprints and formulas, and Fuel Scoop I. Industry jobs that use them are deleted too. Your EVE client cannot show these items once the mod is gone.
 - A copy of the saved game from before is kept in `_local/reverie/purges/`. The launcher's message names the folder.
 
 On the Docker backend the saved game is out of the mod's reach, so it is left as it is.

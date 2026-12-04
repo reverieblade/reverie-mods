@@ -348,7 +348,7 @@ test("removal takes out the mod's items and moves CCP fuel to cargo, then to a s
   assert.strictEqual(where(51), "5/5", "a ship in another ship's bay keeps it all in cargo");
   assert.strictEqual(where(61), "6/133", "CCP's own bay keeps what fits");
   assert.strictEqual(where(62), "60003760/4");
-  assert.match(result.message, /of 6 ships, 4 stacks to cargo holds and 3 stacks to station hangars\. 3 stacks of the mod's own fuels, feedstocks, blueprints and Fuel Scoop I were taken out of the game, along with 1 industry job that used them,/);
+  assert.match(result.message, /of 6 ships, 4 stacks to cargo holds and 3 stacks to station hangars\. 3 stacks of the mod's own fuels, polymers, blueprints and Fuel Scoop I were taken out of the game, along with 1 industry job that used them,/);
   const again = purge({ db, table, backup: () => { backups += 1; }, log: () => {} });
   assert.strictEqual(again.message, "Reverie's Ship Fuel left nothing in the saved game to tidy.");
   assert.strictEqual(backups, 1, "a second run writes nothing");

@@ -1,13 +1,14 @@
 "use strict";
 
-// Reverie's Ship Fuel, the one table of fuels, feedstocks and recipes. The type layer
+// Reverie's Ship Fuel, the one table of fuels, unrefined polymers and recipes. The type layer
 // (defs/layer.js) builds the client's and server's types from it, and the server (server/lib)
 // reads the same numbers, so the two never disagree. doc/REVERIE_SHIP_FUEL.md explains the design.
 //
 // Type IDs, all in the mod's claim 986000-986999:
 //   986000-986003  the four Pressurized fuels (tech 2), Helium, Nitrogen, Oxygen, Hydrogen
 //   986004-986006  Volatile Condensate Fuel, Refined Distillate Fuel, Fullerene Plasma Fuel
-//   986010-986012  the three feedstocks that crack into them
+//   986010-986012  the three unrefined polymers that crack into them (Serocin Hydrocarbonate,
+//                  Cytoserocin Polyol Gel, Fullerene Plasma Resin; "feedstocks" in the code)
 //   986500-986538  blueprints and reaction formulas (BLUEPRINTS below)
 //   986800, 986801 Fuel Scoop I and its blueprint
 // Messages 9715000-9715999: 9715000 + 2 × index for each type's name and description, 9715500 +
@@ -58,6 +59,22 @@ const MATERIAL = Object.freeze({
   graphite: 30019,
 });
 
+// The mod's own icons (tools/ClientMods/make_fuel_icons.py). Each takes over an icon ID that no
+// SDE record uses, whose 64 px file no used icon ID shares either, since Reverie Core replaces the
+// file itself.
+const ICONS = Object.freeze({
+  pressurizedHelium: Object.freeze({ iconID: 998, resource: "res:/ui/texture/icons/9_64_9.png", file: "client/assets/fuel_pressurized_helium.png" }),
+  pressurizedNitrogen: Object.freeze({ iconID: 999, resource: "res:/ui/texture/icons/9_64_11.png", file: "client/assets/fuel_pressurized_nitrogen.png" }),
+  pressurizedOxygen: Object.freeze({ iconID: 1001, resource: "res:/ui/texture/icons/9_64_10.png", file: "client/assets/fuel_pressurized_oxygen.png" }),
+  pressurizedHydrogen: Object.freeze({ iconID: 1002, resource: "res:/ui/texture/icons/9_64_8.png", file: "client/assets/fuel_pressurized_hydrogen.png" }),
+  condensate: Object.freeze({ iconID: 2207, resource: "res:/ui/texture/icons/39_64_15.png", file: "client/assets/fuel_volatile_condensate.png" }),
+  distillate: Object.freeze({ iconID: 2208, resource: "res:/ui/texture/icons/39_64_16.png", file: "client/assets/fuel_refined_distillate.png" }),
+  plasma: Object.freeze({ iconID: 2974, resource: "res:/ui/texture/icons/36_64_16.png", file: "client/assets/fuel_fullerene_plasma.png" }),
+  myko: Object.freeze({ iconID: 3742, resource: "res:/ui/texture/icons/83_64_4.png", file: "client/assets/serocin_hydrocarbonate.png" }),
+  cyto: Object.freeze({ iconID: 3743, resource: "res:/ui/texture/icons/84_64_1.png", file: "client/assets/cytoserocin_polyol_gel.png" }),
+  fullerite: Object.freeze({ iconID: 3747, resource: "res:/ui/texture/icons/83_64_8.png", file: "client/assets/fullerene_plasma_resin.png" }),
+});
+
 // Every fuel the reactor burns: the four isotopes (CCP's, tech 1) and the seven the mod adds.
 // basePrice is the recipe's cost at The Forge's 30-day prices on 2026-12-03, for the demo market's
 // seeder (the cracking design in doc/REVERIE_SHIP_FUEL.md).
@@ -65,11 +82,11 @@ const NEW_FUELS = Object.freeze([
   ...ISOTOPES.map((iso, index) => Object.freeze({
     typeID: TYPE.pressurized + index, grade: 2, key: `pressurized-${iso.element.toLowerCase()}`,
     name: `Pressurized ${iso.element} Fuel`, isotope: iso,
-    basePrice: [1166, 962, 967, 936][index], iconID: { 16274: 10835, 17888: 10834, 17887: 10833, 17889: 10836 }[iso.typeID],
+    basePrice: [1166, 962, 967, 936][index], iconID: ICONS[`pressurized${iso.element}`].iconID,
   })),
-  Object.freeze({ typeID: TYPE.condensate, grade: 3, key: "condensate", name: "Volatile Condensate Fuel", basePrice: 2135, iconID: 10039 }),
-  Object.freeze({ typeID: TYPE.distillate, grade: 4, key: "distillate", name: "Refined Distillate Fuel", basePrice: 5346, iconID: 1187 }),
-  Object.freeze({ typeID: TYPE.plasma, grade: 5, key: "plasma", name: "Fullerene Plasma Fuel", basePrice: 25609, iconID: 10017 }),
+  Object.freeze({ typeID: TYPE.condensate, grade: 3, key: "condensate", name: "Volatile Condensate Fuel", basePrice: 2135, iconID: ICONS.condensate.iconID }),
+  Object.freeze({ typeID: TYPE.distillate, grade: 4, key: "distillate", name: "Refined Distillate Fuel", basePrice: 5346, iconID: ICONS.distillate.iconID }),
+  Object.freeze({ typeID: TYPE.plasma, grade: 5, key: "plasma", name: "Fullerene Plasma Fuel", basePrice: 25609, iconID: ICONS.plasma.iconID }),
 ]);
 
 // typeID -> { typeID, grade, gj, volume, bonus }
@@ -80,19 +97,19 @@ function fuelTable() {
   return table;
 }
 
-// Feedstocks crack into fuel through reprocessing. Their materials are per portion of 100 units at
+// The unrefined polymers crack into fuel through reprocessing. Their materials are per portion of 100 units at
 // 100% yield, so a station's usual 55% gives a little over half of this.
 const FEEDSTOCKS = Object.freeze([
   Object.freeze({
-    typeID: TYPE.mykoFeedstock, key: "myko", name: "Mykoserocin Feedstock", volume: 0.2, basePrice: 1314, iconID: 10042,
+    typeID: TYPE.mykoFeedstock, key: "myko", name: "Serocin Hydrocarbonate", volume: 0.2, basePrice: 1314, iconID: ICONS.myko.iconID,
     cracksInto: [[TYPE.condensate, 100], ...ISOTOPES.map((iso) => [iso.typeID, 10])],
   }),
   Object.freeze({
-    typeID: TYPE.cytoFeedstock, key: "cyto", name: "Cytoserocin Feedstock", volume: 0.2, basePrice: 3410, iconID: 2664,
+    typeID: TYPE.cytoFeedstock, key: "cyto", name: "Cytoserocin Polyol Gel", volume: 0.2, basePrice: 3410, iconID: ICONS.cyto.iconID,
     cracksInto: [[TYPE.distillate, 100], [TYPE.condensate, 40]],
   }),
   Object.freeze({
-    typeID: TYPE.fulleriteFeedstock, key: "fullerite", name: "Fullerite Feedstock", volume: 0.25, basePrice: 15320, iconID: 2684,
+    typeID: TYPE.fulleriteFeedstock, key: "fullerite", name: "Fullerene Plasma Resin", volume: 0.25, basePrice: 15320, iconID: ICONS.fullerite.iconID,
     cracksInto: [[TYPE.plasma, 100], [TYPE.distillate, 30], [TYPE.condensate, 30]],
   }),
 ]);
@@ -130,21 +147,21 @@ function blueprints() {
   });
   MYKOSEROCIN.forEach(([colour, gasTypeID, quantity], index) => {
     out.push({
-      typeID: 986_510 + index, kind: "manufacturing", name: `${colour} Mykoserocin Feedstock Blueprint`, cloneFrom: 4315,
+      typeID: 986_510 + index, kind: "manufacturing", name: `${colour} Serocin Hydrocarbonate Blueprint`, cloneFrom: 4315,
       productTypeID: TYPE.mykoFeedstock, quantity, time: 900, skills: MANUFACTURING_SKILLS, basePrice: 10_000_000,
       materials: [[gasTypeID, 1], [MATERIAL.strontium, 10], [MATERIAL.hydrocarbons, 150], [MATERIAL.heavyWater, 150]],
     });
   });
   CYTOSEROCIN.forEach(([colour, gasTypeID, quantity, blockTypeID], index) => {
     out.push({
-      typeID: 986_520 + index, kind: "reaction", name: `${colour} Cytoserocin Feedstock Reaction Formula`, cloneFrom: 46219,
+      typeID: 986_520 + index, kind: "reaction", name: `${colour} Cytoserocin Polyol Gel Reaction Formula`, cloneFrom: 46219,
       productTypeID: TYPE.cytoFeedstock, quantity, time: 10_800, skills: REACTION_SKILLS, basePrice: 10_000_000,
       materials: [[TYPE.mykoFeedstock, 150], [gasTypeID, 4], [MATERIAL.atmosphericGases, 400], [MATERIAL.liquidOzone, 400], [blockTypeID, 5]],
     });
   });
   FULLERITES.forEach(([name, gasTypeID, units, quantity], index) => {
     out.push({
-      typeID: 986_530 + index, kind: "manufacturing", name: `Fullerite-${name} Feedstock Blueprint`, cloneFrom: 4315,
+      typeID: 986_530 + index, kind: "manufacturing", name: `Fullerite-${name} Plasma Resin Blueprint`, cloneFrom: 4315,
       productTypeID: TYPE.fulleriteFeedstock, quantity, time: 1800, skills: MANUFACTURING_SKILLS, basePrice: 20_000_000,
       materials: [[TYPE.cytoFeedstock, 100], [MATERIAL.graphite, 100], [gasTypeID, units]],
     });
@@ -195,7 +212,7 @@ function fuelBayCapacity(peakGJs) {
 
 module.exports = {
   MOD_ID, FUEL_BAY_FLAG, FUEL_BAY_ATTRIBUTE_ID, ICE_PRODUCT_GROUP_ID,
-  GRADES, gradeOf, ISOTOPES, TYPE, MATERIAL, NEW_FUELS, fuelTable,
+  GRADES, gradeOf, ISOTOPES, TYPE, MATERIAL, ICONS, NEW_FUELS, fuelTable,
   FEEDSTOCKS, FEEDSTOCK_PORTION, MYKOSEROCIN, CYTOSEROCIN, FULLERITES, blueprints,
   SCOOP, ICE_LASERS, ICE_LASER_LIMITS, BAY, peakRecharge, fuelBayCapacity,
 };
