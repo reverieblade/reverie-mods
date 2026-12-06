@@ -21,14 +21,31 @@
 // Sync runs in the game thread after the mods start, after each type layer change and after a
 // mod reloads. It stocks the entries of mods that are running while the type layer is on, and
 // takes away the rows of mods that are disabled or removed.
+//
+// A second pass (lib/blueprintStock.js) puts every Tech I blueprint on sale in every region that
+// has NPC stations. Its rows are recorded beside the mods' rows, as `everywhere` in the same
+// ledger record, and it is written in bulk, so the market server is told about one row at each
+// station and not about every row. preferences.json turns it off, and a change to that file is
+// picked up within a minute with no restart.
 
 const fs = require("fs");
 const path = require("path");
 const paths = require("./paths");
+const blueprintStock = require("./blueprintStock");
 
 const LEDGER = () => path.join(paths.reverieDir, "marketStock.json");
 const REASON = "reverie market stock";
 const RETRY_MS = 30_000;
+const SETTINGS_CHECK_MS = 60_000;
+// Up to this many new blueprint rows, the market server is told about each one, which also
+// refreshes an order book a pilot already has open. Past it, one row a station is touched.
+const TOUCH_EACH = 200;
+
+const DEFAULT_BLUEPRINTS = {
+  enabled: () => blueprintStock.enabled(),
+  stamp: () => blueprintStock.preferencesStamp(),
+  wanted: () => ({ blueprints: blueprintStock.tech1Blueprints(), stations: blueprintStock.npcStations() }),
+};
 
 function readLedger() {
   try {
@@ -85,7 +102,8 @@ function planAndInsert(db, wanted, rows) {
       // A reseed took it away; it is added again below if it is still wanted.
       if (!exists.get(row.stationID, row.typeID)) { out.gone += 1; continue; }
       const entry = wantedTypes.get(Number(row.typeID));
-      if (!entry || entry.mod !== row.mod) { out.removing.push(row); continue; }
+      // Sold where `like` is sold: a station that lost `like` loses the row too.
+      if (!entry || entry.mod !== row.mod || !exists.get(row.stationID, entry.like)) { out.removing.push(row); continue; }
       out.rows.push(row);
       owned.add(key(row.stationID, row.typeID));
     }
@@ -109,11 +127,87 @@ function planAndInsert(db, wanted, rows) {
 
 // onSettled(state) runs after every sync, the retries after a failure included, so the core's
 // status.json follows a market server that came up late.
-function createMarketStock({ typeLayer, host, log, client: givenClient = null, open = openDatabase, onSettled = null } = {}) {
+// `blueprints` is the Tech I blueprint pass ({ enabled, stamp, wanted }); null leaves it out.
+function createMarketStock({ typeLayer, host, log, client: givenClient = null, open = openDatabase, onSettled = null, blueprints = DEFAULT_BLUEPRINTS } = {}) {
   let state = { at: null, result: "not run yet", stocked: 0 };
   let running = null;
   let again = false;
   let retryTimer = null;
+  let settingsStamp = blueprints ? blueprints.stamp() : 0;
+
+  // After a bulk write: the market server keeps each order book it has handed out, with no
+  // expiry, so a blueprint somebody looked at before its row arrived would go on showing no
+  // seller. Each new row's book is read (0.2 ms), and one that lacks the row is dropped through
+  // the per-row call. Runs after the sync, in the background.
+  let checkingBooks = false;
+  function checkBooks(client, rows) {
+    if (checkingBooks || !rows.length) return;
+    checkingBooks = true;
+    (async () => {
+      let refreshed = 0;
+      try {
+        const diagnostics = await client.call("GetDiagnostics", {});
+        if (!(Number(diagnostics && diagnostics.order_book_cache_entries) > 0)) return;
+        for (const row of rows) {
+          const book = await client.call("GetOrders", { region_id: row.regionID, type_id: row.typeID });
+          if ((book && book.sells || []).some((order) => Number(order.station_id) === row.stationID)) continue;
+          await client.call("AdjustSeedStock", { station_id: row.stationID, type_id: row.typeID, delta_quantity: 0, reason: REASON });
+          refreshed += 1;
+        }
+        if (refreshed) log.info(`market stock: refreshed ${refreshed} order books that were read before their Tech I blueprint rows arrived`);
+      } catch (error) {
+        log.warn(`market stock: the order book check stopped after ${refreshed}: ${error && error.message || error}`);
+      } finally { checkingBooks = false; }
+    })();
+  }
+
+  // The Tech I blueprint pass, on the database the mods' rows were just written to.
+  async function syncBlueprints(db, client, ledger, file) {
+    const record = ledger.databases[file];
+    const had = blueprintStock.countRows(record.everywhere);
+    const on = Boolean(blueprints && blueprints.enabled());
+    if (!on && !had && !blueprintStock.countStations(record.everywhere)) return null;
+    let wanted = null;
+    if (on) {
+      try { wanted = blueprints.wanted(); } catch (error) {
+        log.warn(`market stock: the Tech I blueprint list could not be read, so its rows stay as they are: ${error && error.message || error}`);
+        return { rows: had, added: 0, removed: 0, gone: 0 };
+      }
+      if (!wanted || !wanted.blueprints.length || !wanted.stations.length) return { rows: had, added: 0, removed: 0, gone: 0 };
+    }
+    const plan = blueprintStock.plan(db, wanted, record.everywhere, { online: true });
+    // Recorded before the market server is told, as with the mods' rows.
+    record.everywhere = plan.record;
+    record.at = new Date().toISOString();
+    writeLedger(ledger);
+    if (plan.skipped) return { rows: had, added: 0, removed: 0, gone: 0, skipped: plan.skipped };
+
+    const each = plan.addedRows.length <= TOUCH_EACH;
+    const touches = plan.addedRows.length && each
+      ? [...plan.touch.filter((entry) => entry.empty), ...plan.addedRows.map((row) => ({ stationID: row.stationID, typeID: row.typeID, empty: false }))]
+      : plan.touch;
+    if (!each) checkBooks(client, plan.addedRows);
+    const emptied = [];
+    for (const entry of touches) {
+      try {
+        await client.call("AdjustSeedStock", entry.empty
+          ? { station_id: entry.stationID, type_id: entry.typeID, new_quantity: 0, reason: REASON }
+          : { station_id: entry.stationID, type_id: entry.typeID, delta_quantity: 0, reason: REASON });
+        if (entry.empty) emptied.push(entry);
+      } catch (error) {
+        log.warn(`market stock: the market server did not take the change at station ${entry.stationID}: ${error && error.message || error}`);
+      }
+    }
+    if (emptied.length) {
+      record.everywhere = blueprintStock.finish(db, plan.record, emptied);
+      writeLedger(ledger);
+    }
+    return {
+      rows: blueprintStock.countRows(record.everywhere),
+      added: plan.added, removed: plan.removed + emptied.length, gone: plan.gone,
+      regions: Object.keys(record.everywhere.types || {}).length, // one station a region
+    };
+  }
 
   function marketClient() {
     if (givenClient) return givenClient;
@@ -131,8 +225,9 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
   async function syncOnce() {
     const wanted = wantedEntries();
     const ledger = readLedger();
-    const anyRecorded = Object.values(ledger.databases).some((db) => (db.rows || []).length);
-    if (!wanted.length && !anyRecorded) return { result: "nothing to stock", stocked: 0 };
+    const anyRecorded = Object.values(ledger.databases).some((db) => (db.rows || []).length || blueprintStock.countRows(db.everywhere) || blueprintStock.countStations(db.everywhere));
+    const blueprintsOn = Boolean(blueprints && blueprints.enabled());
+    if (!wanted.length && !anyRecorded && !blueprintsOn) return { result: "nothing to stock", stocked: 0 };
 
     const client = marketClient();
     if (!client) return { result: "this EveJS build has no market daemon client", stocked: 0 };
@@ -143,12 +238,13 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
     const record = ledger.databases[file] || { rows: [] };
     const db = open(file);
     let plan;
+    let everywhere = null;
     const removed = [];
     const kept = [];
     try {
       plan = planAndInsert(db, wanted, record.rows || []);
       // Recorded before anything else can fail, so no row is ever left that nobody owns.
-      ledger.databases[file] = { rows: [...plan.rows, ...plan.removing], at: new Date().toISOString() };
+      ledger.databases[file] = { ...record, rows: [...plan.rows, ...plan.removing], at: new Date().toISOString() };
       writeLedger(ledger);
 
       // New rows: the market server rebuilds every cache they are in.
@@ -169,16 +265,32 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
         const del = db.prepare("DELETE FROM seed_stock WHERE station_id = ? AND type_id = ?");
         db.transaction(() => { for (const row of removed) del.run(row.stationID, row.typeID); })();
       }
+      ledger.databases[file] = { ...ledger.databases[file], rows: [...plan.rows, ...kept], at: new Date().toISOString() };
+      writeLedger(ledger);
+      // After the mods' rows, so a blueprint a mod stocks itself is counted as sold already.
+      everywhere = await syncBlueprints(db, client, ledger, file);
     } finally { db.close(); }
 
-    ledger.databases[file] = { rows: [...plan.rows, ...kept], at: new Date().toISOString() };
-    writeLedger(ledger);
     const types = new Set(plan.rows.map((row) => row.typeID));
     const parts = [];
     if (plan.added.length) parts.push(`added ${plan.added.length} rows`);
     if (removed.length) parts.push(`removed ${removed.length}`);
     if (plan.gone) parts.push(`${plan.gone} lost to a reseed`);
-    return { result: parts.join(", ") || "in place", stocked: plan.rows.length, types: [...types].sort((a, b) => a - b), database: file };
+    if (everywhere) {
+      if (everywhere.added) parts.push(`added ${everywhere.added} Tech I blueprint rows`);
+      if (everywhere.removed) parts.push(`removed ${everywhere.removed} Tech I blueprint rows`);
+      if (everywhere.gone) parts.push(`${everywhere.gone} Tech I blueprint rows lost to a reseed`);
+      if (everywhere.skipped) parts.push(`Tech I blueprints left out because ${everywhere.skipped}`);
+    }
+    return {
+      result: parts.join(", ") || "in place",
+      stocked: plan.rows.length,
+      types: [...types].sort((a, b) => a - b),
+      blueprints: everywhere ? { rows: everywhere.rows, regions: everywhere.regions || 0 } : null,
+      database: file,
+      // A mod's blueprint stocked like one of these follows it, so the mods' pass runs once more.
+      rerun: Boolean(everywhere && (everywhere.added || everywhere.removed)),
+    };
   }
 
   // Coalesced: a sync asked for while one runs runs once more afterwards. A market server that is
@@ -186,13 +298,18 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
   function sync(why = "") {
     if (running) { again = true; return running; }
     running = (async () => {
+      let carried = null; // what the pass before a rerun did, so the status keeps it
       do {
         again = false;
         try {
-          const out = await syncOnce();
+          const { rerun, ...out } = await syncOnce();
+          if (rerun) again = true;
+          if (carried) out.result = out.result === "in place" || out.result === "nothing to stock" ? carried : `${carried}, ${out.result}`;
+          carried = rerun ? out.result : null;
           state = { at: new Date().toISOString(), ...out };
           if (out.result !== "nothing to stock" && out.result !== "in place") {
-            log.info(`market stock${why ? ` (${why})` : ""}: ${out.result}; ${out.stocked} rows of ${(out.types || []).length} types stocked`);
+            const blueprintNote = out.blueprints ? `, and ${out.blueprints.rows} Tech I blueprint rows in ${out.blueprints.regions} regions` : "";
+            log.info(`market stock${why ? ` (${why})` : ""}: ${out.result}; ${out.stocked} rows of ${(out.types || []).length} types stocked${blueprintNote}`);
           }
           if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         } catch (error) {
@@ -213,7 +330,20 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
     return running;
   }
 
-  return { sync, status: () => ({ ...state }) };
+  // The setting is read at every sync; this notices a change to it between syncs.
+  let settingsTimer = null;
+  function watchSettings() {
+    if (!blueprints || settingsTimer) return;
+    settingsTimer = setInterval(() => {
+      const stamp = blueprints.stamp();
+      if (stamp === settingsStamp) return;
+      settingsStamp = stamp;
+      sync("settings").catch(() => { /* reported in its status */ });
+    }, SETTINGS_CHECK_MS);
+    if (typeof settingsTimer.unref === "function") settingsTimer.unref();
+  }
+
+  return { sync: (why) => { watchSettings(); return sync(why); }, status: () => ({ ...state }) };
 }
 
 // For the launcher helper when the core itself is disabled or removed, with no server running:
@@ -225,12 +355,13 @@ function removeAllOffline(serverRoot) {
   const failures = [];
   for (const [file, record] of Object.entries(ledger.databases)) {
     const rows = record.rows || [];
-    if (!rows.length) continue;
+    if (!rows.length && !blueprintStock.countRows(record.everywhere)) continue;
     try {
       const db = openDatabase(file, serverRoot);
       try {
         const del = db.prepare("DELETE FROM seed_stock WHERE station_id = ? AND type_id = ?");
         db.transaction(() => { for (const row of rows) removed += del.run(row.stationID, row.typeID).changes; })();
+        removed += blueprintStock.removeOffline(db, record.everywhere);
       } finally { db.close(); }
       ledger.databases[file] = { rows: [], at: new Date().toISOString() };
     } catch (error) {

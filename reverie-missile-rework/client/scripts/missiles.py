@@ -53,8 +53,28 @@ STATE.setdefault('base', {})
 STATE.setdefault('orig', {})
 STATE.setdefault('trails', [])
 
-# Every number is a factor on what CCP's model has.
+# Sizes are per missile class. CCP's models do not share a shape: a rocket's exhaust is 7.5 m wide
+# at mid life where a heavy missile's is 0.3 m, so one factor on each model's own numbers gave a
+# rocket an exhaust 150 m wide (seen on 2026-12-06). The exhaust, the smoke and the flare are
+# therefore built from the heavy missile's numbers (REFERENCE, the model the look was tuned on),
+# times the look's factors, times the size of the missile's class (LOOK['classSizes'], keyed by
+# the model's folder name). The ribbon's length takes the same size and its width a gentler one,
+# because a width in pixels does not shrink with distance. Colours, turbulence, weave and launch
+# keep each model's own numbers.
+REFERENCE = {
+    'flame': {'sizes': (18.0, 0.3, 0.3), 'emissionDensity': 0.333, 'minLifeTime': 0.2, 'maxLifeTime': 0.5},
+    'smoke': {'sizes': (10.0, 80.0, 20.0), 'emissionDensity': 0.13, 'minLifeTime': 0.425, 'maxLifeTime': 3.0},
+    'sprites': ((1.582, 3.164), (0.949, 1.898)),
+}
+CLASS_SIZES = {
+    'rocket': 0.4, 'light': 0.55, 'heavyassault': 0.75, 'heavy': 1.0, 'cruise': 1.3, 'torpedo': 1.6,
+    'citadelcruise': 2.4, 'citadeltorpedo': 3.0, 'bomb': 1.6, 'breacherlight': 0.6, 'breacherheavy': 1.0,
+    'festival': 0.5, 'holiday': 0.5,
+}
+
+# Every other number is a factor on what CCP's model has.
 LOOK = {
+    'classSizes': dict(CLASS_SIZES),
     'enabled': True,
     'tint': 0.75,                    # 0..1: how far the exhaust moves from CCP's colour to the damage colour
     'flameSizes': [1.2, 20.0, 5.0],  # the exhaust's size at birth, mid life and death
@@ -64,8 +84,8 @@ LOOK = {
     'glowSize': 3.5,                 # the warhead's flare; 1 leaves CCP's sprites as they are
     'glowBright': 0.6,
     'trail': 1.0,                    # the ribbon's brightness; 0 draws none
-    'trailLength': 1200.0,           # metres
-    'trailWidth': 6.0,               # pixels at the warhead; it tapers to a third
+    'trailLength': 1200.0,           # metres, for a heavy missile
+    'trailWidth': 6.0,               # pixels at a heavy missile's warhead; it tapers to a third
     'trailPoints': 14,
     'trailMost': 60,                 # missiles that may have a ribbon at once
     'smokeSizes': [0.5, 0.25, 0.6],  # the smoke's size at birth, mid life and death
@@ -81,7 +101,9 @@ LOOK = {
 _sent = _DATA.get('look')
 if isinstance(_sent, dict):
     for _key, _value in _sent.items():
-        if _key in LOOK:
+        if _key == 'classSizes' and isinstance(_value, dict):
+            LOOK['classSizes'].update(_value)
+        elif _key in LOOK:
             LOOK[_key] = _value
 else:
     # No look in the mod's data means the setting is off, or the client data is older than it.
@@ -129,6 +151,30 @@ def three(key):
     except Exception:
         values = []
     return values + [1.0] * (3 - len(values))
+
+
+def class_size(fileName):
+    """-> the size of a missile model's class, 1 for a heavy missile and for a model nobody sized.
+    The class is the model's folder: res:/dx9/model/turret/launcher/rocket/rocket_missile.red."""
+    try:
+        parts = str(fileName).replace('\\', '/').lower().split('/')
+        name = parts[-2] if len(parts) > 1 else ''
+        return min(6.0, max(0.1, float(LOOK['classSizes'].get(name, 1.0))))
+    except Exception:
+        return 1.0
+
+
+def measured(kind, was, size):
+    """An emitter's first-seen numbers with the sizes, density and life of the reference missile
+    at this class size. A smaller missile's particles also live a little shorter."""
+    ref = REFERENCE[kind]
+    life = min(1.3, max(0.6, size ** 0.5))
+    made = dict(was)
+    made['sizes'] = tuple(part * size for part in ref['sizes'])
+    made['emissionDensity'] = ref['emissionDensity']
+    made['minLifeTime'] = ref['minLifeTime'] * life
+    made['maxLifeTime'] = ref['maxLifeTime'] * life
+    return made
 
 
 def damage_colour(typeID):
@@ -217,17 +263,23 @@ def record(fileName, model):
         base_of(fileName, warheads[0])
 
 
-def set_glow(warhead, base, colour, factor=1.0):
-    """Sizes and colours the warhead's own sprites; colour None puts CCP's back."""
+def set_glow(warhead, base, colour, factor=1.0, size=1.0):
+    """Sizes and colours the warhead's own sprites; colour None puts CCP's back. The flare is the
+    reference missile's at this class size when the warhead has the usual two sprites."""
     sprites = sprites_of(warhead)
     was = base.get('sprites') or []
     if not sprites or len(sprites) != len(was):
         return
-    size = number('glowSize', 0.2, 12.0) * factor if colour else 1.0
+    scales = [(low, high) for low, high, _ in was]
+    grow = 1.0
+    if colour:
+        grow = number('glowSize', 0.2, 12.0) * factor
+        if len(sprites) == len(REFERENCE['sprites']):
+            scales = [(low * size, high * size) for low, high in REFERENCE['sprites']]
     bright = number('glowBright', 0.0, 3.0)
-    for sprite, (low, high, rgba) in zip(sprites, was):
-        sprite.minScale = low * size
-        sprite.maxScale = high * size
+    for sprite, (low, high), (_, _, rgba) in zip(sprites, scales, was):
+        sprite.minScale = low * grow
+        sprite.maxScale = high * grow
         sprite.color = (colour[0] * bright, colour[1] * bright, colour[2] * bright, 1.0) if colour else rgba
     warhead.spriteSet.Rebuild()
 
@@ -247,12 +299,13 @@ def dress(fileName, model, typeID, style=None):
         return
     base = base_of(fileName, warheads[0])
     colour = damage_colour(typeID) if LOOK.get('enabled') else None
+    size = class_size(fileName)
     for warhead in warheads:
-        dress_warhead(warhead, base, colour, style)
+        dress_warhead(warhead, base, colour, style, size)
     return colour
 
 
-def dress_warhead(warhead, base, colour, style=None):
+def dress_warhead(warhead, base, colour, style=None, size=1.0):
     if colour is None:
         for emitter in list(warhead.particleEmitters):
             was = base['emitters'].get(emitter.name)
@@ -278,6 +331,7 @@ def dress_warhead(warhead, base, colour, style=None):
         if not was:
             continue
         if 'flame' in emitter.name:
+            was = measured('flame', was, size)
             factors = three('flameSizes')
             emitter.sizes = tuple(was['sizes'][i] * factors[i] for i in range(3))
             emitter.emissionDensity = was['emissionDensity'] * number('flameDensity', 0.1, LIMITS['density'])
@@ -285,6 +339,7 @@ def dress_warhead(warhead, base, colour, style=None):
             for field in ('color0', 'color1', 'color2'):
                 setattr(emitter, field, tinted(was[field]))
         elif 'smoke' in emitter.name:
+            was = measured('smoke', was, size)
             factors = three('smokeSizes')
             emitter.sizes = tuple(was['sizes'][i] * factors[i] for i in range(3))
             emitter.emissionDensity = was['emissionDensity'] * min(
@@ -299,7 +354,7 @@ def dress_warhead(warhead, base, colour, style=None):
     warhead.pathOffsetNoiseScale = was['pathOffsetNoiseScale'] * number('weave', 0.0, 5.0) * styled(style, 'weave')
     warhead.startEjectVelocity = was['startEjectVelocity'] * number('ejectSpeed', 0.2, 5.0)
     warhead.durationEjectPhase = was['durationEjectPhase'] * number('ejectTime', 0.2, 5.0)
-    set_glow(warhead, base, colour, styled(style, 'glow'))
+    set_glow(warhead, base, colour, styled(style, 'glow'), size)
 
 
 # The ribbons. Each entry of STATE['trails'] is one missile in flight: its model, its colour and,
@@ -341,8 +396,9 @@ def ego_position():
     return (at.x, at.y, at.z)
 
 
-def track(model, colour, style=None):
-    """Starts a ribbon for a missile that has just been launched."""
+def track(model, colour, style=None, size=1.0):
+    """Starts a ribbon for a missile that has just been launched, as long and as wide as its
+    class calls for."""
     import blue
     if colour is None or number('trail', 0.0, 4.0) <= 0.0:
         return
@@ -353,8 +409,8 @@ def track(model, colour, style=None):
         return
     now = blue.os.GetWallclockTime()
     trails.append({'model': model, 'colour': colour, 'points': {}, 'heads': {}, 'first': {}, 'seen': {}, 'moved': now,
-                   'born': now, 'done': False, 'length': styled(style, 'trailLength'),
-                   'width': styled(style, 'trailWidth'), 'core': styled(style, 'core')})
+                   'born': now, 'done': False, 'length': styled(style, 'trailLength') * size,
+                   'width': styled(style, 'trailWidth') * size ** 0.75, 'core': styled(style, 'core')})
     STATE['trails'] = trails
     if STATE.get('trailLoop') != STATE['generation']:
         STATE['trailLoop'] = STATE['generation']
@@ -480,7 +536,7 @@ def launched(graphics):
     typeID = graphics._missileController.typeID
     style = style_of(typeID) if LOOK.get('enabled') else None
     colour = dress(graphics._missileFileName, model, typeID, style)
-    track(model, colour, style)
+    track(model, colour, style, class_size(graphics._missileFileName))
 
 
 def grow_impact(impactModel, typeID=None):
@@ -564,7 +620,9 @@ def describe():
 def hook_set(values):
     """Changes the look while the game runs; it shows on the next missile launched."""
     for key, value in (values or {}).items():
-        if key in LOOK:
+        if key == 'classSizes' and isinstance(value, dict):
+            LOOK['classSizes'].update(value)
+        elif key in LOOK:
             LOOK[key] = value
     return dict(LOOK)
 

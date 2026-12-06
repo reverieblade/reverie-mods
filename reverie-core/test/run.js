@@ -735,6 +735,7 @@ if (Sqlite) {
       host: { isModActive: () => active },
       log: { info: (m) => logs.push(m), warn: (m) => logs.push(m), error: (m) => logs.push(m) },
       client: market,
+      blueprints: null,
     });
     const first = await stock.sync("test");
     assert.match(first.result, /added 1 rows/, JSON.stringify(first));
@@ -764,6 +765,7 @@ if (Sqlite) {
       host: { isModActive: () => active },
       log: { info() {}, warn() {}, error() {} },
       client: fakeMarket(),
+      blueprints: null,
     });
     // Runs after the test above has settled (this test's own promise is not in the list yet).
     await Promise.all([...pending]);
@@ -772,6 +774,141 @@ if (Sqlite) {
     assert.match(marketStockLib.removeAllOffline(repoServer), /1 rows\) was taken out/);
     assert.deepStrictEqual(rowsOf(300), [{ station_id: 2, price: 5, quantity: 9 }]);
     assert.strictEqual(marketStockLib.removeAllOffline(repoServer), "", "nothing left to remove the second time");
+  });
+
+  // Tech I blueprints in every region: a market of its own with the market server's summary
+  // tables. Region 10 is seeded at station 1 and sells blueprint 500 only; region 11 has two NPC
+  // stations in one system and one in another, and the seed left it empty.
+  const blueprintFile = path.join(root, "market-blueprints.sqlite");
+  const blueprintDb = () => { const db = new Sqlite(blueprintFile); db.pragma("busy_timeout = 5000"); return db; };
+  const blueprintStockLib = require(path.join(CORE, "lib", "blueprintStock"));
+  const blueprintWanted = () => ({
+    blueprints: [{ typeID: 500, basePrice: 1000 }, { typeID: 501, basePrice: 4000 }],
+    stations: [
+      { stationID: 1, solarSystemID: 30, constellationID: 20, regionID: 10, name: "Seeded", security: 0.9, services: 5 },
+      { stationID: 7, solarSystemID: 31, constellationID: 21, regionID: 11, name: "Lone", security: -0.2, services: 9 },
+      { stationID: 8, solarSystemID: 32, constellationID: 21, regionID: 11, name: "Busy A", security: -0.4, services: 3 },
+      { stationID: 9, solarSystemID: 32, constellationID: 21, regionID: 11, name: "Busy B", security: -0.4, services: 6 },
+    ],
+  });
+  function seedBlueprintMarket() {
+    const db = blueprintDb();
+    db.exec(`CREATE TABLE seed_stock (station_id INTEGER NOT NULL, solar_system_id INTEGER NOT NULL,
+        constellation_id INTEGER NOT NULL, region_id INTEGER NOT NULL, type_id INTEGER NOT NULL, price REAL NOT NULL,
+        quantity INTEGER NOT NULL, initial_quantity INTEGER NOT NULL, price_version INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL, PRIMARY KEY (station_id, type_id)) WITHOUT ROWID;
+      CREATE TABLE stations (station_id INTEGER PRIMARY KEY, solar_system_id INTEGER NOT NULL, constellation_id INTEGER NOT NULL,
+        region_id INTEGER NOT NULL, station_name TEXT NOT NULL, security REAL NOT NULL);
+      CREATE TABLE seed_buy_orders (station_id INTEGER NOT NULL, type_id INTEGER NOT NULL);
+      CREATE TABLE market_orders (order_id INTEGER PRIMARY KEY, station_id INTEGER NOT NULL, region_id INTEGER NOT NULL,
+        type_id INTEGER NOT NULL, price REAL NOT NULL, vol_remaining INTEGER NOT NULL, bid INTEGER NOT NULL, state TEXT NOT NULL);
+      CREATE TABLE region_summaries (region_id INTEGER NOT NULL, type_id INTEGER NOT NULL, best_ask_price REAL,
+        total_ask_quantity INTEGER NOT NULL, best_ask_station_id INTEGER, best_bid_price REAL, total_bid_quantity INTEGER NOT NULL,
+        best_bid_station_id INTEGER, updated_at TEXT NOT NULL, PRIMARY KEY (region_id, type_id)) WITHOUT ROWID;
+      CREATE TABLE system_seed_summaries (solar_system_id INTEGER NOT NULL, type_id INTEGER NOT NULL, best_ask_price REAL,
+        total_ask_quantity INTEGER NOT NULL, best_ask_station_id INTEGER, best_bid_price REAL, total_bid_quantity INTEGER NOT NULL,
+        best_bid_station_id INTEGER, updated_at TEXT NOT NULL, PRIMARY KEY (solar_system_id, type_id)) WITHOUT ROWID;
+      INSERT INTO stations VALUES (1, 30, 20, 10, 'Seeded', 0.9);
+      INSERT INTO seed_stock VALUES (1, 30, 20, 10, 100, 50, 700, 700, 1, 'then');
+      INSERT INTO seed_stock VALUES (1, 30, 20, 10, 500, 1080, 700, 700, 1, 'then');
+      INSERT INTO region_summaries VALUES (10, 500, 1080, 700, 1, NULL, 0, NULL, 'then');
+      INSERT INTO system_seed_summaries VALUES (30, 500, 1080, 700, 1, NULL, 0, NULL, 'then');`);
+    db.close();
+  }
+  const blueprintRows = () => { const db = blueprintDb(); const out = db.prepare("SELECT station_id, type_id, price, quantity FROM seed_stock WHERE type_id IN (500, 501) ORDER BY station_id, type_id").all(); db.close(); return out; };
+  const blueprintCount = (table) => { const db = blueprintDb(); const out = db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n; db.close(); return out; };
+  function blueprintMarket() {
+    const calls = [];
+    return {
+      calls,
+      async call(method, params) {
+        calls.push([method, params]);
+        if (method === "Health") return { database_path: blueprintFile };
+        const db = blueprintDb();
+        try {
+          if (!db.prepare("SELECT 1 FROM seed_stock WHERE station_id = ? AND type_id = ?").get(params.station_id, params.type_id)) throw new Error("seed stock not found");
+          if (params.new_quantity !== undefined) db.prepare("UPDATE seed_stock SET quantity = ? WHERE station_id = ? AND type_id = ?").run(params.new_quantity, params.station_id, params.type_id);
+        } finally { db.close(); }
+        return {};
+      },
+    };
+  }
+  test("market stock: every Tech I blueprint is sold in every region, at the market's price, and taken back", async () => {
+    await Promise.all([...pending]);
+    seedBlueprintMarket();
+    let on = true;
+    const market = blueprintMarket();
+    // A mod's own blueprint, 600, is stocked like blueprint 500, so it follows 500 to the new hub.
+    const stock = marketStockLib.createMarketStock({
+      typeLayer: { layer: () => ({ marketStock: [{ typeID: 600, like: 500, basePrice: 2000, likeBasePrice: 1000, mod: "m" }] }) },
+      host: { isModActive: () => true },
+      log: { info() {}, warn() {}, error() {} },
+      client: market,
+      blueprints: { enabled: () => on, stamp: () => 0, wanted: blueprintWanted },
+    });
+    const modRows = () => { const db = blueprintDb(); const out = db.prepare("SELECT station_id FROM seed_stock WHERE type_id = 600 ORDER BY station_id").all().map((row) => row.station_id); db.close(); return out; };
+    const first = await stock.sync("test");
+    assert.match(first.result, /added 3 Tech I blueprint rows/, JSON.stringify(first));
+    assert.deepStrictEqual(modRows(), [1, 9], "the mod's blueprint went to the hub in the same sync");
+    // 500 sells for 1,080 against a base price of 1,000, so 501 goes on at 1.08 times its own.
+    assert.deepStrictEqual(blueprintRows(), [
+      { station_id: 1, type_id: 500, price: 1080, quantity: 700 },
+      { station_id: 1, type_id: 501, price: 4320, quantity: 700 },
+      { station_id: 9, type_id: 500, price: 1080, quantity: 700 },
+      { station_id: 9, type_id: 501, price: 4320, quantity: 700 },
+    ], "region 11's hub is the best-served station of its busiest system");
+    assert.deepStrictEqual(first.blueprints, { rows: 3, regions: 2 });
+    { const db = blueprintDb();
+      assert.deepStrictEqual(db.prepare("SELECT best_ask_price, total_ask_quantity, best_ask_station_id FROM region_summaries WHERE region_id = 11 AND type_id = 501").get(), { best_ask_price: 4320, total_ask_quantity: 700, best_ask_station_id: 9 });
+      assert.deepStrictEqual(db.prepare("SELECT best_ask_price, best_ask_station_id FROM system_seed_summaries WHERE solar_system_id = 32 AND type_id = 500").get(), { best_ask_price: 1080, best_ask_station_id: 9 });
+      assert.strictEqual(db.prepare("SELECT station_name FROM stations WHERE station_id = 9").get().station_name, "Busy B", "the market learns of a station the seed left out");
+      db.close(); }
+    assert.ok(market.calls.some(([m, p]) => m === "AdjustSeedStock" && p.station_id === 9 && p.delta_quantity === 0), "the market server is told at the new station");
+
+    market.calls.length = 0;
+    assert.strictEqual((await stock.sync("again")).result, "in place");
+    assert.ok(!market.calls.some(([m]) => m === "AdjustSeedStock"));
+
+    on = false;
+    const off = await stock.sync("off");
+    assert.match(off.result, /removed 3 Tech I blueprint rows/, JSON.stringify(off));
+    assert.deepStrictEqual(blueprintRows(), [{ station_id: 1, type_id: 500, price: 1080, quantity: 700 }], "only the seed's own blueprint row is left");
+    assert.ok(market.calls.some(([m, p]) => m === "AdjustSeedStock" && p.station_id === 9 && p.new_quantity === 0), "the last row at a station is emptied through the market server");
+    assert.deepStrictEqual(modRows(), [1], "the mod's blueprint left the hub with the blueprint it is stocked like");
+    assert.strictEqual(blueprintCount("stations"), 1, "the station that was added is gone again");
+    assert.strictEqual(blueprintCount("region_summaries"), 1);
+    assert.strictEqual(blueprintCount("system_seed_summaries"), 1);
+
+    // On again, then removed with no server running.
+    on = true;
+    await stock.sync("on");
+    assert.strictEqual(blueprintRows().length, 4);
+    assert.match(marketStockLib.removeAllOffline(repoServer), /5 rows\) was taken out/);
+    assert.strictEqual(blueprintRows().length, 1);
+    assert.deepStrictEqual(modRows(), []);
+    assert.strictEqual(blueprintCount("stations"), 1);
+    assert.strictEqual(blueprintCount("region_summaries"), 1);
+  });
+  test("market stock: the Tech I blueprint list keeps Tech I products with a market group and a price", () => {
+    const fakeSrc = path.join(root, "blueprint-src");
+    fs.mkdirSync(path.join(fakeSrc, "services", "_shared"), { recursive: true });
+    fs.writeFileSync(path.join(fakeSrc, "services", "_shared", "referenceData.js"), `
+      const types = [
+        { typeID: 1, published: true, marketGroupID: 2, basePrice: 100 }, { typeID: 11, published: true, metaGroupID: 1 },
+        { typeID: 2, published: true, marketGroupID: 2, basePrice: 100 }, { typeID: 12, published: true, metaGroupID: 2 },
+        { typeID: 3, published: true, marketGroupID: 0, basePrice: 100 }, { typeID: 13, published: true },
+        { typeID: 4, published: true, marketGroupID: 2, basePrice: 100 }, { typeID: 14, published: true, metaGroupID: 54 },
+        { typeID: 5, published: true, marketGroupID: 2, basePrice: 100 }, { typeID: 15, published: true },
+      ];
+      const make = (blueprintTypeID, productTypeID) => ({ blueprintTypeID, productTypeID, activities: { manufacturing: {} } });
+      module.exports = {
+        TABLE: { ITEM_TYPES: "itemTypes", STATIONS: "stations" },
+        readStaticRows: (table) => table === "itemTypes" ? types : [],
+        readStaticTable: (name) => name === "industryBlueprints"
+          ? { blueprintDefinitions: [make(1, 11), make(2, 12), make(3, 13), make(4, 14), make(5, 15)] }
+          : { typesByTypeID: { 15: { attributes: { 422: 2 } } } },
+      };`);
+    assert.deepStrictEqual(blueprintStockLib.tech1Blueprints(fakeSrc).map((entry) => entry.typeID), [1, 4]);
   });
 } else {
   console.log("--    market stock tests skipped: better-sqlite3 is not in the repo's server folder");

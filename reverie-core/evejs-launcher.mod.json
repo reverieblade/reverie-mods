@@ -2,13 +2,30 @@
   "schemaVersion": 3,
   "id": "reverie-core",
   "displayName": "Reverie Core",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "The shared foundation for Reverie mods: one patch layer that every mod uses in load order, named hook points, composed client type data, and checks that installed mods do not claim the same IDs.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],
   "activation": {"strategy": "loader_rename"},
   "restart": "game_server",
-  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-core-{version}.zip", "channel": "stable", "tagPrefix": "reverie-core-v", "preserveFiles": []},
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-core-{version}.zip", "channel": "stable", "tagPrefix": "reverie-core-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [{"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}],
+    "fields": [
+      {
+        "id": "blueprintsEverywhere",
+        "group": "Market",
+        "label": "Tech I blueprints on sale in every region",
+        "description": "NPC stations sell every Tech I blueprint in every region, at one station in each region, wherever the region does not sell it already. Off takes that stock out of the market again.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["blueprintsEverywhere"]
+      }
+    ]
+  },
   "launcherApi": {
     "version": 1,
     "minLauncherVersion": "1.0.74",
