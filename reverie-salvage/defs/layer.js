@@ -30,6 +30,7 @@
 //   9_710_080 + 2i       the three cutter blueprints
 //   9_710_100 + 2n       family types, n = typeID - 992_000
 //   9_710_400 + 2n       family blueprints, n = typeID - 992_500
+//   9_710_800 + 2n       composite scrap, n = typeID - 992_900
 
 const path = require("path");
 
@@ -44,7 +45,10 @@ const MESSAGE = Object.freeze({
   cutterBlueprint: 9_710_080,
   familyType: 9_710_100,
   familyBlueprint: 9_710_400,
+  compositeScrap: 9_710_800,
 });
+
+const METAL_SCRAPS_TYPE_ID = 15331; // the composite scraps' template
 
 const CUTTER_MARKET_GROUP_ID = 1715; // Salvagers, Salvager I's market group
 const SALVAGER_BLUEPRINT_TYPE_ID = 25862; // the family blueprints' template
@@ -215,6 +219,31 @@ function build(ctx) {
     const volume = catalog.alloyVolumeFromMinerals(minerals);
     typeEdits.push({ typeID, client: { volume }, row: { volume } });
   }
+  // ---------------------------------------------------------------- composite scrap
+  // Six new commodities made on Metal Scraps, each reprocessing into moon
+  // composites (server/lib/compositeScrap.js).
+  const composite = lib("compositeScrap");
+  const scrapRow = rowOf(METAL_SCRAPS_TYPE_ID);
+  const scrapDogma = ctx.typeDogma(METAL_SCRAPS_TYPE_ID);
+  const materials = [];
+  for (const scrap of composite.SCRAPS) {
+    for (const [materialTypeID] of scrap.contents) rowOf(materialTypeID);
+    const fields = { volume: scrap.volume, basePrice: scrap.basePrice, iconID: scrap.iconID, portionSize: 1, published: true };
+    types.push({
+      typeID: scrap.typeID,
+      cloneFrom: METAL_SCRAPS_TYPE_ID,
+      client: { ...named(MESSAGE.compositeScrap + (scrap.typeID - composite.FIRST_TYPE_ID) * 2, scrap.name, composite.descriptionOf(scrap)), ...fields },
+      row: { ...scrapRow, typeID: scrap.typeID, name: scrap.name, ...fields },
+      dogma: scrapDogma ? dogmaWith(scrapDogma, scrap.typeID, scrap.name, {}) : null,
+      skills: null,
+    });
+    materials.push({
+      typeID: scrap.typeID,
+      materials: scrap.contents.map(([materialTypeID, quantity]) => ({ materialTypeID, quantity })),
+      recyclable: true,
+    });
+  }
+
   const panelIDs = Object.keys(catalog.PANEL_TYPES).map(Number).sort((a, b) => a - b);
   const clientPanels = {};
   panelIDs.forEach((typeID, index) => {
@@ -318,6 +347,7 @@ function build(ctx) {
     typeEdits,
     blueprints,
     blueprintEdits,
+    materials,
     messages,
     icons: Object.values(ICONS).map((icon) => ({ ...icon })),
     marketStock,

@@ -1,0 +1,20 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-field-ammo",
+  "processes": ["game"],
+  "claims": {
+    "types": [[976000, 985999]],
+    "groups": [990061],
+    "messages": [[9720000, 9740999]],
+    "icons": [2993, 2995, 2996, 2997, 2998, 2999, 2052, 2055, 2056, 2057, 2058, 2059, 10150, 10164, 10165, 10166]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/ammo.py"]
+  },
+  "worksWith": [
+    { "mod": "reverie-ship-fuel", "adds": "Three thrusters for missiles and three charges for projectile rounds that burn Ship Fuel's better fuels. Each is faster or reaches further than the standard part, with nothing given up." },
+    { "mod": "reverie-missile-rework", "service": "missile-rework", "version": "1", "adds": "Missiles take more material to fabricate, in step with the heavier missiles of the rework. With the rework's new look on, a designed missile shows its parts in flight." }
+  ],
+  "purge": "purge.js"
+}

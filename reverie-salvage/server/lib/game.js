@@ -61,6 +61,7 @@ const PREFERENCES = Object.freeze({
   scrapAmount: ["EVEJS_SALVAGE_SCRAP", 1],
   salvageAlloyAmount: ["EVEJS_SALVAGE_ALLOYS", 1],
   hullRecoveryPct: ["EVEJS_SALVAGE_HULL_RECOVERY", 0.01],
+  compositeScrapPct: ["EVEJS_SALVAGE_COMPOSITES", 0.01],
   cutSpeed: ["EVEJS_CUT_SPEED", 1],
   cutRecoveryPct: ["EVEJS_CUT_RECOVERY", 0.01],
   cutContainers: ["EVEJS_CUT_CONTAINERS", 1],

@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "sellOnMarket": true,
+  "buildTimeMultiplier": 0.15,
+  "reactionTimeMultiplier": 0.15,
+  "centrifugeYieldPercent": 75,
+  "reprocessorEfficiencyPercent": 40,
+  "reprocessorM3PerCycle": 20,
+  "tickMs": 10000,
+  "scanEverySeconds": 120,
+  "m3PerHour": 40000,
+  "isotopesPerHour": 100,
+  "efficiencyPercent": 50,
+  "maxCatchUpHours": 1,
+  "refineOre": true,
+  "refineIce": true,
+  "refineAlloys": true
+}

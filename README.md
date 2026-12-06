@@ -7,10 +7,13 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 | [Reverie Core](reverie-core) | 0.5.0 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. |
 | [Reverie Client Data](reverie-client) | 0.1.4 | Writes the new items, names, icons and blueprints of your installed Reverie mods into your EVE client, and puts the client's own files back when you disable or remove it. |
 | [Reverie's Holds and Bays](reverie-holds) | 0.2.3 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
-| [Reverie's Salvage and Reclamation](reverie-salvage) | 0.3.3 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
+| [Reverie's Salvage and Reclamation](reverie-salvage) | 0.4.0 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. The wrecks of Tech II ships and of elite, commander and officer NPCs hold composite scrap, which reprocesses into the moon composites of Tech II construction. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
 | [Reverie's Field Modifications](reverie-modifications) | 0.1.1 | Adds schematics which let you upgrade your modules out in space, using the salvage and loot from the wrecks around you and a few minerals from your hold. Each schematic makes a fixed change to a module, usually improving one stat at the cost of another, and you can apply it again and again until the module reaches the limit of its tier. It replaces mutaplasmids. See its [README](reverie-modifications/README.md). |
 | [Reverie's Wingmen](reverie-wingmen) | 0.1.3 | Lets you hire bot pilots to live aboard your ship and fly the fitted ships in its Ship Maintenance Bay. You launch them from a HUD row beside your own ship's HUD, and they follow you, fight your target, mine, loot and salvage, and come home to be stored again. One of them can take the helm of your big ship while you fly a small one. It needs the [EveJS Playerbots add-on](https://github.com/kroryan/evejs-playerbots-addon). See its [README](reverie-wingmen/README.md). |
 | [Reverie's Ship Fuel](reverie-ship-fuel) | 0.1.1 | Gives every ship a fuel bay and a reactor that burns fuel from it to recharge the capacitor. Isotopes are the plain fuel, and four better grades, which you manufacture or crack from polymers made from gas, make the capacitor recharge faster while they burn. It adds Fuel Scoop I, which takes isotopes straight from ice, lets any ship fit an ice mining laser, and puts fuel in NPC wrecks. See its [README](reverie-ship-fuel/README.md). |
+| [Reverie's Field Assemblers and Deployables](reverie-field-assemblers) | 0.2.0 | Adds mid-slot modules which build ammunition, drones, fuel and other supplies in space from a blueprint and the materials in your holds. It also adds the Ice Centrifuge, which extracts isotopes from ice, the Field Reprocessor, which turns salvaged alloys into minerals, and the Mobile Field Refinery, a deployable that refines ore, ice and alloys wherever you anchor it. See its [README](reverie-field-assemblers/README.md). |
+| [Reverie's Field Ammunition](reverie-field-ammo) | 0.1.0 | Lets you design your own ammunition and build it in space. You choose one part for each slot of a round at the Ammunition Workbench, and the Munitions Field Assembler rebuilds Tech I ammunition into your design. Every part trades one strength for another, and you learn new parts from schematics found in wrecks and salvage. It needs Reverie's Field Assemblers and Deployables. See its [README](reverie-field-ammo/README.md). |
+| [Reverie's Missile Rework](reverie-missile-rework) | 0.1.0 | Makes missiles heavy weapons. Launchers fire a quarter as often and each missile deals six times the damage, for players and NPCs alike, and missiles get a new look in flight in the colour of their damage. It is optional, and Field Ammunition works with it and without it. See its [README](reverie-missile-rework/README.md). |
 
 ## Installing
 
@@ -23,16 +26,21 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
    | Reverie Core | [reverie-core-0.5.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.5.0/reverie-core-0.5.0.zip) |
    | Reverie Client Data | [reverie-client-0.1.4.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.4/reverie-client-0.1.4.zip) |
    | Reverie's Holds and Bays | [reverie-holds-0.2.3.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.3/reverie-holds-0.2.3.zip) |
-   | Reverie's Salvage and Reclamation | [reverie-salvage-0.3.3.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.3.3/reverie-salvage-0.3.3.zip) |
+   | Reverie's Salvage and Reclamation | [reverie-salvage-0.4.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.4.0/reverie-salvage-0.4.0.zip) |
    | Reverie's Field Modifications | [reverie-modifications-0.1.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-modifications-v0.1.1/reverie-modifications-0.1.1.zip) |
    | Reverie's Wingmen | [reverie-wingmen-0.1.3.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-wingmen-v0.1.3/reverie-wingmen-0.1.3.zip) |
    | Reverie's Ship Fuel | [reverie-ship-fuel-0.1.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-ship-fuel-v0.1.1/reverie-ship-fuel-0.1.1.zip) |
+   | Reverie's Field Assemblers and Deployables | [reverie-field-assemblers-0.2.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-assemblers-v0.2.0/reverie-field-assemblers-0.2.0.zip) |
+   | Reverie's Field Ammunition | [reverie-field-ammo-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-ammo-v0.1.0/reverie-field-ammo-0.1.0.zip) |
+   | Reverie's Missile Rework | [reverie-missile-rework-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-missile-rework-v0.1.0/reverie-missile-rework-0.1.0.zip) |
 
    Older versions are on the [releases page](../../releases).
-2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen and Reverie's Ship Fuel you want, in that order.
+2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework and Reverie's Field Ammunition you want, in that order.
 3. Enable them and choose **Apply & Restart**.
 
 Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen was tested with Playerbots 0.2.152.19 on EveJS 261130.2, and it does not ask for a particular version.
+
+Reverie's Field Ammunition needs Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler it builds with. Field Assemblers and Deployables, Field Ammunition and the Missile Rework were tested on EveJS 261130.2 only.
 
 The launcher will not warn you if Reverie Client Data is missing, but the new modules and schematics stay switched off without it. Once the mods are installed, **Check mod updates** in the launcher finds newer releases here.
 
@@ -71,11 +79,14 @@ node reverie-core/test/run.js
 node reverie-salvage/test/run.js "<a clean EveJS 261115.1 or 261130.2 folder>"
 node reverie-holds/test/run.js "<a clean EveJS 261115.1 or 261130.2 folder>"
 node reverie-modifications/test/run.js "<a clean EveJS 261115.1 or 261130.2 folder>"
+node reverie-field-assemblers/test/run.js "<a clean EveJS 261130.2 folder>"
+node reverie-field-ammo/test/run.js "<a clean EveJS 261130.2 folder>"
+node reverie-missile-rework/test/run.js "<a clean EveJS 261130.2 folder>"
 ```
 
 The Holds test also runs a partner test with Salvage when both folders sit side by side, and a framework test with the test mod in `reverie-holds/test/fixtures/reverie-specimen`, which adds a bay of its own the way a modder would.
 
-Set `REVERIE_LOCAL_DIR` to a scratch folder when you run them, so they don't write into a real install's `_local/reverie`.
+Set `REVERIE_LOCAL_DIR` to a scratch folder when you run them, so they don't write into a real install's `_local/reverie`. Run the Field Assemblers, Field Ammunition and Missile Rework tests without it, because they read the game tables from the EveJS folder's own `_local`.
 
 ## Reviews
 

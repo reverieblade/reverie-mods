@@ -1,0 +1,21 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-field-assemblers",
+  "processes": ["game"],
+  "claims": {
+    "types": [[987000, 987999], [994000, 994007], [994500, 994507], 995000, 995002, 995500, 995502],
+    "groups": [990052, 990053, 990054],
+    "attributes": [7920],
+    "marketGroups": [[990120, 990123]],
+    "messages": [[9714000, 9714999]]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/deployables.py", "client/scripts/assemblers.py"]
+  },
+  "worksWith": [
+    { "mod": "reverie-holds", "service": "holds", "version": "1.1", "adds": "The Drone Field Assembler carries a Drone Bay, the Ice Centrifuge a Fuel Bay and the Field Reprocessor a Mineral Hold, and every field module takes its materials from any bay and places its output through the holds service." },
+    { "mod": "reverie-ship-fuel", "service": "ship-fuel", "version": "1", "adds": "The Fuel Field Assembler builds pressurized fuels and fuel polymers as well as fuel blocks, and the Field Reprocessor cracks the polymers into fuel." }
+  ],
+  "purge": "purge.js"
+}

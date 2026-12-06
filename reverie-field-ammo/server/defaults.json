@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "timeMultiplier": 1,
+  "wreckDropPercent": 4,
+  "salvageDropPercent": 2,
+  "rankFactor": { "common": 1, "elite": 2, "faction": 5, "officer": 20 }
+}

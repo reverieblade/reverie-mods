@@ -138,7 +138,7 @@ check("the launcher's Configure form (preferences.json) sets the tunables, live"
   const fields = manifest.settings.fields;
   // Every form field has a tunable, and every default is the code's own.
   const defaults = { EVEJS_SALVAGE_CHANCE_BONUS: 15, EVEJS_SALVAGE_EMPTY_FACTOR: 0.35, EVEJS_SALVAGE_SCRAP: 1, EVEJS_SALVAGE_ALLOYS: 0,
-    EVEJS_SALVAGE_HULL_RECOVERY: 0, EVEJS_CUT_SPEED: 1, EVEJS_CUT_RECOVERY: 0.2, EVEJS_CUT_CONTAINERS: 2, EVEJS_CUT_WRECK_HOLD_MINUTES: 30 };
+    EVEJS_SALVAGE_HULL_RECOVERY: 0, EVEJS_SALVAGE_COMPOSITES: 0.03, EVEJS_CUT_SPEED: 1, EVEJS_CUT_RECOVERY: 0.2, EVEJS_CUT_CONTAINERS: 2, EVEJS_CUT_WRECK_HOLD_MINUTES: 30 };
   for (const field of fields) {
     const entry = settings.PREFERENCES[field.key[0]];
     assert.ok(entry, `${field.id} has no tunable`);
@@ -314,6 +314,39 @@ check("the composed type layer reaches the server's tables through the core's ho
     assert.strictEqual(industry.getBlueprintDefinitionByTypeID(28751).productTypeID, 5241);
     assert.strictEqual(industry.getBlueprintDefinitionByProductTypeID(992005).blueprintTypeID, 992505);
     assert.ok(industry.getBlueprintDefinitionByTypeID(992580), "no Field Reclaimer I Blueprint");
+
+    // Composite scrap: only the wreck of an advanced hull holds any, and it reprocesses into composites.
+    const scrap = own("compositeScrap");
+    scrap.resetCache();
+    const byName = (name) => registry.listExactItemMatchesByName(name).find((match) => Number(match.categoryID) === 6).typeID;
+    const wolf = byName("Wolf");
+    assert.strictEqual(row(992900).name, "Fernite Carbide Scrap");
+    assert.ok(scrap.compositesOf(wolf)[scrap.C.ferniteCarbide] > 10000, "a Wolf is built of Fernite Carbide");
+    assert.strictEqual(scrap.compositesOf(byName("Rifter")), null, "a Rifter holds composites");
+    assert.deepStrictEqual(scrap.scrapFor(byName("Rifter"), () => 0.5), [], "a Tech I wreck gave composite scrap");
+    const fromWolf = scrap.scrapFor(wolf, () => 0.99);
+    const plating = fromWolf.find((entry) => entry.itemType === 992900);
+    // 3% of about 46,000 Fernite Carbide at 100 a unit.
+    assert.ok(plating && plating.quantity >= 12 && plating.quantity <= 15, JSON.stringify(fromWolf));
+    assert.ok(!fromWolf.some((entry) => [992901, 992902, 992903].includes(entry.itemType)), "another people's carbide in a Minmatar hull");
+    assert.ok(scrap.scrapFor(wolf, () => 0.99, { share: 0.5 }).find((entry) => entry.itemType === 992900).quantity < plating.quantity, "a damaged wreck holds as much");
+    // An NPC: a commander holds half of its stand-in hull's, an ordinary one nothing.
+    const npcs = rows.filter((r) => Number(r.categoryID) === 11);
+    const commander = npcs.find((r) => /Angel Cartel Commander Frigate/i.test(r.groupName || ""));
+    const named = (name) => npcs.find((r) => r.name === name);
+    const elite = npcs.find((r) => /^Arch Gistii /.test(r.name || ""));
+    assert.ok(commander && elite && named("Angel Hijacker") && named("Arch Angel Hijacker"), "no Angel NPCs to test with");
+    const source = scrap.sourceOf(commander.typeID);
+    assert.deepStrictEqual([source.grade, source.people, source.share], ["commander", "minmatar", 0.5]);
+    assert.strictEqual(scrap.sourceOf(elite.typeID).grade, "elite", elite.name);
+    assert.strictEqual(scrap.sourceOf(named("Angel Hijacker").typeID), null, "an ordinary NPC holds composites");
+    assert.strictEqual(scrap.sourceOf(named("Arch Angel Hijacker").typeID), null, "a common null security NPC holds composites");
+    // The layer carries what each scrap reprocesses into (the core answers reprocessing from it).
+    const reprocesses = layer.materials.find((entry) => Number(entry.typeID) === 992900);
+    assert.deepStrictEqual(reprocesses.materials.map((m) => [Number(m.materialTypeID), Number(m.quantity)]),
+      [[16673, 100], [16678, 22], [33361, 1]]);
+    assert.strictEqual(layer.materials.length, scrap.SCRAPS.length);
+    for (const entry of scrap.SCRAPS) for (const [materialTypeID] of entry.contents) assert.ok(row(materialTypeID), `no composite ${materialTypeID}`);
   } finally {
     delete process.env.REVERIE_TYPE_LAYER;
     core.typeLayer.applyLive();

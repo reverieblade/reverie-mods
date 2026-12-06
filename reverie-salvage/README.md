@@ -8,6 +8,18 @@ This is the first mod built for Reverie's Module Manager. It is written as a des
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.4
+
+Version 0.4 adds composite scrap. It needs Reverie Core 0.5.0 and Reverie Client Data, and it works with or without the other Reverie mods.
+
+- The wreck of a Tech II ship holds a few percent of the moon composites the hull was built from, as six new scrap items. Elite, commander and officer NPC wrecks hold some too. See [Composite scrap](#composite-scrap).
+- Reprocess the scrap at any reprocessing facility to get the composites.
+- The Salvage Hold takes composite scrap.
+- The new setting "Composites left in an advanced wreck (%)" changes how much a wreck holds. 0 turns composite scrap off.
+- The scrap items use CCP's icons for now.
+
+Close the EVE client before you update, so Client Data can add the six items to it.
+
 ## Version 0.3.1
 
 Version 0.3.1 works with EveJS 261115.1 and 261130.2.
@@ -95,6 +107,7 @@ The manifest's `settings` block gives the mod a Configure button in the EveJS La
 | Salvaging | Metal scrap (multiplier) | `scrapAmount` | `EVEJS_SALVAGE_SCRAP` | 1 |
 | Salvaging | Salvaged alloys (multiplier) | `salvageAlloyAmount` | `EVEJS_SALVAGE_ALLOYS` | 0 |
 | Salvaging | Hull metal recovered by a salvager (%) | `hullRecoveryPct` | `EVEJS_SALVAGE_HULL_RECOVERY` (÷ 100) | 0 |
+| Salvaging | Composites left in an advanced wreck (%) | `compositeScrapPct` | `EVEJS_SALVAGE_COMPOSITES` (÷ 100) | 3 |
 | Salvaging | Salvage Hold first | `salvageHoldFirst` | `EVEJS_SALVAGE_HOLD_AUTO` | on |
 | Cutting | Hull metal a cutter can free (%) | `cutRecoveryPct` | `EVEJS_CUT_RECOVERY` (÷ 100) | 20 |
 | Cutting | Cutting speed (multiplier) | `cutSpeed` | `EVEJS_CUT_SPEED` | 1 |
@@ -155,6 +168,41 @@ Status: built and seen in game. The panel types' info window still shows the old
 - The salvaging extras on every salvage success: the chance bonus, the empty factor and the extra scrap and salvage rolls by hull size (`SALVAGE_SCRAPS`, `salvageExtras`).
 
 Status: built and live.
+
+### Composite scrap
+
+Composite scrap is how a salvager gets the advanced materials of Tech II construction without mining a moon. A Tech II hull is built from moon composites, and its wreck still holds a few percent of them as scrap. Reprocess the scrap at any reprocessing facility to get the composites.
+
+Most wrecks hold none. These do:
+
+| Wreck | What it holds |
+|---|---|
+| A Tech II ship | 3% of the composites its components were built from |
+| An elite NPC, such as an Arch Gistii or a Dire Pithi | A quarter of what the Tech II hull of its size holds |
+| A commander NPC, such as a Domination or Dread Guristas ship | Half |
+| An officer | All of it |
+
+An ordinary NPC and a Tech I hull hold none. Rogue drones hold none.
+
+Which carbide you get follows who built the hull:
+
+| Hull | Scrap | Reprocesses into |
+|---|---|---|
+| Minmatar, Angel Cartel | Fernite Carbide Scrap | 100 Fernite Carbide, 22 Sylramic Fibers, 1 Plasmonic Metamaterials |
+| Caldari, Guristas | Titanium Carbide Scrap | 100 Titanium Carbide, 22 Sylramic Fibers, 1 Nonlinear Metamaterials |
+| Gallente, Serpentis | Crystalline Carbonide Scrap | 100 Crystalline Carbonide, 22 Sylramic Fibers, 1 Photonic Metamaterials |
+| Amarr, Blood Raiders, Sansha's Nation | Tungsten Carbide Scrap | 100 Tungsten Carbide, 22 Sylramic Fibers, 1 Terahertz Metamaterials |
+| Any of them | Composite Circuitry Scrap | 10 Fullerides, 9 Phenolic Composites, 4 Nanotransistors |
+| Any of them | Reactor Core Scrap | 4 Ferrogel, 2 Hypersynaptic Fibers, 1 Fermionic Condensates |
+
+- The amounts are before the reprocessing facility's yield.
+- A Tech II frigate's wreck holds about 14 units of its carbide scrap and 3 of circuitry scrap. Reactor Core Scrap is rare on small hulls, and a battleship holds a few dozen units.
+- The scrap comes with the wreck's salvaged parts. A salvager brings it in from a plain wreck, and a cut wreck hands it out in its containers. A Wreck Breaker ruins half of it, as it does the parts.
+- A damaged wreck holds less, in step with its hull.
+- The Salvage Hold takes composite scrap.
+- The setting "Composites left in an advanced wreck (%)" changes the 3%. 0 turns composite scrap off.
+
+Status: built 2026-12-05 (`server/lib/compositeScrap.js`). Salvaged in game from two commander NPC wrecks and reprocessed in a station. A Tech II ship's wreck and an elite NPC's wreck have not been salvaged in game.
 
 ### The tool family
 
@@ -347,6 +395,7 @@ Later versions add these:
 |---|---|
 | Types | 992000–992139 (seven families of 20) |
 | Blueprints | 992500–992639 |
+| Composite scrap | 992900–992905 |
 | Group | 990050 Hull Cutter |
 | Attributes | 7900–7904 |
 | Icons | 1063, 1665, 1036, 1459, 1460, 1461 |

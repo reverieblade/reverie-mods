@@ -174,7 +174,7 @@ function patchHolds(api) {
     postfix(ctx, allowed, [itemOrTypeID, flagID]) {
       if (allowed === true || toInt(flagID) !== SALVAGE_HOLD_FLAG) return undefined;
       const typeID = toInt(itemOrTypeID && typeof itemOrTypeID === "object" ? itemOrTypeID.typeID : itemOrTypeID);
-      return SCRAP_TYPES.includes(typeID) ? true : undefined;
+      return SCRAP_TYPES.includes(typeID) || lib("compositeScrap").SCRAP_TYPE_IDS.includes(typeID) ? true : undefined;
     },
   });
   api.patch("services/inventory/specialShipHoldRegistry", "getSpecialShipHoldRestrictionMessage", {
@@ -225,10 +225,17 @@ function hookSalvager(api) {
       out.push(...tables().scrapFor(ctx.size, random));
       out.push(...lib("npcAlloyLoot").salvageAlloys(ctx.size, random, { faction: ctx.faction }));
     }
-    // A wreck someone has been cutting gave part of its salvage to
-    // containers; only the rest is left on it.
     const cutRecord = (ctx.nativeWreckRecord && cutting().withCuttingState(ctx.nativeWreckRecord)) ||
       cutting().inventoryRecordOf(ctx.targetEntity);
+    // The wreck of a Tech II hull, or of an elite, commander or officer NPC,
+    // holds composite scrap among its parts, whether or not CCP's roll came
+    // up empty (lib/compositeScrap.js).
+    out.push(...lib("compositeScrap").scrapFor(toInt(cutRecord && cutRecord.sourceTypeID), random, {
+      share: cutting().hullLeftShare(cutRecord),
+      text: [ctx.faction, cutRecord && cutRecord.itemName, ctx.targetEntity && ctx.targetEntity.itemName].filter(Boolean).join(" "),
+    }));
+    // A wreck someone has been cutting gave part of its salvage to
+    // containers; only the rest is left on it.
     const cutLeft = options.skipHullAlloys === true ? null : cutting().remainingSalvageEntries(cutRecord);
     if (cutLeft) {
       out.length = 0;

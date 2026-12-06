@@ -1,0 +1,22 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-missile-rework",
+  "processes": ["game"],
+  "claims": {
+    "attributes": [[7940, 7941]],
+    "messages": [[9716000, 9716999]]
+  },
+  "edits": {
+    "groups": [
+      506, 507, 508, 509, 510, 511, 771, 1245, 1673, 524, 1674,
+      387, 384, 772, 385, 386, 89, 476, 1019, 1010,
+      648, 653, 654, 655, 656, 657, 1677, 1678,
+      394, 395, 396,
+      166
+    ]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/missiles.py"]
+  }
+}

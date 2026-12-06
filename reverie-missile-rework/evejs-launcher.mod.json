@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-missile-rework",
+  "displayName": "Reverie's Missile Rework",
+  "version": "0.1.0",
+  "description": "Missiles become heavy weapons. Every launcher takes four times as long between shots and every missile deals six times the damage, so a volley hits far harder and a launcher is worth fitting even on a gunship. Missiles take six times the material to build. NPC missiles change in the same way. With Reverie's Field Ammunition installed, the missiles you design are reworked too and cost more material to match.",
+  "kind": "loader",
+  "supportedBackends": ["native", "docker"],
+  "requires": ["reverie-core"],
+  "loadAfter": ["reverie-core"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-missile-rework-{version}.zip", "channel": "stable", "tagPrefix": "reverie-missile-rework-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {
+        "id": "enabled",
+        "group": "General",
+        "label": "Missiles are reworked",
+        "description": "Turn this off and missiles and launchers are the game's own again. Apply Reverie Client Data after changing it.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["enabled"]
+      },
+      {
+        "id": "damageMultiplier",
+        "group": "General",
+        "label": "Missile damage multiplier",
+        "description": "Every missile deals its original damage times this, and takes this many times the material to build. Apply Reverie Client Data after changing it.",
+        "type": "number",
+        "default": 6,
+        "minimum": 1,
+        "maximum": 50,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["damageMultiplier"]
+      },
+      {
+        "id": "cycleTimeMultiplier",
+        "group": "General",
+        "label": "Launcher cycle time multiplier",
+        "description": "Every launcher takes its original time between shots times this. Apply Reverie Client Data after changing it.",
+        "type": "number",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 20,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["cycleTimeMultiplier"]
+      },
+      {
+        "id": "newLook",
+        "group": "General",
+        "label": "Missiles have the new look",
+        "description": "Each missile's exhaust burns in the colour of its damage as a long streak, its warhead carries a flare and leaves a fading ribbon, its smoke is thinner, it leaves the launcher faster and its explosion is larger. This changes nothing about what a missile does. Apply Reverie Client Data after changing it.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["newLook"]
+      }
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}

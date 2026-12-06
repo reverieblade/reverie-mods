@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-field-ammo",
+  "displayName": "Reverie's Field Ammunition",
+  "version": "0.1.0",
+  "description": "You design your own ammunition and build it in space. The Munitions Field Assembler opens an Ammunition Workbench where you choose one part for each slot of a round, such as a projectile's cartridge, filler and charge or a missile's warhead, thruster, casing and seeker. Every part is made from a material in your holds and trades one strength for another, so there are thousands of rounds and none that is simply the best. The assembler rebuilds Tech I ammunition into your design while it runs. You start with the plain parts and learn the rest from schematics that you find in wrecks and salvage.",
+  "kind": "loader",
+  "supportedBackends": ["native", "docker"],
+  "requires": ["reverie-core", "reverie-field-assemblers"],
+  "loadAfter": ["reverie-core", "reverie-holds", "reverie-field-assemblers", "reverie-missile-rework"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-field-ammo-{version}.zip", "channel": "stable", "tagPrefix": "reverie-field-ammo-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {
+        "id": "enabled",
+        "group": "General",
+        "label": "Ammunition can be designed and built",
+        "description": "Turn this off and the workbench stops taking designs and assemblers stop building them. Rounds you already built keep working.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["enabled"]
+      },
+      {
+        "id": "timeMultiplier",
+        "group": "General",
+        "label": "Build time multiplier",
+        "description": "A batch takes 45 seconds, times this.",
+        "type": "number",
+        "default": 1,
+        "minimum": 0.01,
+        "maximum": 100,
+        "step": 0.05,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["timeMultiplier"]
+      },
+      {
+        "id": "wreckDropPercent",
+        "group": "Schematics",
+        "label": "Chance of a schematic in a wreck, in percent",
+        "description": "The chance for an ordinary NPC. Elite, faction and officer ships drop schematics more often.",
+        "type": "number",
+        "default": 4,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["wreckDropPercent"]
+      },
+      {
+        "id": "salvageDropPercent",
+        "group": "Schematics",
+        "label": "Chance of a schematic from salvage, in percent",
+        "description": "The chance that a successful salvage turns up a schematic.",
+        "type": "number",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["salvageDropPercent"]
+      }
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}
