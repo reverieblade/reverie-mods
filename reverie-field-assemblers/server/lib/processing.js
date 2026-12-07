@@ -104,9 +104,24 @@ function isotopeOf(typeID) {
   return row ? { isotopeTypeID: row.materialTypeID, perUnit: row.quantity } : null;
 }
 
-// The minerals one unit of an alloy holds, or null when it is not one.
+// Scrap the reprocessor breaks down besides the alloys: CCP's Metal Scraps, and with Reverie's
+// Salvage and Reclamation the composite scrap of advanced wrecks too, which gives composites
+// rather than minerals and so lands in the cargo hold.
+const METAL_SCRAPS = Object.freeze([15331, 30497]);
+function isScrap(typeID) {
+  const id = toInt(typeID);
+  if (METAL_SCRAPS.includes(id)) return true;
+  try {
+    const salvage = game.use("salvage", "1.1");
+    return Boolean(salvage && typeof salvage.scrapTypeIDs === "function" && salvage.scrapTypeIDs().includes(id));
+  } catch (_) {
+    return false;
+  }
+}
+
+// The materials one unit of an alloy or a piece of scrap holds, or null when it is neither.
 function alloyMaterials(typeID) {
-  if (toInt((game.typeOf(typeID) || {}).groupID) !== catalog.ALLOY_GROUP_ID) return null;
+  if (toInt((game.typeOf(typeID) || {}).groupID) !== catalog.ALLOY_GROUP_ID && !isScrap(typeID)) return null;
   const rows = typeMaterials(typeID);
   return rows.length ? rows : null;
 }
@@ -189,7 +204,7 @@ const PLANS = {
       return Boolean(what && held >= what.portion);
     });
     if (!alloy) {
-      const polymers = game.use("ship-fuel", "1") ? ", compounds or fuel polymers" : " or compounds";
+      const polymers = game.use("ship-fuel", "1") ? ", compounds, scrap or fuel polymers" : ", compounds or scrap";
       return { refusal: `there are no alloys${polymers} in any of the ship's holds` };
     }
     const what = reprocessable(alloy.typeID);
@@ -427,4 +442,4 @@ function status() {
   };
 }
 
-module.exports = { setDir, save, tick, status, isotopeOf, alloyMaterials, polymerMaterials, alloyYield, PLANS, _shared: shared };
+module.exports = { setDir, save, tick, status, isotopeOf, isScrap, alloyMaterials, polymerMaterials, alloyYield, PLANS, _shared: shared };

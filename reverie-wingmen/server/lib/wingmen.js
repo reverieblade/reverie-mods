@@ -100,6 +100,11 @@ function partner(name, version) {
 }
 const salvageMod = () => partner("salvage", "1");
 const holdsMod = () => partner("holds", "1.1");
+//   field-modules  Reverie's Field Assemblers and Deployables: assemblers, the centrifuge and the
+//                  reprocessor, which take no charges and hold a loaded blueprint in their own flag
+const fieldModulesMod = () => partner("field-modules", "1.1");
+const FIELD_LOADED_FLAG = 152;
+const DATA_STORAGE_FLAG = 199;
 const SALVAGE_HOLD_FLAG = 137;
 
 class Refusal extends Error {}
@@ -688,7 +693,14 @@ function refuelFromMother(contract, hullID, motherID) {
     const registry = need("services/inventory/itemTypeRegistry");
     const hull = items().findItemById(hullID);
     if (!hull) return 0;
-    const capacity = Number(fitting.getTypeAttributeValue(toInt(hull.typeID), "specialFuelBayCapacity")) || 0;
+    // With Holds and Bays the bay is as big as the fitted ship makes it (fuel bay extensions, an
+    // Ice Centrifuge's bay); without it, the hull's own size.
+    let capacity = 0;
+    const holds = holdsMod();
+    if (holds) {
+      try { capacity = Number(holds.capacity(hull, FUEL_BAY_FLAG)) || 0; } catch (_) { capacity = 0; }
+    }
+    if (capacity <= 0) capacity = Number(fitting.getTypeAttributeValue(toInt(hull.typeID), "specialFuelBayCapacity")) || 0;
     if (capacity <= 0) return 0;
     const units = (item) => toInt(item.stacksize ?? item.quantity);
     // Room by volume, since the bay may hold fuels of other sizes.
@@ -2260,6 +2272,14 @@ function dogmaService() {
 }
 
 function takesCharges(typeID) {
+  // A field assembler names charge groups so that blueprints can be dropped on it, but it fires
+  // nothing, so a pilot never loads it or reports it dry.
+  const field = fieldModulesMod();
+  try {
+    if (field && (field.kindOf(toInt(typeID)) || field.processingOf(toInt(typeID)))) return false;
+  } catch (_) {
+    // Field Assemblers could not judge the type; the fitting state below still does
+  }
   try {
     return need("services/fitting/liveFittingState").getModuleChargeGroupIDs(toInt(typeID)).size > 0;
   } catch (_) {
@@ -2889,14 +2909,14 @@ function settleIntoBays(contract, here) {
 // ---------------------------------------------------------------------------
 // Unloading what a pilot gathered into the mother ship's holds.
 
-// Flags that are holds, as opposed to fitted slots, rigs, subsystems, the drone bay and the
-// fighter bay.
+// Flags that are holds, as opposed to fitted slots, rigs, subsystems, the drone bay, the fighter
+// bay, a field assembler's loaded blueprint and Data Storage.
 function isHoldFlag(flagID) {
   const flag = toInt(flagID);
   if (flag >= 11 && flag <= 34) return false;
   if (flag >= 92 && flag <= 99) return false;
   if (flag >= 125 && flag <= 132) return false;
-  return flag !== 87 && flag !== 158 && flag !== BAY_FLAG;
+  return flag !== 87 && flag !== 158 && flag !== BAY_FLAG && flag !== FIELD_LOADED_FLAG && flag !== DATA_STORAGE_FLAG;
 }
 
 function holdItemIDs(hullID) {

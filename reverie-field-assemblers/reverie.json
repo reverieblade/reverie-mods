@@ -15,7 +15,8 @@
   },
   "worksWith": [
     { "mod": "reverie-holds", "service": "holds", "version": "1.1", "adds": "The Drone Field Assembler carries a Drone Bay, the Ice Centrifuge a Fuel Bay and the Field Reprocessor a Mineral Hold, and every field module takes its materials from any bay and places its output through the holds service." },
-    { "mod": "reverie-ship-fuel", "service": "ship-fuel", "version": "1", "adds": "The Fuel Field Assembler builds pressurized fuels and fuel polymers as well as fuel blocks, and the Field Reprocessor cracks the polymers into fuel." }
+    { "mod": "reverie-ship-fuel", "service": "ship-fuel", "version": "1", "adds": "The Fuel Field Assembler builds pressurized fuels and fuel polymers as well as fuel blocks, and the Field Reprocessor cracks the polymers into fuel. The Mobile Field Refinery burns ship fuel as well as isotopes, each unit worth as many isotopes as its energy." },
+    { "mod": "reverie-salvage", "service": "salvage", "version": "1.1", "adds": "The Field Reprocessor and the Mobile Field Refinery take the composite scrap of advanced wrecks as well as alloys and Metal Scraps, and give back its composites." }
   ],
   "purge": "purge.js"
 }

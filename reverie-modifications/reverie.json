@@ -12,5 +12,8 @@
   "client": {
     "layer": "defs/layer.js",
     "scripts": ["client/scripts/modifications.py"]
-  }
+  },
+  "worksWith": [
+    { "mod": "reverie-missile-rework", "adds": "A modified launcher keeps its modification when the rework changes its rate of fire, and it takes the rework's change as well." }
+  ]
 }

@@ -457,6 +457,45 @@ test("a pilot without a schematic's skills cannot learn it, and can once they ha
   assert.ok(!items.has(77));
 });
 
+test("a modified launcher follows its type when another mod changes the type's rate of fire", () => {
+  const game = require(path.join(MOD, "server", "lib", "game"));
+  const engine = require(path.join(MOD, "server", "lib", "engine"));
+  const LAUNCHER = 501;
+  let base = { 51: 10000, 6: 20 };
+  const record = { deltas: { 51: -0.1, 6: 0.05 }, applied: { "rof:1": 1 }, count: 1 };
+  const info = (attributes, baseAttributes) => JSON.stringify({
+    other: 1,
+    [game.DYNAMIC_KEY]: { sourceTypeID: LAUNCHER, attributes, baseAttributes },
+    [game.OWN_KEY]: record,
+  });
+  const items = new Map([
+    [1, { itemID: 1, typeID: LAUNCHER, customInfo: info(engine.attributesOf(record, base), { 51: 10000, 6: 20 }) }],
+    [2, { itemID: 2, typeID: LAUNCHER, customInfo: JSON.stringify({ [game.DYNAMIC_KEY]: { sourceTypeID: LAUNCHER, attributes: { 51: 9000 } } }) }],
+    [3, { itemID: 3, typeID: LAUNCHER, customInfo: null }],
+  ]);
+  let writes = 0;
+  game.bind({
+    itemStore: () => ({
+      listItemsMatching: (predicate) => [...items.values()].filter(predicate),
+      writeItemCustomInfo: (itemID, customInfo) => { writes += 1; items.get(itemID).customInfo = customInfo; return { success: true }; },
+    }),
+    baseAttributes: () => base,
+    log: () => {},
+  });
+  assert.deepStrictEqual(game.rebaseModules(), { checked: 1, rebased: 0 }, "a module in step is left alone, and a mutated one is not ours");
+  // The Missile Rework makes the launcher four times slower to cycle.
+  base = { 51: 40000, 6: 20 };
+  assert.deepStrictEqual(game.rebaseModules(), { checked: 1, rebased: 1 });
+  const after = JSON.parse(items.get(1).customInfo);
+  assert.strictEqual(after.other, 1, "other keys are kept");
+  assert.strictEqual(after[game.DYNAMIC_KEY].baseAttributes[51], 40000);
+  assert.strictEqual(after[game.DYNAMIC_KEY].attributes[51], engine.attributesOf(record, base)[51]);
+  assert.ok(after[game.DYNAMIC_KEY].attributes[51] > 30000, "the launcher takes the slower cycle and keeps its own share of it");
+  assert.deepStrictEqual(after[game.OWN_KEY], record);
+  assert.deepStrictEqual(game.rebaseModules(), { checked: 1, rebased: 0 }, "a second run writes nothing");
+  assert.strictEqual(writes, 1);
+});
+
 test("wreck drops follow the NPC's rank, hull, theme and the weave's depth", () => {
   const drops = require(path.join(MOD, "server", "lib", "drops"));
   assert.strictEqual(drops.rankOf({ name: "Tobias Kruzhor", groupName: "Asteroid Serpentis Officer" }), "officer");

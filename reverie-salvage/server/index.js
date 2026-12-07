@@ -292,7 +292,7 @@ function hookSalvager(api) {
 
 function provideService(api) {
   const cutting = () => lib("wreckCutting");
-  api.provide("salvage", "1.0.0", {
+  api.provide("salvage", "1.1.0", {
     // Cutters and what they work on.
     isCutterType: (typeID) => lib("cuttingLaserCatalog").isCutterType(typeID),
     // Every cutter type: the three tech 1 cutters and the module family's.
@@ -309,6 +309,8 @@ function provideService(api) {
     panelVolume: (entity) => cutting().panelVolume(entity),
     // Alloys.
     alloyTypeIDs: () => [...lib("cuttingLaserCatalog").ALLOY_TYPE_IDS],
+    // Scrap a reprocessor breaks down: CCP's metal scraps and the composite scrap of advanced wrecks.
+    scrapTypeIDs: () => [...SCRAP_TYPES, ...lib("compositeScrap").SCRAP_TYPE_IDS],
     // { mineralTypeID: units } a ship's hull holds, or null for a type that is not a ship.
     hullMinerals: (sourceTypeID) => {
       const type = api.require("services/inventory/itemTypeRegistry").resolveItemByTypeID(toInt(sourceTypeID));

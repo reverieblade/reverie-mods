@@ -87,6 +87,8 @@ A modified module keeps the same type, meta level and skill requirements. The mo
 
 Modified modules can't be sold on the market, but you can sell them on contracts or trade them. If a modified module is reprocessed, you'll get the normal materials and the modifications will be lost.
 
+If another mod changes a module's type, its modified modules follow the change and keep their modifications. Reverie's Missile Rework, for example, makes launchers fire more slowly, and a launcher you modified for a faster rate of fire is still that much faster than a plain one. The mod checks every modified module when the server starts.
+
 ## Mutaplasmids
 
 Field Modifications replaces mutaplasmids. They no longer drop, and you can't use them on modules. Abyssal modules you already have will keep working. To keep mutaplasmids, turn off "Retire mutaplasmids" in the settings.

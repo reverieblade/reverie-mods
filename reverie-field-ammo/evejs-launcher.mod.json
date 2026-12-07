@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-field-ammo",
   "displayName": "Reverie's Field Ammunition",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "You design your own ammunition and build it in space. The Munitions Field Assembler opens an Ammunition Workbench where you choose one part for each slot of a round, such as a projectile's cartridge, filler and charge or a missile's warhead, thruster, casing and seeker. Every part is made from a material in your holds and trades one strength for another, so there are thousands of rounds and none that is simply the best. The assembler rebuilds Tech I ammunition into your design while it runs. You start with the plain parts and learn the rest from schematics that you find in wrecks and salvage.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],

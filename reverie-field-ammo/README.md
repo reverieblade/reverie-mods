@@ -59,6 +59,8 @@ You start with the plain parts for every slot. Every other part is learned from 
 - Salvaging an NPC wreck sometimes turns one up as well.
 - A pirate mostly carries schematics for the ammunition it fires. Blood Raiders and Sansha carry crystal parts, Guristas carry missile and hybrid parts, Serpentis carry hybrid parts, and Angels carry projectile and missile parts.
 
+Schematics are normal items, so you can sell or trade the ones you don't need. Bots sell the ones they loot on the market, and on a server with roaming traders the traders buy and sell them too, as they do the schematics of Reverie's Field Modifications.
+
 To learn a schematic, right-click it in your hold or hangar and choose "Learn Schematic". The schematic is used up, and its part appears on the workbench's "Schematics" tab.
 
 ## With Reverie's Missile Rework

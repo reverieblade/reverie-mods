@@ -428,6 +428,25 @@ test("a schematic's name and group follow the mod's naming", () => {
   for (const entry of catalog.schematics()) assert.match(entry.name, / Schematic$/);
 });
 
+test("traders deal in schematics and bots sell the ones they loot, as with Field Modifications", () => {
+  const patched = {};
+  const api = { patch: (target, exportPath, spec) => { patched[`${target}#${exportPath}`] = spec; } };
+  require(path.join(MOD, "server", "index")).patches(api);
+  const schematic = Number(Object.values(ids.schematics)[0]);
+  const round = Number(Object.values(ids.rounds)[0]);
+  const sells = patched["services/market/npcTradeBuyers#buysType"];
+  assert.ok(sells, "the bots' sell loop is patched");
+  assert.strictEqual(sells.postfix({}, false, [schematic]), true);
+  assert.strictEqual(sells.postfix({}, false, [round]), undefined, "a round is not a schematic");
+  assert.strictEqual(sells.postfix({}, true, [34]), undefined, "what bots already buy is left alone");
+  const themes = patched["services/agent/traderAgents#themeOf"];
+  assert.ok(themes, "the traders' themes are patched");
+  const theme = themes.postfix({}, { key: "test", trades: (row) => row.typeID === 34 });
+  assert.strictEqual(theme.trades({ typeID: schematic }), true);
+  assert.strictEqual(theme.trades({ typeID: 34 }), true);
+  assert.strictEqual(theme.trades({ typeID: round }), false);
+});
+
 // ---- Removal ---------------------------------------------------------------------------
 
 test("removal takes the mod's rounds and schematics out of the saved game and nothing else", () => {

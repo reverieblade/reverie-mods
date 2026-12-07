@@ -286,7 +286,7 @@ function provideService(api, active) {
 function init(api) {
   lib("game").bind({ require: (target) => api.require(target), use: (name, version) => api.use(name, version), log: api.log });
   const refinery = lib("refinery");
-  refinery.bind({ require: (target) => api.require(target), log: (message) => api.log.warn(message) });
+  refinery.bind({ require: (target) => api.require(target), use: (name, version) => api.use(name, version), log: (message) => api.log.warn(message) });
   migrateRefineries(api);
   refinery.setDir(api.stateDir());
   installCalls(api);

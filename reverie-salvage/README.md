@@ -8,6 +8,10 @@ This is the first mod built for Reverie's Module Manager. It is written as a des
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.4.1
+
+The `salvage` service gains `scrapTypeIDs()`, so Reverie's Field Assemblers and Deployables can find the scrap. With Field Assemblers 0.2.1 or later, the Field Reprocessor and the Mobile Field Refinery take composite scrap in space.
+
 ## Version 0.4
 
 Version 0.4 adds composite scrap. It needs Reverie Core 0.5.0 and Reverie Client Data, and it works with or without the other Reverie mods.
@@ -202,7 +206,7 @@ Which carbide you get follows who built the hull:
 - The Salvage Hold takes composite scrap.
 - The setting "Composites left in an advanced wreck (%)" changes the 3%. 0 turns composite scrap off.
 
-Status: built 2026-12-05 (`server/lib/compositeScrap.js`). Salvaged in game from two commander NPC wrecks and reprocessed in a station. A Tech II ship's wreck and an elite NPC's wreck have not been salvaged in game.
+Status: built 2026-12-05 (`server/lib/compositeScrap.js`). Salvaged in game from two commander NPC wrecks and an elite NPC wreck, and reprocessed in a station. A Tech II ship's wreck has not been salvaged in game.
 
 ### The tool family
 
@@ -312,7 +316,7 @@ Live tunables:
 
 | Feature | Where it lives |
 |---|---|
-| Refining alloys in space (the Field Reprocessor) | field-modules, which uses this mod's alloys |
+| Refining alloys and scrap in space (the Field Reprocessor and the Mobile Field Refinery) | field-modules, which uses this mod's alloys and scrap |
 | What stations bid for alloys (`EVEJS_STATION_ALLOY_BID_SHARE`) and station refining | station-economy |
 | The Salvage Hold and its routing, the Salvage Hold Extensions, the bays that come with modules | Reverie's Holds and Bays (`reverie-holds`) |
 | The loot engine itself: luck, NPC tiers, hull fit filters, the order of rolls | npc-loot |
@@ -337,10 +341,11 @@ Salvage needs nothing from a partner mod. The partners below reach salvage, not 
 |---|---|
 | Reverie's Holds and Bays (`reverie-holds`) | Each salvager carries a Salvage Hold of its own, and each Field Reclaimer a Mineral Hold that its minerals fill first. Salvage Hold Extensions grow the hold the salvagers fill, and Loot All sends salvage to the Salvage Hold. Without Holds, salvage still fills a Salvage Hold the hull was built with, and goes to the cargo hold on any other ship. |
 | Reverie's Wingmen (`reverie-wingmen`) | Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them. |
+| Reverie's Field Assemblers and Deployables (`reverie-field-assemblers`) | The Field Reprocessor and the Mobile Field Refinery refine salvage's alloys and composite scrap in space. |
 
 ### Provides
 
-Salvage provides the `salvage` 1 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
+Salvage provides the `salvage` 1.1 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
 
 | Call | Returns |
 |---|---|
@@ -349,6 +354,7 @@ Salvage provides the `salvage` 1 service for mods that read its data. Another mo
 | `hullCutHP(record)`, `hullLeftShare(record)` | a wreck's cutting HP, and the share of its hull still on it |
 | `isPanelEntity(entity)`, `panelVolume(entity)` | whether a ball is a hull panel, and the m³ of alloys it holds |
 | `alloyTypeIDs()` | the alloys salvage gives |
+| `scrapTypeIDs()` | the scrap a reprocessor breaks down: Metal Scraps and the composite scrap (1.1) |
 | `hullMinerals(typeID)` | the minerals in a ship type's hull, or null for a type that is not a ship |
 | `hullAlloys(minerals, share, random, scale)` | the alloys a share of those minerals forms |
 | `salvageHoldAccepts(typeID)`, `salvageHoldFree(characterID, shipItem)` | the Salvage Hold's rules and its free room |

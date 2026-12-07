@@ -7,7 +7,8 @@
   },
   "worksWith": [
     { "mod": "reverie-salvage", "service": "salvage", "version": "1", "adds": "Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them." },
-    { "mod": "reverie-holds", "service": "holds", "version": "1.1", "adds": "Pilots put loot, salvage and ammunition into the bays their ship has, and unload into the bays of yours." },
-    { "mod": "reverie-ship-fuel", "service": "ship-fuel", "version": "1", "adds": "Your ships burn fuel while pilots fly them, keep it when they go into your bay, and are topped up with isotopes from your hold when they launch." }
+    { "mod": "reverie-holds", "service": "holds", "version": "1.1", "adds": "Pilots put loot, salvage and ammunition into the bays their ship has, and unload into the bays of yours. A ship's fuel bay is topped up to the size its fittings give it." },
+    { "mod": "reverie-ship-fuel", "service": "ship-fuel", "version": "1", "adds": "Your ships burn fuel while pilots fly them, keep it when they go into your bay, and are topped up with isotopes from your hold when they launch." },
+    { "mod": "reverie-field-assemblers", "service": "field-modules", "version": "1.1", "adds": "Pilots know that field assemblers and processing modules take no charges, and they leave a loaded blueprint in its module when they unload." }
   ]
 }

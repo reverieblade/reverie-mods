@@ -34,7 +34,8 @@ Wingmen looks for these mods when the server starts and uses them when they are 
 |---|---|
 | Reverie Salvage | A pilot on Salvage Wrecks with a hull cutter fitted cuts the wrecks near you. Its salvagers take apart the panels that come off, and it loots the containers the cut leaves. A pilot with only salvagers leaves a wreck to a crewmate who is cutting it, and salvages its panels instead. |
 | Reverie Holds and Bays | Pilots put what they loot and salvage into the bays their ship has, such as a Salvage Hold, and take ammunition into an Ammo Hold at launch. When they come home, they unload into the bays of your ship that take each item before your fleet hangar or cargo. A salvage pilot's card meter shows its Salvage Hold. |
-| Reverie's Ship Fuel | Crew ships burn fuel like yours. When a pilot launches, it fills its fuel bay with isotopes from your fleet hangar or cargo hold, its own race's isotope first. It leaves your ship's own fuel bay alone and never takes your graded fuels. |
+| Reverie's Ship Fuel | Crew ships burn fuel like yours. When a pilot launches, it fills its fuel bay with isotopes from your fleet hangar or cargo hold, its own race's isotope first. It leaves your ship's own fuel bay alone and never takes your graded fuels. With Holds and Bays, the fuel bay is filled to the size the ship's fittings give it. |
+| Reverie's Field Assemblers and Deployables | Pilots don't try to load a field assembler, an Ice Centrifuge or a Field Reprocessor with charges, and they don't report them as out of charges. When a pilot unloads, a blueprint loaded in an assembler stays where it is. |
 
 Without Reverie Salvage, a hull cutter fitted to a crew ship is left off.
 

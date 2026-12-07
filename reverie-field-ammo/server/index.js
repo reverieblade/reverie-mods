@@ -9,6 +9,8 @@
 //              start of every job (reverie-field-assemblers, lib/assembler.js "designs")
 //   wrecks     now and then an NPC's wreck holds an ammunition schematic (lib/drops.js)
 //   salvage    and more rarely a successful salvage turns one up
+//   trade      the roaming traders deal in schematics and bots sell the ones they loot, as with
+//              Reverie's Field Modifications (where those files exist)
 //
 // Everything is looked up at the call, the settings and the pilots' file are read by mtime, and
 // dispose() takes the calls off again, so the mod reloads on a running server.
@@ -172,11 +174,44 @@ function patchSalvage(api) {
   });
 }
 
+// ---------------------------------------------------------------------------- trade
+//
+// The same two hooks Reverie's Field Modifications puts on its schematics, so the two kinds are
+// bought and sold alike. Neither file is in every EveJS, and a patch on a file that never loads is
+// never applied.
+
+const isSchematic = (typeID) => Boolean(lib("bench").schematicOf(typeID));
+
+// The roaming traders buy schematics from pilots and sell them on in their trade windows, at the
+// fair price. Nothing is made for them, so what a trader carries is what a pilot found and sold.
+function patchTraders(api) {
+  api.patch("services/agent/traderAgents", "themeOf", {
+    postfix(ctx, theme) {
+      if (!theme || typeof theme.trades !== "function") return undefined;
+      const trades = theme.trades;
+      return { ...theme, trades: (row) => Boolean(row && isSchematic(row.typeID)) || trades(row) };
+    },
+  });
+}
+
+// Bots sell the schematics they loot on the market, since they never learn them. Their sell loop
+// asks npcTradeBuyers.buysType about anything outside its own list of goods.
+function patchBotSelling(api) {
+  api.patch("services/market/npcTradeBuyers", "buysType", {
+    postfix(ctx, result, args) {
+      if (result) return undefined;
+      return isSchematic(args && args[0]) ? true : undefined;
+    },
+  });
+}
+
 // ----------------------------------------------------------------------------
 
 function patches(api) {
   patchWreckLoot(api);
   patchSalvage(api);
+  patchTraders(api);
+  patchBotSelling(api);
 }
 
 function init(api) {

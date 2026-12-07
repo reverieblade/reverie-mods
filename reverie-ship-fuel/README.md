@@ -53,6 +53,7 @@ Any colour of gas works. Each colour has its own blueprint, and only the number 
 |---|---|
 | Reverie's Wingmen | Your pilots' ships burn fuel. At launch a pilot tops up its fuel bay with isotopes from your ship's holds. It never takes your better fuels. |
 | Reverie's Holds and Bays | The fuel bay shows on the HUD's bay meters, which serve as a fuel gauge. |
+| Reverie's Field Assemblers and Deployables | The Fuel Field Assembler builds pressurized fuels and fuel polymers, and the Field Reprocessor cracks the polymers into fuel. The Mobile Field Refinery burns ship fuel as well as isotopes. A unit counts for its energy, so one Volatile Condensate Fuel does the work of 2.25 isotopes. This needs Field Assemblers 0.2.1 or later. |
 
 ## Settings
 

@@ -524,7 +524,7 @@ if UI_ERROR is None:
             caption(parent, u'Input', align=uiconst.TOTOP, padBottom=8)
             inputs = list(data.get('inputs') or [])
             if not inputs:
-                para(parent, u'Ore, ice and alloys put in the cargo bay are refined here. Drop them on this window '
+                para(parent, u'Ore, ice, alloys and scrap put in the cargo bay are refined here. Drop them on this window '
                              u'to load them.', padTop=4)
                 return
             grid = Container(parent=parent, align=uiconst.TOTOP, height=((len(inputs) + 2) // 3) * (TILE + 24))
@@ -596,7 +596,11 @@ if UI_ERROR is None:
             caption(fuelSide, u'Fuel', align=uiconst.TOTOP, padBottom=8)
             fuel = list(data.get('fuel') or [])
             numbers = Container(parent=fuelSide, align=uiconst.TOBOTTOM, height=48)
-            self.ValueRow(numbers, u'Burn Rate').text = u'%s isotopes per hour' % format_amount(data.get('isotopesPerHour'))
+            if data.get('gjPerHour') is not None:
+                burn = u'%s GJ per hour' % format_amount(data.get('gjPerHour'))
+            else:
+                burn = u'%s isotopes per hour' % format_amount(data.get('isotopesPerHour'))
+            self.ValueRow(numbers, u'Burn Rate').text = burn
             self.live['fuel'] = self.ValueRow(numbers, u'Lasts')
             if fuel:
                 grid = Container(parent=fuelSide, align=uiconst.TOTOP, height=TILE + 24)
@@ -604,6 +608,9 @@ if UI_ERROR is None:
                     hint = u'%s x %s' % (format_amount(row.get('quantity')), row.get('name') or u'')
                     tile = self.Tile(grid, 0, row, hint)
                     tile.left = index * (TILE + 16)
+            elif data.get('burnsShipFuel'):
+                para(fuelSide, u'The refinery burns isotopes or ship fuel from its cargo bay, '
+                               u'and the isotopes it refines from ice keep it going.', color=COLOR_WARN)
             else:
                 para(fuelSide, u'The refinery burns Helium, Hydrogen, Nitrogen or Oxygen Isotopes from its cargo bay, '
                                u'and the isotopes it refines from ice keep it going.', color=COLOR_WARN)

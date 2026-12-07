@@ -45,7 +45,7 @@ function centrifuge(row, yieldShare) {
 // withShipFuel: Reverie's Ship Fuel is installed, so the plant also cracks its fuel polymers.
 function reprocessor(row, efficiency, volumePerCycleM3, { withShipFuel = false } = {}) {
   const paragraphs = [
-    `A compact reprocessing plant for alloys and compounds. Each cycle draws up to ${volumePerCycleM3} m3 of a single alloy from the ship's holds, beginning with the salvage hold, and breaks it down into minerals in the same way as a station's reprocessing plant.`,
+    `A compact reprocessing plant for alloys, compounds and salvaged scrap. Each cycle draws up to ${volumePerCycleM3} m3 of a single alloy or kind of scrap from the ship's holds, beginning with the salvage hold, and breaks it down into minerals in the same way as a station's reprocessing plant.`,
     `The plant operates at ${pct(efficiency)} efficiency before the Scrapmetal Processing skill is applied, which is lower than a station can offer, although the pilot pays no station tax and does not have to leave the field. The recovered minerals are delivered to the mineral hold, or to the cargo hold once the mineral hold is full.`,
   ];
   if (withShipFuel) {
@@ -65,11 +65,14 @@ function processingBay(row) {
     : "The module also provides a mineral hold of its own, which is added to any mineral hold the ship already has.";
 }
 
-const REFINERY = [
-  "Outer Ring Excavations designed the mobile field refinery for prospectors who work too far from a station to haul their ore home, and it has since become a common sight wherever capsuleers mine without a station to sell to. Once it has been deployed and has completed its activation process, the refinery draws ore, ice and salvaged alloys out of its own cargo bay a portion at a time and breaks them down into the minerals and products they contain, burning isotopes from the same bay while it works. A refinery that is fed ice recovers far more isotopes than it burns, so a capsuleer who keeps it supplied can leave it running for as long as the ice lasts.",
+// withShipFuel: Reverie's Ship Fuel is installed, so the refinery burns its fuels as well.
+const refinery = (withShipFuel = false) => [
+  `Outer Ring Excavations designed the mobile field refinery for prospectors who work too far from a station to haul their ore home, and it has since become a common sight wherever capsuleers mine without a station to sell to. Once it has been deployed and has completed its activation process, the refinery draws ore, ice and salvaged alloys out of its own cargo bay a portion at a time and breaks them down into the minerals and products they contain, burning ${withShipFuel ? "isotopes or ship fuel" : "isotopes"} from the same bay while it works. A refinery that is fed ice recovers far more isotopes than it burns, so a capsuleer who keeps it supplied can leave it running for as long as the ice lasts.`,
   "",
-  "Refines ore, ice and salvaged alloys at its owner's reprocessing skills.",
-  "Burns isotopes of any kind from its cargo bay while it refines, and will not start without them.",
+  "Refines ore, ice, salvaged alloys and scrap at its owner's reprocessing skills.",
+  withShipFuel
+    ? "Burns isotopes of any kind or ship fuel from its cargo bay while it refines, and will not start without either.\nShip fuel lasts longer than isotopes in proportion to the energy it holds, and the least energetic fuel in the bay is burned first."
+    : "Burns isotopes of any kind from its cargo bay while it refines, and will not start without them.",
   "",
   "Once launched into space a mobile field refinery takes one minute to activate, during which time it is extremely vulnerable to attack. If a fully activated refinery with high shields comes under attack, it will enter a 48 hour reinforcement period once damaged below 25% shield hitpoints, and it stops refining until the reinforcement ends.",
   "",
@@ -77,5 +80,6 @@ const REFINERY = [
   "",
   "Automatically decays if abandoned for thirty days.",
 ].join("\n");
+const REFINERY = refinery(false);
 
-module.exports = { assembler, centrifuge, reprocessor, processingBay, REFINERY };
+module.exports = { assembler, centrifuge, reprocessor, processingBay, refinery, REFINERY };

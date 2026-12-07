@@ -87,8 +87,10 @@ const HELIUM = 16274;
 const HEAVY_WATER = 16272;
 const TRITANIUM = 34;
 const ALLOY = 11725;
+const CONDENSATE = 986404;
 
 const TYPES = {
+  [CONDENSATE]: { typeID: CONDENSATE, name: "Volatile Condensate Fuel", volume: 0.075, groupID: 423 },
   [CLEAR_ICICLE]: { typeID: CLEAR_ICICLE, name: "Clear Icicle", volume: 1000, groupID: 465 },
   [VELDSPAR]: { typeID: VELDSPAR, name: "Veldspar", volume: 0.1, groupID: 462 },
   [HELIUM]: { typeID: HELIUM, name: "Helium Isotopes", volume: 0.03, groupID: 423 },
@@ -101,11 +103,14 @@ const PROFILES = {
   [CLEAR_ICICLE]: { reprocessingFamily: "ice", portionSize: 1, isRefinable: true, groupID: 465 },
   [VELDSPAR]: { reprocessingFamily: "ore", portionSize: 100, isRefinable: true, groupID: 462 },
   [ALLOY]: { reprocessingFamily: "general", portionSize: 1, isRefinable: false, groupID: 355 },
+  // A fuel with a profile the refinery would take, to show fuel is burned, never refined.
+  [CONDENSATE]: { reprocessingFamily: "ice", portionSize: 1, isRefinable: true, groupID: 423 },
 };
 const MATERIALS = {
   [CLEAR_ICICLE]: [{ materialTypeID: HELIUM, quantity: 414 }, { materialTypeID: HEAVY_WATER, quantity: 69 }],
   [VELDSPAR]: [{ materialTypeID: TRITANIUM, quantity: 400 }],
   [ALLOY]: [{ materialTypeID: TRITANIUM, quantity: 3 }],
+  [CONDENSATE]: [{ materialTypeID: HELIUM, quantity: 1 }],
 };
 
 function makeWorld() {
@@ -160,7 +165,8 @@ function makeWorld() {
     },
     "services/chat/commands/commandInventorySync": { syncInventoryChangesToSession: () => {} },
   };
-  return { items, put, held, told, depot, host: { require: (target) => modules[target], log: () => {} } };
+  const services = {};
+  return { items, put, held, told, depot, services, host: { require: (target) => modules[target], use: (name) => services[name] || null, log: () => {} } };
 }
 
 function freshRefinery(world) {
@@ -244,6 +250,86 @@ test("out of isotopes it stays stopped through short ticks, and says so once", (
   refinery.tick(t0 + 800_000);
   refinery.tick(t0 + 890_000);
   assert.ok(world.held(CLEAR_ICICLE) < 3, "isotopes put back let it go on");
+});
+
+// Reverie's Ship Fuel's service, with the energy its catalogue gives each grade.
+const shipFuelService = () => ({
+  fuels: () => [
+    { typeID: HELIUM, grade: 1, gj: 100, volume: 0.03, bonus: 0 },
+    { typeID: CONDENSATE, grade: 3, gj: 225, volume: 0.075, bonus: 0.12 },
+  ],
+  isFuel: (typeID) => typeID === HELIUM || typeID === CONDENSATE,
+});
+
+test("with Ship Fuel it burns ship fuel by its energy, never refines it, and carries the fraction", () => {
+  const world = makeWorld();
+  world.services["ship-fuel"] = shipFuelService();
+  const refinery = freshRefinery(world);
+  world.put(CLEAR_ICICLE, 3);
+  world.put(CONDENSATE, 4);
+  const t0 = 3_700_000_000;
+  refinery.tick(t0);
+  refinery.tick(t0 + HOUR);
+  assert.strictEqual(world.held(CLEAR_ICICLE), 0);
+  // 7.5 isotopes of work: three units of condensate pay 6.75, and 0.75 is owed.
+  assert.strictEqual(world.held(CONDENSATE), 1, "the condensate is burned, not refined");
+  assert.strictEqual(refinery.status().refineries[String(REFINERY)].fuelOwed, 0.75);
+  assert.strictEqual(world.held(HELIUM), Math.floor(414 * 3 * 0.5), "the helium is all from the ice");
+});
+
+test("with Ship Fuel the least worth burns first, and an overpaying unit leaves credit", () => {
+  const world = makeWorld();
+  world.services["ship-fuel"] = shipFuelService();
+  const refinery = freshRefinery(world);
+  world.put(CLEAR_ICICLE, 3);
+  world.put(HELIUM, 2);
+  world.put(CONDENSATE, 5);
+  const t0 = 3_800_000_000;
+  refinery.tick(t0);
+  refinery.tick(t0 + HOUR);
+  // 7.5 owed: two isotopes (2), two condensate (4.5), then a third for the last 1.0, which leaves 1.25 credit.
+  assert.strictEqual(world.held(CONDENSATE), 2);
+  assert.strictEqual(refinery.status().refineries[String(REFINERY)].fuelOwed, -1.25);
+  assert.strictEqual(world.held(HELIUM), Math.floor(414 * 3 * 0.5));
+});
+
+test("with Ship Fuel the window counts fuel by its energy and gives the burn in GJ", () => {
+  const world = makeWorld();
+  world.services["ship-fuel"] = shipFuelService();
+  const refinery = freshRefinery(world);
+  world.put(VELDSPAR, 1000);
+  world.put(CONDENSATE, 20);
+  world.put(HELIUM, 5);
+  const t0 = 3_900_000_000;
+  refinery.tick(t0);
+  const seen = refinery.view(REFINERY, OWNER, t0);
+  assert.deepStrictEqual(seen.fuel.map((row) => [row.typeID, row.quantity, row.isotopesEach]), [[HELIUM, 5, 1], [CONDENSATE, 20, 2.25]]);
+  assert.deepStrictEqual(seen.inputs.map((row) => row.typeID), [VELDSPAR]);
+  assert.strictEqual(seen.gjPerHour, 10000);
+  assert.strictEqual(seen.burnsShipFuel, true);
+  // 50 isotopes' worth at 100 an hour lasts half an hour.
+  assert.strictEqual(seen.fuelSeconds, 1800);
+  world.services["ship-fuel"] = null;
+  const plain = refinery.view(REFINERY, OWNER, t0);
+  assert.strictEqual(plain.gjPerHour, null);
+  assert.strictEqual(plain.burnsShipFuel, false);
+});
+
+test("with Ship Fuel a dry refinery says it is out of fuel", () => {
+  const world = makeWorld();
+  world.services["ship-fuel"] = shipFuelService();
+  const refinery = freshRefinery(world);
+  world.put(CLEAR_ICICLE, 10);
+  world.put(CONDENSATE, 2);
+  const t0 = 3_950_000_000;
+  refinery.tick(t0);
+  refinery.tick(t0 + 90_000);
+  assert.strictEqual(world.held(CLEAR_ICICLE), 9, "one condensate (2.25) and 0.25 owed pay for one unit (2.5)");
+  for (const item of [...world.items.values()]) if (item.typeID === HELIUM || item.typeID === CONDENSATE) world.items.delete(item.itemID);
+  refinery.tick(t0 + 180_000);
+  assert.strictEqual(refinery.status().refineries[String(REFINERY)].status, "fuel");
+  assert.strictEqual(world.told.filter((text) => /has run out of fuel and stopped refining/.test(text)).length, 1);
+  assert.strictEqual(refinery.view(REFINERY, OWNER, t0 + 180_000).statusText, "Out of fuel");
 });
 
 test("ore goes in whole portions and the remainder stays", () => {
@@ -904,6 +990,30 @@ test("a reprocessor batch cut short goes back to its hold", () => {
   assert.strictEqual(g.held(11725), 5000);
 });
 
+test("the reprocessor takes Metal Scraps, and composite scrap when Salvage names it", () => {
+  const g = makeGame();
+  const processing = freshProcessing();
+  const SCRAPS = 15331;
+  const CARBIDE_SCRAP = 992900;
+  g.types[SCRAPS] = { typeID: SCRAPS, name: "Metal Scraps", groupID: 526, categoryID: 17, volume: 0.01 };
+  g.types[CARBIDE_SCRAP] = { typeID: CARBIDE_SCRAP, name: "Fernite Carbide Scrap", groupID: 526, categoryID: 17, volume: 0.5 };
+  const statics = g.modules["services/reprocessing/reprocessingStaticData"];
+  const plainMaterials = statics.getTypeMaterials;
+  statics.getTypeMaterials = (id) => ({ [SCRAPS]: [{ materialTypeID: 34, quantity: 500 }], [CARBIDE_SCRAP]: [{ materialTypeID: 16673, quantity: 100 }] })[id] || plainMaterials(id);
+  assert.ok(processing.alloyMaterials(SCRAPS), "Metal Scraps need no other mod");
+  assert.strictEqual(processing.alloyMaterials(CARBIDE_SCRAP), null, "composite scrap needs Salvage");
+  g.uses.salvage = { scrapTypeIDs: () => [SCRAPS, 30497, CARBIDE_SCRAP] };
+  assert.ok(processing.alloyMaterials(CARBIDE_SCRAP));
+  assert.strictEqual(processing.isScrap(34), false);
+  g.put({ itemID: 800055, typeID: 995002, groupID: 990054, categoryID: 7, locationID: SHIP, flagID: 22, singleton: 1 });
+  g.put({ typeID: CARBIDE_SCRAP, groupID: 526, categoryID: 17, locationID: SHIP, flagID: 5, stacksize: 50 });
+  g.activate(800055);
+  processing.tick();
+  // 20 m³ a cycle at 0.5 m³ a unit.
+  assert.strictEqual(g.held(CARBIDE_SCRAP), 10);
+  delete g.uses.salvage;
+});
+
 test("with Ship Fuel, the reprocessor cracks a fuel polymer in whole portions into the fuel bay", () => {
   const g = makeGame();
   const game = require(path.join(MOD, "server", "lib", "game"));
@@ -928,7 +1038,7 @@ test("with Ship Fuel, the reprocessor cracks a fuel polymer in whole portions in
     g.activate(800060);
     processing.tick();
     assert.strictEqual(g.held(POLY), 250);
-    assert.ok(g.told.some((t) => /no alloys or compounds/.test(t)), "the refusal leaves polymers out");
+    assert.ok(g.told.some((t) => /no alloys, compounds or scrap in/.test(t)), "the refusal leaves polymers out");
     bind(true);
     assert.strictEqual(processing.polymerMaterials(16262), null);
     g.activate(800060);

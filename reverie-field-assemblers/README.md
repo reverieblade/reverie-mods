@@ -6,8 +6,8 @@ Reverie's Field Assemblers and Deployables adds modules which build ammunition, 
 
 - **Eight field assemblers.** Each one is a mid-slot module that builds from a blueprint loaded into it, using materials from your ship's holds.
 - **Ice Centrifuge I.** A mid-slot module which extracts isotopes from ice in your holds and puts them in your Fuel Bay, or in the cargo hold if the ship has none.
-- **Field Reprocessor I.** A mid-slot module which reprocesses salvaged alloys into minerals and puts them in your Mineral Hold, or in the cargo hold if the ship has none.
-- **Mobile Field Refinery.** A deployable you launch from your cargo hold like a mobile depot. It refines ore, ice and alloys over time, burning isotopes from its own bay.
+- **Field Reprocessor I.** A mid-slot module which reprocesses salvaged alloys and scrap into minerals and puts them in your Mineral Hold, or in the cargo hold if the ship has none.
+- **Mobile Field Refinery.** A deployable you launch from your cargo hold like a mobile depot. It refines ore, ice, alloys and scrap over time, burning isotopes from its own bay.
 
 The modules and their blueprints are sold wherever the market sells Salvager I. The refinery blueprint is sold wherever the Mobile Depot Blueprint is.
 
@@ -51,7 +51,7 @@ With Reverie's Field Ammunition installed, the Munitions Field Assembler also bu
 
 The Ice Centrifuge takes one unit of ice from your holds each cycle and gives you 75% of the isotopes in it. It gives no other ice products. One centrifuge keeps up with one Ice Harvester II. It waits while there's no ice and carries on when you mine more.
 
-The Field Reprocessor takes 20 m³ of alloys each cycle and gives you 40% of the minerals, with your Scrapmetal Processing skill on top. It stops when there are no alloys left.
+The Field Reprocessor takes 20 m³ of alloys or scrap each cycle and gives you 40% of the minerals, with your Scrapmetal Processing skill on top. It stops when there are none left. Scrap means Metal Scraps, and with Reverie's Salvage and Reclamation the composite scrap of advanced wrecks too, which gives composites instead of minerals.
 
 With Reverie's Ship Fuel installed, the Field Reprocessor also cracks the fuel polymers (Serocin Hydrocarbonate, Cytoserocin Polyol Gel and Fullerene Plasma Resin) into fuel at the same yield. It takes them in whole portions of 100, as a station does, and puts the fuel in your Fuel Bay.
 
@@ -61,26 +61,32 @@ If you stop either module, it finishes the cycle it's on first. If you dock, log
 
 ## Mobile Field Refinery
 
-You launch the refinery the way you launch a mobile depot. It takes a minute to come online, and after that only you can open it, from within 2,500 m. Put ore, ice or salvaged alloys in its cargo bay along with a few isotopes, and it refines them over time. The minerals go back into the same bay.
+You launch the refinery the way you launch a mobile depot. It takes a minute to come online, and after that only you can open it, from within 2,500 m. Put ore, ice, salvaged alloys or scrap in its cargo bay along with a few isotopes, and it refines them over time. The minerals go back into the same bay.
 
 | | |
 |---|---|
-| Takes | ore, ice and salvaged alloys, compressed or not |
+| Takes | ore, ice, salvaged alloys and scrap, compressed or not |
 | Speed | 40,000 m³ an hour |
-| Fuel | 100 isotopes of any kind for each hour of refining |
+| Fuel | 100 isotopes of any kind for each hour of refining, or ship fuel with Ship Fuel |
 | Yield | 50% plus your reprocessing skills, no tax |
 | Cargo bay | 30,000 m³ |
 
 To open the refinery's window, right-click the refinery in space and choose "Open Refinery". The window shows your ore on the left, what's being refined in the middle and what's been made on the right. "Stop Refining" pauses it, and "Start Refining" carries on where it left off. You can drop items straight onto the window to load them.
 
-The refinery takes ore in whole portions, as a station does. It burns no fuel while it waits, and a unit of ice gives back far more isotopes than it costs to refine. In every other way the refinery is a mobile depot. It stops while it's reinforced and decays after thirty days abandoned. It can't be launched within 50 km of a station or stargate, 40 km of a control tower or 6 km of another depot.
+The refinery takes ore in whole portions, as a station does. It burns no fuel while it waits, and a unit of ice gives back far more isotopes than it costs to refine.
+
+With Reverie's Ship Fuel, the refinery also burns every ship fuel. A unit counts for as many isotopes as its energy is worth, so a unit of Volatile Condensate Fuel (225 GJ) does the work of 2.25 isotopes. The lowest grade burns first, so isotopes go before your better fuel. The window gives the burn rate in GJ, 10,000 GJ an hour by default.
+
+In every other way the refinery is a mobile depot. It stops while it's reinforced and decays after thirty days abandoned. It can't be launched within 50 km of a station or stargate, 40 km of a control tower or 6 km of another depot.
 
 ## With other Reverie mods
 
 | Mod | What it adds |
 |---|---|
 | Reverie's Holds and Bays | The Drone Field Assembler adds a Drone Bay, the Ice Centrifuge a Fuel Bay and the Field Reprocessor a Mineral Hold. The modules also use the bays Holds and Bays adds. |
-| Reverie's Ship Fuel | The Fuel Field Assembler builds pressurized fuels and fuel polymers. The Field Reprocessor cracks the polymers into fuel. |
+| Reverie's Ship Fuel | The Fuel Field Assembler builds pressurized fuels and fuel polymers. The Field Reprocessor cracks the polymers into fuel. The refinery burns ship fuel as well as isotopes. |
+| Reverie's Salvage and Reclamation | The Field Reprocessor and the refinery take composite scrap and give back its composites. |
+| Reverie's Wingmen | Hired pilots don't try to load your assemblers with charges, and they leave a loaded blueprint where it is. |
 
 ## Which holds the modules use
 

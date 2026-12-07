@@ -324,8 +324,45 @@ function writeModule(item, record, attributes, baseAttributes, schematicTypeID) 
   return { ok: true, item: newItem, changes };
 }
 
+// A modified module keeps its final values (attributes) beside the type's values they were worked
+// out from (baseAttributes). When a type's own values change under it, as Reverie's Missile Rework
+// changes a launcher's rate of fire, the module is worked out again from its record's deltas and
+// the type's values now, so it keeps its modification and takes the type's change as well. The
+// type layer changes only at a restart, so index.js runs this once a boot; a module already in step
+// is left alone, which makes a second run write nothing. -> { checked, rebased }
+function rebaseModules() {
+  const engine = require("./engine");
+  const g = game();
+  const store = g.itemStore();
+  if (typeof store.listItemsMatching !== "function") return { checked: 0, rebased: 0 };
+  const marker = `"${OWN_KEY}"`;
+  const items = store.listItemsMatching((item) => Boolean(item) && typeof item.customInfo === "string" && item.customInfo.includes(marker)) || [];
+  let rebased = 0;
+  for (const item of items) {
+    const info = parseInfo(item);
+    const record = info[OWN_KEY];
+    const dynamic = info[DYNAMIC_KEY];
+    if (!record || typeof record !== "object" || !dynamic || typeof dynamic !== "object") continue;
+    const base = g.baseAttributes(toInt(dynamic.sourceTypeID) || toInt(item.typeID));
+    const stored = dynamic.baseAttributes || {};
+    const attrs = Object.keys(record.deltas || {}).filter((attr) => Number.isFinite(Number(base[attr])));
+    const stale = attrs.some((attr) => {
+      const now = Number(base[attr]);
+      const was = Number(stored[attr]);
+      return !Number.isFinite(was) || Math.abs(now - was) > 1e-9 * Math.max(1, Math.abs(now));
+    });
+    if (!stale) continue;
+    const baseAttributes = {};
+    for (const attr of attrs) baseAttributes[attr] = Number(base[attr]);
+    info[DYNAMIC_KEY] = { ...dynamic, attributes: engine.attributesOf(record, base), baseAttributes };
+    const written = store.writeItemCustomInfo(item.itemID, JSON.stringify(info), { force: true });
+    if (written && written.success === true) rebased += 1;
+  }
+  return { checked: items.length, rebased };
+}
+
 module.exports = {
   bind, game, parseInfo, recordOf, isModified, isMutated, sessionInfo, placeOf, sourcesFor, sourceRows,
   componentCounts, spareModules, spareCount, flavourOf, fittedModules, takeComponents, writeModule, customInfoFor, quantityOf, toInt,
-  DYNAMIC_KEY, OWN_KEY,
+  rebaseModules, DYNAMIC_KEY, OWN_KEY,
 };

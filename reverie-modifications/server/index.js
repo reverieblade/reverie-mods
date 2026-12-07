@@ -574,6 +574,14 @@ function init(api) {
   const cat = lib("catalogue").current();
   const matched = cat.matched ? `matched to ${lib("catalogue").moduleGroups().length} module groups` : `on their hand groups (${lib("catalogue").matchError() || "no static data"})`;
   api.log.info(`${cat.families.length} modification families with ${cat.byTypeID.size} schematics, ${matched}; mutaplasmids ${lib("settings").current().retireMutaplasmids === false ? "still work" : "are retired"}`);
+  // Modified modules whose type changed under them (another mod's type layer, such as the Missile
+  // Rework's rate of fire) are worked out again from the type's values now (lib/game.js).
+  try {
+    const { checked, rebased } = lib("game").rebaseModules();
+    if (rebased) api.log.info(`${rebased} of ${checked} modified modules were brought in step with their types' values`);
+  } catch (error) {
+    api.log.warn(`modified modules were not checked against their types: ${error && error.message}`);
+  }
 }
 
 function dispose() {

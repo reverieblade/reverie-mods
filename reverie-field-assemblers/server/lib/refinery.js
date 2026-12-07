@@ -11,8 +11,10 @@
 //   portions  input is taken from its cargo bay in whole reprocessing portions (one unit of ice
 //             or an alloy, a hundred units of most ore), as a station takes it
 //   fuel      it burns isotopesPerHour for every hour of refining it does, from any of the four
-//             isotopes in the same bay, so the isotopes it recovers from ice can keep it going;
-//             fractions of an isotope are carried over between batches
+//             isotopes in the same bay, so the isotopes it recovers from ice can keep it going.
+//             With Reverie's Ship Fuel it burns that mod's fuels too, each unit counted as the
+//             isotopes its energy is worth, the least worth first. Fractions owed, and the credit
+//             left when a large unit pays for more than a batch, are carried between batches
 //   yield     efficiencyPercent as the station base, with the owner's reprocessing skills and
 //             implants, as the game's own reprocessing computes it, and no tax
 //   products  go back into the bay, in the cargo flag its window shows, and fractions of a unit
@@ -74,6 +76,79 @@ const typeOf = (typeID) => {
 const typeName = (typeID) => (typeOf(typeID) || {}).name || `type ${typeID}`;
 const unitVolume = (typeID) => Math.max(0, Number((typeOf(typeID) || {}).volume) || 0);
 const quantityOf = (item) => Math.max(0, toInt(item && item.stacksize, 0), toInt(item && item.quantity, 0));
+
+// ---- Fuel ----------------------------------------------------------------------------
+//
+// Fuel is counted in isotopes. Without Reverie's Ship Fuel the four isotopes are the only fuel and
+// each is worth one. With it, every fuel its service names burns too (the user, 2026-12-07), a unit
+// worth its energy over an isotope's, so Volatile Condensate Fuel (225 GJ) is worth 2.25 isotopes.
+
+function shipFuel() {
+  try {
+    const service = shared.host && typeof shared.host.use === "function" ? shared.host.use("ship-fuel", "1") : null;
+    return service && typeof service.fuels === "function" ? service : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function shipFuelRows(service = shipFuel()) {
+  if (!service) return [];
+  try { return service.fuels() || []; } catch (_) { return []; }
+}
+
+// The energy of one isotope in Ship Fuel's reactor (100 GJ as it ships).
+function isotopeGJ(rows = shipFuelRows()) {
+  const isotope = rows.find((row) => ISOTOPES.has(toInt(row && row.typeID)));
+  return Number(isotope && isotope.gj) || 100;
+}
+
+// typeID -> isotopes one unit is worth.
+function fuelValues() {
+  const values = new Map(ISOTOPE_TYPE_IDS.map((typeID) => [typeID, 1]));
+  const rows = shipFuelRows();
+  const unitGJ = isotopeGJ(rows);
+  for (const row of rows) {
+    const value = Number(row && row.gj) / unitGJ;
+    if (toInt(row && row.typeID) > 0 && Number.isFinite(value) && value > 0) values.set(toInt(row.typeID), value);
+  }
+  return values;
+}
+
+// The fuel stacks in the bay, each with what one unit is worth, the least worth first.
+function fuelStacksOf(contents, values = fuelValues()) {
+  return contents
+    .filter((stack) => values.has(toInt(stack.typeID)) && toInt(stack.singleton) <= 0 && quantityOf(stack) > 0)
+    .map((stack) => ({ stack, value: values.get(toInt(stack.typeID)) }))
+    .sort((a, b) => a.value - b.value || quantityOf(a.stack) - quantityOf(b.stack));
+}
+const fuelHeld = (fuel) => fuel.reduce((sum, row) => sum + quantityOf(row.stack) * row.value, 0);
+
+// Pays `need` isotopes from these stacks, the least worth first, in whole units. Less than one
+// isotope may be left owed. When more is owed, one more unit is burned and the rest of it is kept
+// as credit. -> { changes, owed } (owed below 0 is credit), or null when nothing could be taken.
+function burnFuel(fuel, need) {
+  const changes = [];
+  let owed = need;
+  const left = new Map(fuel.map((row) => [row.stack.itemID, quantityOf(row.stack)]));
+  const take = (row, units) => {
+    const result = itemStore().consumeInventoryItemQuantity(row.stack.itemID, units);
+    if (!(result && result.success)) return false;
+    changes.push(...changesOf(result));
+    left.set(row.stack.itemID, left.get(row.stack.itemID) - units);
+    owed -= units * row.value;
+    return true;
+  };
+  for (const row of fuel) {
+    const units = Math.min(left.get(row.stack.itemID), Math.floor(owed / row.value + 1e-9));
+    if (units > 0 && !take(row, units)) return changes.length ? { changes, owed } : null;
+  }
+  if (owed >= 1 - 1e-9) {
+    const row = fuel.find((entry) => left.get(entry.stack.itemID) > 0);
+    if (row) take(row, 1);
+  }
+  return { changes, owed };
+}
 
 // ---- The record on disk --------------------------------------------------------------
 
@@ -149,7 +224,7 @@ const changesOf = (result) => (result && result.data && Array.isArray(result.dat
 
 // The reprocessing profile of a type it will take, or null.
 function refinableProfile(typeID) {
-  if (ISOTOPES.has(toInt(typeID))) return null;
+  if (fuelValues().has(toInt(typeID))) return null;
   let profile = null;
   let materials = [];
   try {
@@ -162,12 +237,16 @@ function refinableProfile(typeID) {
   if (!profile || !materials.length) return null;
   const family = String(profile.reprocessingFamily || "");
   const groupID = toInt(profile.groupID || (typeOf(typeID) || {}).groupID);
+  // Salvage is the alloys and the scrap the Field Reprocessor takes (lib/processing.js isScrap).
+  let scrap = false;
+  try { scrap = require("./processing").isScrap(typeID); } catch (_) { scrap = false; }
+  const salvage = groupID === ALLOY_GROUP_ID || scrap;
   const allowed =
-    (groupID === ALLOY_GROUP_ID && settings.flag("refineAlloys", true)) ||
+    (salvage && settings.flag("refineAlloys", true)) ||
     (family === "ice" && settings.flag("refineIce", true)) ||
     ((family === "ore" || family === "moon_ore") && settings.flag("refineOre", true));
   if (!allowed) return null;
-  if (groupID !== ALLOY_GROUP_ID && profile.isRefinable !== true) return null;
+  if (!salvage && profile.isRefinable !== true) return null;
   return {
     portionSize: Math.max(1, toInt(profile.portionSize, 1)),
     materials: materials
@@ -246,6 +325,7 @@ function scan(now, force = false) {
 
 const STOP_MESSAGES = Object.freeze({
   fuel: "has run out of isotopes and stopped refining",
+  fuelShipFuel: "has run out of fuel and stopped refining",
   full: "has stopped refining because its cargo bay is full",
   done: "has refined everything in its cargo bay",
 });
@@ -258,7 +338,8 @@ function setStatus(record, status, ownerID, itemID, now) {
   shared.dirty = true;
   // The owner hears when a working refinery stops, not every time an idle one is checked.
   if (STOP_MESSAGES[status] && was === "refining") {
-    tell(sessionOf(ownerID), `Your ${REFINERY_NAME} ${STOP_MESSAGES[status]}.`);
+    const message = status === "fuel" && shipFuel() ? STOP_MESSAGES.fuelShipFuel : STOP_MESSAGES[status];
+    tell(sessionOf(ownerID), `Your ${REFINERY_NAME} ${message}.`);
     note({ itemID, ownerID, stopped: status });
   }
 }
@@ -287,10 +368,8 @@ function inputVolumeOf(work) {
 
 // Why no input could refine one portion now ("fuel" or "full"), or "" when one could.
 function blockedFor(work, contents, record, ownerID, capacity, m3PerHour, isotopesPerHour) {
-  const isotopesHeld = contents
-    .filter((stack) => ISOTOPES.has(toInt(stack.typeID)) && toInt(stack.singleton) <= 0)
-    .reduce((sum, stack) => sum + quantityOf(stack), 0);
-  const owed = Math.max(0, Number(record.fuelOwed) || 0);
+  const isotopesHeld = fuelHeld(fuelStacksOf(contents));
+  const owed = Number(record.fuelOwed) || 0;
   const used = contents.reduce((sum, stack) => sum + quantityOf(stack) * unitVolume(stack.typeID), 0);
   let reason = "";
   for (const entry of work) {
@@ -409,10 +488,11 @@ function tickOne(itemID, now) {
     if (portionVolume > 0) portions = Math.min(portions, Math.floor(record.creditM3 / portionVolume + 1e-9));
     if (portions <= 0) continue;
 
-    // Fuel: whole isotopes now, the fraction carried to the next batch.
-    const isotopeStacks = contents.filter((stack) => ISOTOPES.has(toInt(stack.typeID)) && toInt(stack.singleton) <= 0);
-    const isotopesHeld = isotopeStacks.reduce((sum, stack) => sum + quantityOf(stack), 0);
-    const owed = Math.max(0, Number(record.fuelOwed) || 0);
+    // Fuel: whole units now, the least worth first, and what is owed or overpaid carried to the
+    // next batch (burnFuel).
+    const fuel = fuelStacksOf(contents);
+    const isotopesHeld = fuelHeld(fuel);
+    const owed = Number(record.fuelOwed) || 0;
     const perPortion = portionVolume / m3PerHour * isotopesPerHour;
     if (perPortion > 0) {
       const affordable = Math.ceil((isotopesHeld + 1 - owed) / perPortion - 1e-9) - 1;
@@ -439,7 +519,6 @@ function tickOne(itemID, now) {
     }
 
     const fuelNeed = portions * perPortion + owed;
-    const fuelNow = Math.floor(fuelNeed + 1e-9);
     const units = portions * profile.portionSize;
     const made = productsOf(portions);
     const products = made.filter((row) => row.quantity > 0);
@@ -448,9 +527,15 @@ function tickOne(itemID, now) {
     if (!tookInput) continue;
     changes.push(...tookInput);
     for (const row of made) carry[row.typeID] = row.rest;
-    if (fuelNow > 0) {
-      const tookFuel = takeUnits(isotopeStacks, fuelNow);
-      if (tookFuel) changes.push(...tookFuel);
+    let fuelNow = 0;
+    let fuelLeftOwed = fuelNeed;
+    if (fuelNeed > 1e-9) {
+      const burned = burnFuel(fuel, fuelNeed);
+      if (burned) {
+        changes.push(...burned.changes);
+        fuelNow = fuelNeed - burned.owed;
+        fuelLeftOwed = burned.owed;
+      }
     }
     // Products go into the cargo flag the refinery's window shows, whatever flag the input was in.
     const flagID = CARGO_FLAG;
@@ -461,13 +546,13 @@ function tickOne(itemID, now) {
       else warn(`refinery ${itemID} could not store its products: ${granted && granted.errorMsg}`);
     }
     record.creditM3 = Math.max(0, record.creditM3 - portions * portionVolume);
-    record.fuelOwed = Math.max(0, fuelNeed - fuelNow);
+    record.fuelOwed = Math.abs(fuelLeftOwed) < 1e-9 ? 0 : Number(fuelLeftOwed.toFixed(6));
     refined = true;
     shared.totals.batches += 1;
     shared.totals.unitsIn += units;
     shared.totals.unitsOut += products.reduce((sum, row) => sum + row.quantity, 0);
-    shared.totals.isotopesBurned += fuelNow;
-    note({ itemID, ownerID, input: `${fmt(units)} ${typeName(typeID)}`, share: Number(share.toFixed(4)), fuel: fuelNow,
+    shared.totals.isotopesBurned = Number(((Number(shared.totals.isotopesBurned) || 0) + fuelNow).toFixed(6));
+    note({ itemID, ownerID, input: `${fmt(units)} ${typeName(typeID)}`, share: Number(share.toFixed(4)), fuel: Number(fuelNow.toFixed(4)),
       products: products.map((row) => `${fmt(row.quantity)} ${typeName(row.typeID)}`) });
     contents = itemStore().listContainerItems(null, itemID, null) || [];
   }
@@ -552,12 +637,16 @@ function view(itemID, characterID, now = Date.now()) {
   const inputs = [];
   const fuel = [];
   const outputs = [];
+  const values = fuelValues();
   let used = 0;
   for (const entry of contentsByType(itemStore().listContainerItems(null, item.itemID, null) || [])) {
     const volume = entry.quantity * unitVolume(entry.typeID);
     used += volume;
     const row = { typeID: entry.typeID, name: typeName(entry.typeID), quantity: entry.quantity, volume };
-    if (ISOTOPES.has(entry.typeID)) { fuel.push(row); continue; }
+    if (values.has(entry.typeID) && entry.stacks.every((stack) => toInt(stack.singleton) <= 0)) {
+      fuel.push({ ...row, isotopesEach: values.get(entry.typeID) });
+      continue;
+    }
     const profile = entry.stacks.every((stack) => toInt(stack.singleton) <= 0) ? refinableProfile(entry.typeID) : null;
     if (!profile) { outputs.push(row); continue; }
     const portions = Math.floor(entry.quantity / profile.portionSize);
@@ -575,7 +664,10 @@ function view(itemID, characterID, now = Date.now()) {
   }
 
   const inputM3 = inputs.reduce((sum, row) => sum + row.refinableVolume, 0);
-  const isotopes = Math.max(0, fuel.reduce((sum, row) => sum + row.quantity, 0) - (Number(record.fuelOwed) || 0));
+  // The least worth burns first, so the window lists fuel in that order.
+  fuel.sort((a, b) => a.isotopesEach - b.isotopesEach);
+  const isotopes = Math.max(0, fuel.reduce((sum, row) => sum + row.quantity * row.isotopesEach, 0) - (Number(record.fuelOwed) || 0));
+  const burnsShipFuel = Boolean(shipFuel());
   const inputSeconds = inputM3 / m3PerHour * 3600;
   const fuelSeconds = isotopesPerHour > 0 ? isotopes / isotopesPerHour * 3600 : null;
   const load = Math.max(Number(record.loadM3) || 0, inputM3);
@@ -586,7 +678,7 @@ function view(itemID, characterID, now = Date.now()) {
     typeID: toInt(item.typeID),
     name: item.itemName || REFINERY_NAME,
     status,
-    statusText: STATUS_TEXT[status] || status,
+    statusText: status === "fuel" && burnsShipFuel ? "Out of fuel" : (STATUS_TEXT[status] || status),
     running: record.paused !== true,
     onlineInSeconds: depotState && !depotState.active && depotState.activateAtMs > now ? Math.ceil((depotState.activateAtMs - now) / 1000) : 0,
     reinforcedForSeconds: depotState && depotState.reinforced && depotState.reinforcedUntilMs > now ? Math.ceil((depotState.reinforcedUntilMs - now) / 1000) : 0,
@@ -594,6 +686,9 @@ function view(itemID, characterID, now = Date.now()) {
     used,
     m3PerHour,
     isotopesPerHour,
+    // With Reverie's Ship Fuel the window gives the burn rate in GJ, the measure its fuels share.
+    burnsShipFuel,
+    gjPerHour: burnsShipFuel ? isotopesPerHour * isotopeGJ() : null,
     progress: load > 0 ? Math.max(0, Math.min(1, 1 - inputM3 / load)) : 0,
     loadSeconds: Math.ceil(load / m3PerHour * 3600),
     inputSeconds: Math.ceil(inputSeconds),
@@ -632,7 +727,7 @@ function setRunning(itemID, characterID, running) {
 module.exports = {
   bind, setDir, tick, scan, status, save,
   view, setRunning, Refusal, launchRefusal,
-  refinableProfile, yieldFor,
+  refinableProfile, yieldFor, fuelValues,
   ISOTOPE_TYPE_IDS, REFINERY_TYPE_IDS,
   _shared: shared,
 };

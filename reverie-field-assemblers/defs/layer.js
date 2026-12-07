@@ -352,7 +352,7 @@ function build(ctx) {
       typeID: item.typeID,
       cloneFrom: item.cloneFrom,
       client: {
-        ...named(nameID, item.name, text.REFINERY),
+        ...named(nameID, item.name, text.refinery(withShipFuel)),
         graphicID: item.graphicID, volume: item.volume, capacity: item.capacity, published: true,
       },
       row: {
