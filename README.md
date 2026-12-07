@@ -38,9 +38,9 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
 2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework and Reverie's Field Ammunition you want, in that order.
 3. Enable them and choose **Apply & Restart**.
 
-Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen was tested with Playerbots 0.2.152.19 on EveJS 261130.2, and it does not ask for a particular version.
+Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen does not ask for a particular version of the add-on.
 
-Reverie's Field Ammunition needs Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler it builds with. Field Assemblers and Deployables, Field Ammunition and the Missile Rework were tested on EveJS 261130.2 only.
+Reverie's Field Ammunition needs Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler it builds with.
 
 The launcher will not warn you if Reverie Client Data is missing, but the new modules and schematics stay switched off without it. Once the mods are installed, **Check mod updates** in the launcher finds newer releases here.
 

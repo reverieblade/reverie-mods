@@ -130,16 +130,7 @@ The probe checks that every field has a tunable and that every default is the co
 - follows one pilot from the blueprint market through research, invention, building, fitting, cutting, salvaging and refining (`workflow.js`);
 - disables the mod and checks that the game files are back byte for byte.
 
-On 2026-11-25 every check passed against a clean EveJS 261115.1 exported from the `upstream-261115.1` tag, including version 0.2.0's research and invention step, the gear in the loot pools (workflow step 8) and the settings. The demo install cannot serve as the clean tree once the launcher has put the core's regions into its files.
-
-The client half was tested on a copy of the demo client's index and patched files, marked `EVEJS_TEST_CLIENT`, through the reverie-client helper the way the launcher calls it. Install wrote the layer, and reading the files back showed:
-- the cutter names, group 990050, icons and market groups;
-- dogma with the cutter attributes and no mining amount;
-- recipes and invention in `blueprints.static`.
-
-Verify found nothing to do, and a second install changed nothing. Restore put all three index files back byte for byte and removed the ledger, which turns the layer off on the server. A re-install gave the same bytes as the first.
-
-None of it has been seen in a running client yet: the market tree, the info windows, the icons, a cutter's beam and a panel's model wait for a play test.
+An install where the launcher has already written the core's regions into the game files cannot serve as the clean tree.
 
 ## What the mod does
 
@@ -154,8 +145,6 @@ None of it has been seen in a running client yet: the market tree, the info wind
 - **Several cutters on one wreck** add their HP, and the alloys each cycle frees are kept at the rates of the cutter that made that cut.
 - **Guns destroy wrecks as before**, and the hull lost to gunfire is metal lost.
 
-Status: built and live, played in game 2026-11-15.
-
 ### Panels
 
 - Panels are small wrecks that hold alloys. They use four CCP debris wreck types that nothing in CCP's data spawns: 75781 and 80246 for Hull Plating, 80247 and 90038 for Core Section.
@@ -163,15 +152,13 @@ Status: built and live, played in game 2026-11-15.
 - The server gives each panel a ball radius of 0.9 × ∛volume, clamped to 6–40 m. The in-game script (`evejs_salvage.py` in the main tree, `client/scripts/salvage.py` in the mod) scales the debris model to that radius.
 - Access difficulty follows the panel's size, not the reused type.
 
-Status: built and seen in game. The panel types' info window still shows the old types' figures (see Open work).
+The panel types' info window still shows the old types' figures (see Open work).
 
 ### Salvaging
 
 - A salvager on a panel takes it apart chunk by chunk. It keeps its share (Salvager II 95% common and 85% rare, Salvager I 85% and 70%, any other 75% and 50%, plus 2% for each Salvaging level) and fills the hold in whole units, rarest alloy first. What does not fit stays on the panel.
 - A salvager straight on a wreck still gets the old roll, `EVEJS_SALVAGE_HULL_RECOVERY` of the hull, which is 0 by default (the development server plays at 0 too), so bare salvage gives parts, scrap and the size-based alloy roll, and the hull's metal waits for a cutter. At 0.25 a bare salvage would keep more of the middle metals than the Hull Panel Cutter and Salvager I together (0.6 × 0.45 × 0.85 ≈ 0.23). On a part-cut wreck it gets only the hull share and parts still on the wreck.
 - The salvaging extras on every salvage success: the chance bonus, the empty factor and the extra scrap and salvage rolls by hull size (`SALVAGE_SCRAPS`, `salvageExtras`).
-
-Status: built and live.
 
 ### Composite scrap
 
@@ -206,7 +193,7 @@ Which carbide you get follows who built the hull:
 - The Salvage Hold takes composite scrap.
 - The setting "Composites left in an advanced wreck (%)" changes the 3%. 0 turns composite scrap off.
 
-Status: built 2026-12-05 (`server/lib/compositeScrap.js`). Salvaged in game from two commander NPC wrecks and an elite NPC wreck, and reprocessed in a station. A Tech II ship's wreck has not been salvaged in game.
+The code is in `server/lib/compositeScrap.js`.
 
 ### The tool family
 
@@ -224,7 +211,7 @@ Every cutter and the salvager has a full ladder, with a Minmatar flavour: T1, fo
 
 The cutters sit in their own group, Hull Cutter (990050), with five attributes of their own in place of the mining ones: Hull Cut per Cycle (7900), Plating Metal Kept (7901), Core Metal Kept (7902), Salvage Parts Found (7903) and Middle Metal Kept (7904).
 
-Status: built and installed in the client 2026-11-16, 59 of 59 variants live. The market tree, info windows and a cycle of the new variants have not been seen in game. In the mod since 2026-11-25 (`server/lib/salvageModuleFamily.js`, without the holds, which go to the holds mod).
+The code is in `server/lib/salvageModuleFamily.js`. The salvagers' holds come from Holds and Bays.
 
 ### Blueprints and invention
 
@@ -233,7 +220,7 @@ Status: built and installed in the client 2026-11-16, 59 of 59 variants live. Th
 - Every T1 cutter blueprint, the three taken over and the three new, researches material and time efficiency, copies, and invents its T2 blueprint. Invention follows Miner I's: 34%, 10 runs, two Mechanical Engineering and two Laser Physics datacores, with Laser Physics, Mechanical Engineering and Minmatar Encryption Methods. The new blueprints take their research and copying times from Salvager I Blueprint.
 - Meta, faction, deadspace and officer variants have no blueprint and come from loot.
 
-Status: built and live; recipes written into the client 2026-11-16. The T1 blueprints are seeded at the Scarlet hub.
+The T1 blueprints are seeded at the Scarlet hub.
 
 **On the market (v0.1, 2026-11-25).** The six T1 blueprints are sold wherever the server's market sells Salvager I Blueprint, in the same quantity, at that station's Salvager I Blueprint price times the ratio of base prices. Hull Panel Cutter I and Wreck Breaker I Blueprints cost what Salvager I Blueprint does (332,640 ISK base), Precision Hull Cutter I Blueprint 1.25 times that, and the three new kinds' blueprints 1.5 times. The base prices CCP left on the three taken-over blueprints belong to the mining lasers they were, so the layer replaces them. The layer lists the six as `marketStock`, and Reverie Core writes the stock into the market. The stock appears while this mod runs and the client has the layer, and it goes again when the mod is disabled. T2 blueprints come only from invention, and the cutters themselves come from building and loot.
 
@@ -254,13 +241,11 @@ The mod owns every salvage-related roll on NPC wrecks:
 - **Scrap** (`carriesSalvage`, `rollScrap`). Metal Scraps on the wrecks of ships that would carry them.
 - **Salvaging extras** (`salvageChanceBonus`, `salvageEmptyFactor`, `salvageExtras`), described under Salvaging.
 
-Status: built and live in the main tree since 2026-11-15, where these rolls are written into npc-loot's file, `npcLootOverhaul.js`. On a clean EveJS the gear joins the game's own loot pools (the `npcLoot.js` text region) and the cargo alloy roll is added to the game's own loot table (a postfix on `npcLoot.rollNpcLootEntries`). If an npc-loot mod is published with a way to add rolls, these rolls are meant to move into it.
+In the Scarlet build these rolls are written into npc-loot's file, `npcLootOverhaul.js`. On a clean EveJS the gear joins the game's own loot pools (the `npcLoot.js` text region) and the cargo alloy roll is added to the game's own loot table (a postfix on `npcLoot.rollNpcLootEntries`). If an npc-loot mod is published with a way to add rolls, these rolls are meant to move into it.
 
 ### Alloy volumes
 
 Each alloy is 1.5 times the volume of the minerals it refines into, from 77.82 m³ for Plush Compound down to 0.03 m³ for Opulent Compound. This is a type edit on CCP's alloys (group 355).
-
-Status: installed and seen in game.
 
 ### Bot salvagers (Scarlet only, not in this mod)
 
@@ -270,7 +255,7 @@ On the Scarlet server, a share of non-combat pilots (`EVEJS_BOT_SALVAGER_SHARE`,
 - The run's stages are gear, fit, fly, return and restore. It stops at 45 minutes, a full hold or no wrecks left, and leaves the rest of a big wreck for whoever comes next.
 - A salvage pilot keeps one cutter and one salvager in its hangar, and bot mining fits never take a cutter.
 
-Status: built and live on Scarlet since 2026-11-16, where the bot code calls the salvage run by name in four places. This mod does not carry it. It waits for a published bot mod that provides a `bot-jobs` service (see [Bots](#bots-planned)).
+On Scarlet the bot code calls the salvage run by name in four places. This mod does not carry it. It waits for a published bot mod that provides a `bot-jobs` service (see [Bots](#bots-planned)).
 
 ### In the client
 

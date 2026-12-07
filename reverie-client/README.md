@@ -66,14 +66,6 @@ node mods/reverie-core/cli.js client apply     [--client <tq folder>] [--languag
 node mods/reverie-core/cli.js client restore   [--client <tq folder>] [--dry-run]
 ```
 
-## Tested
+## Tests
 
-On 2026-11-25 the helper was driven the way the launcher drives it, against a copy of the demo client's index and patched files, with the Reverie Salvage layer. It ran install, verify, verify, prepare_disable, install, install and verify. All three index files came back byte for byte on restore, and a re-install gave the same bytes as the first.
-
-On 2026-12-01 version 0.1.3 was run in EveJS Launcher 1.0.105 with EveJS 261130.2 and EVE client build 3724492. These steps were done in the launcher's own windows:
-
-- The client path in Settings was changed to a copy of the patched client, and then back. Each time the client that was left got its own files back, the other one was patched, and a logged-in client showed the mods' items with their names.
-- Reverie Client Data was disabled and enabled on the Mods page. The client's index files went back to CCP's and then to the patched ones.
-- EveJS was updated in place with every Reverie mod enabled. The server started and the client launched with no other step.
-
-`reverie-core/test/clientFolders.js` repeats the folder changes on stand-in clients in the core's test suite.
+`reverie-core/test/clientFolders.js` changes the client folder and back on stand-in clients, as part of the core's test suite.
