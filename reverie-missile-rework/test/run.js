@@ -64,6 +64,9 @@ test("the look is a setting of its own, on unless turned off, and its script is 
     assert.match(source, new RegExp(`'${name}': [0-9.]+`), `${name} has a class size`);
   }
   assert.match(source, /'heavy': 1\.0,/, "a heavy missile is the reference size");
+  // One charge is one missile: the launcher wrapper's warhead count is put back to 1.
+  assert.match(source, /orig\['TurretInit'\] = cls\.__init__\.im_func/, "MissileTurretWrapper.__init__ is wrapped");
+  assert.match(source, /wrapper\.warheadCount = 1/, "a launcher sends one warhead");
   assert.match(source, /was = measured\('flame', was, size\)/, "the exhaust is built from the reference");
   assert.match(source, /was = measured\('smoke', was, size\)/, "the smoke is built from the reference");
 });

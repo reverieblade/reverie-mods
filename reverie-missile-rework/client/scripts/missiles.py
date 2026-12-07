@@ -13,6 +13,7 @@
 #     a cloud of its own.
 #   - Missiles leave the launcher faster and weave more on the way in.
 #   - The explosion is larger.
+#   - One charge fired is one missile in flight, where some launchers drew one for every muzzle.
 #
 # How: the client builds every missile from a model file (one per missile size) with a single
 # warhead that it copies once per launcher. MissileGraphics.LoadModel is wrapped to record the
@@ -97,6 +98,7 @@ LOOK = {
     'ejectSpeed': 1.6,
     'ejectTime': 1.4,
     'impactSize': 1.6,
+    'oneWarhead': True,              # one charge fired is one missile in flight
 }
 _sent = _DATA.get('look')
 if isinstance(_sent, dict):
@@ -562,6 +564,25 @@ def grow_impact(impactModel, typeID=None):
     impactModel.name = '%s%s%.3f' % (name, IMPACT_MARK, factor)
 
 
+def one_warhead(wrapper):
+    """One charge is one missile. A launcher that fires all its muzzles at once (the client's
+    MissileTurretWrapper, maxCyclingFirePos 1) draws a warhead for every muzzle of its firing
+    effect, so a single charge left as several missiles. The count is put back to 1; launchers
+    fired as a group still send one missile each, because each has a wrapper of its own."""
+    if LOOK.get('enabled') and LOOK.get('oneWarhead') and wrapper.warheadCount > 1:
+        wrapper.warheadCount = 1
+
+
+def one_turret(turrets):
+    """A launcher module the ship draws as several turrets (Missile._GetModelTurret answers with
+    a list) launched a missile from each. The first one launches the module's one missile."""
+    if LOOK.get('enabled') and LOOK.get('oneWarhead') and isinstance(turrets, list) and len(turrets) > 1:
+        return turrets[:1]
+    return turrets
+
+
+STATE['one_turret'] = one_turret
+STATE['one_warhead'] = one_warhead
 STATE['record'] = record
 STATE['launched'] = launched
 STATE['dress'] = dress
@@ -599,7 +620,31 @@ def install():
             return result
         cls.Start = Start
 
+    cls = graphics.MissileTurretWrapper
+    if 'TurretInit' not in orig:
+        orig['TurretInit'] = cls.__init__.im_func
+
+        def __init__(self, *args, **kwargs):
+            sys._reverie_missiles['orig']['TurretInit'](self, *args, **kwargs)
+            try:
+                sys._reverie_missiles['one_warhead'](self)
+            except Exception:
+                log_once('warheads', 'setting a launcher to one missile')
+        cls.__init__ = __init__
+
     cls = spaceobject.Missile
+    if 'ModelTurret' not in orig:
+        orig['ModelTurret'] = cls._GetModelTurret.im_func
+
+        def _GetModelTurret(self, *args, **kwargs):
+            turrets = sys._reverie_missiles['orig']['ModelTurret'](self, *args, **kwargs)
+            try:
+                return sys._reverie_missiles['one_turret'](turrets)
+            except Exception:
+                log_once('turrets', 'choosing a launcher\'s one turret')
+                return turrets
+        cls._GetModelTurret = _GetModelTurret
+
     if 'PlaceMissileImpact' not in orig:
         orig['PlaceMissileImpact'] = cls.PlaceMissileImpact.im_func
 

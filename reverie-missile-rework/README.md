@@ -30,6 +30,7 @@ The mod is optional. Reverie's Field Ammunition works with it and without it.
 - The smoke is thinner and clears sooner.
 - Missiles leave the launcher faster and weave more on the way in.
 - The explosion is larger.
+- One charge fired is one missile in flight. In EVE some launchers show several missiles for a single charge.
 - Each effect is sized for the missile. A rocket has a small flare and a short ribbon, and a torpedo has a large flare and a long one.
 
 The look changes nothing about what a missile does. It has its own setting, so you can keep the look with EVE's numbers, or the numbers with EVE's look.
