@@ -1,0 +1,5 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-spawns",
+  "processes": ["game"]
+}

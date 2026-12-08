@@ -198,6 +198,65 @@ test("the client is told which types are schematics", () => {
   assert.strictEqual(built.clientData.schematics.length, catalog.schematics().length);
 });
 
+test("every round reprocesses into its Tech I round and its parts, and never into more than a batch took", () => {
+  const compose = require(path.join(root, "mods", "reverie-core", "client", "compose"));
+  const tables = compose.createTables();
+  const gives = new Map(built.materials.map((entry) => [entry.typeID, entry.materials]));
+  const fuels = new Set([catalog.M.condensateFuel, catalog.M.distillateFuel, catalog.M.plasmaFuel]);
+  const types = new Map(built.types.map((type) => [type.typeID, type]));
+  let rounds = 0;
+  catalog.eachRound((family, size, parts) => {
+    rounds += 1;
+    const key = catalog.roundKey(family, size, parts);
+    const typeID = Number(ids.rounds[key]);
+    const list = gives.get(typeID);
+    assert.ok(list && list.length, `${key} reprocesses into nothing`);
+    const type = types.get(typeID);
+    const portion = Math.max(1, Number(type.row.portionSize) || 1);
+    const batch = catalog.batchOf(family, size);
+    // What the portion's share of a batch took: the Tech I round's own materials and the parts' bill.
+    const spent = new Map(tables.materials(type.cloneFrom).map((m) => [Number(m.materialTypeID), Number(m.quantity)]));
+    for (const line of catalog.billOf(family, size, parts)) spent.set(line.typeID, (spent.get(line.typeID) || 0) + (line.quantity * portion) / batch);
+    for (const material of list) {
+      assert.ok(tables.itemType(material.materialTypeID), `${key} gives type ${material.materialTypeID}, which the game does not have`);
+      assert.ok(!fuels.has(material.materialTypeID), `${key} gives a fuel without Reverie's Ship Fuel`);
+      assert.ok(Number.isInteger(material.quantity) && material.quantity > 0, `${key} quantity`);
+      assert.ok(material.quantity <= (spent.get(material.materialTypeID) || 0) + 1e-9, `${key} gives more of ${material.materialTypeID} than it took`);
+    }
+  });
+  assert.strictEqual(built.materials.length, rounds);
+  // With Ship Fuel installed, a round with a fuel part gives some of its fuel back.
+  const withFuel = layer.build({ ...tables, mod: { id: layer.MOD_ID }, layers: { types: [] }, require: () => ({}), contributions: () => [] });
+  const fuelRound = Number(ids.rounds["missile:torpedo:MX-5-T-0"]);
+  assert.ok(withFuel.materials.find((entry) => entry.typeID === fuelRound).materials.some((m) => m.materialTypeID === catalog.M.condensateFuel));
+});
+
+test("no designed round is in the game's loot pools, and nothing else is touched", () => {
+  const handlers = [];
+  let cleared = 0;
+  const api = {
+    hooks: { on: (name, fn, options) => handlers.push({ name, fn, options }) },
+    require: () => ({ _testing: { clearRuleCandidateCache: () => { cleared += 1; } } }),
+  };
+  require(path.join(MOD, "server", "index")).keepRoundsOutOfLoot(api);
+  assert.strictEqual(handlers.length, 1);
+  assert.strictEqual(handlers[0].name, "loot.selectorKind");
+  assert.strictEqual(cleared, 1, "the cached pools are cleared");
+  const ask = (typeID, kind) => handlers[0].fn(null, { typeID }, kind, {});
+  for (const typeID of Object.values(ids.rounds)) {
+    assert.strictEqual(ask(Number(typeID), "ammo"), false);
+  }
+  assert.strictEqual(ask(Number(ids.rounds["projectile:S:T-MX-1"]), "any"), false);
+  assert.strictEqual(ask(178, "ammo"), undefined, "CCP's ammunition is left to the game's rules");
+  assert.strictEqual(ask(Number(Object.values(ids.schematics)[0]), "any"), undefined);
+  // The region is the one Reverie's Salvage holds, byte for byte, so the two mods share it.
+  const mine = fs.readFileSync(path.join(MOD, "edits", "npcLoot.selectorKind.js"));
+  const theirs = path.join(MOD, "..", "reverie-salvage", "edits", "npcLoot.selectorKind.js");
+  if (fs.existsSync(theirs)) assert.ok(mine.equals(fs.readFileSync(theirs)), "the region differs from Reverie's Salvage's");
+  const region = reverie.files.find((entry) => entry.path === "server/src/space/npc/npcLoot.js");
+  assert.ok(region && region.valueFile === "edits/npcLoot.selectorKind.js");
+});
+
 test("the fuel parts' rounds exist with or without Reverie's Ship Fuel, and their schematics drop only with it", () => {
   // Ship Fuel sits beside this mod, in an install and in the repository alike.
   const fuel = require(path.join(MOD, "..", "reverie-ship-fuel", "defs", "catalog"));
@@ -419,6 +478,41 @@ test("an NPC drops the schematics of its own ammunition most often, and officers
   assert.match(found[0].key, /^crystal\./);
   assert.deepStrictEqual(drops.rollWreck({ npc: { name: "Pithi Wrecker", groupName: "Asteroid Guristas Frigate" }, random: () => 0.99 }), []);
   assert.deepStrictEqual(drops.rollSalvage({ npc: null, random: () => 0 }), [], "a player's wreck gives none");
+});
+
+test("an NPC now and then carries a small stack of one designed round, of its own kind and its hull's size", () => {
+  const drops = require(path.join(MOD, "server", "lib", "drops"));
+  const seeded = (seed) => { let s = seed; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; };
+  const byID = new Map();
+  catalog.eachRound((family, size, parts) => byID.set(Number(ids.rounds[catalog.roundKey(family, size, parts)]), { family, size, parts }));
+  // A miss on the first roll gives nothing.
+  assert.deepStrictEqual(drops.rollRounds({ npc: { name: "Pithi Wrecker", groupName: "Asteroid Guristas Frigate" }, random: () => 0.99 }), []);
+  const frigate = { name: "Corpii Worshipper", groupName: "Asteroid Blood Raiders Frigate" };
+  const battleship = { name: "Pith Dismantler", groupName: "Asteroid Guristas Battleship" };
+  let crystals = 0;
+  let hits = 0;
+  const random = seeded(7);
+  for (let i = 0; i < 4000; i += 1) {
+    const found = drops.rollRounds({ npc: frigate, random });
+    if (!found.length) continue;
+    hits += 1;
+    const round = byID.get(found[0].typeID);
+    assert.ok(round, `type ${found[0].typeID} is not a round`);
+    assert.ok(["S", "rocket", "light"].includes(round.size.key), `a frigate carried ${found[0].name}`);
+    assert.ok(found[0].quantity >= 1 && found[0].quantity <= catalog.batchOf(round.family, round.size));
+    if (round.family.key === "crystal") { crystals += 1; assert.strictEqual(found[0].quantity, 1); }
+  }
+  // 3% for an ordinary frigate: occasional, never the rule.
+  assert.ok(hits > 60 && hits < 200, `${hits} drops in 4,000 wrecks`);
+  assert.ok(crystals > hits * 0.6, "a Blood Raider mostly carries crystals");
+  for (let i = 0; i < 400; i += 1) {
+    const picked = drops.pickRound({ npc: battleship, random });
+    assert.ok(["L", "cruise", "torpedo"].includes(byID.get(picked.typeID).size.key), `a battleship carried ${picked.name}`);
+  }
+  // Without Ship Fuel's fuels, no round with a fuel part is carried.
+  drops.setTypeCheck((typeID) => ![catalog.M.condensateFuel, catalog.M.distillateFuel, catalog.M.plasmaFuel].includes(Number(typeID)));
+  for (let i = 0; i < 2000; i += 1) assert.strictEqual(catalog.needsOf(byID.get(drops.pickRound({ npc: battleship, random }).typeID).parts), null);
+  drops.setTypeCheck(null);
 });
 
 // ---- Text ------------------------------------------------------------------------------

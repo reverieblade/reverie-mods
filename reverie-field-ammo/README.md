@@ -100,8 +100,15 @@ Ship Fuel is optional. With it installed, three more thrusters for missiles and 
 | Build time multiplier | 1 | Multiplies every batch's build time. |
 | Chance of a schematic in a wreck | 4% | The chance for an ordinary NPC. |
 | Chance of a schematic from salvage | 2% | The chance for an ordinary NPC's wreck. |
+| Chance of designed rounds in a wreck | 3% | The chance for an ordinary NPC. Set it to 0 and NPCs carry none. |
 
 Settings take effect without a restart.
+
+## Loot and reprocessing
+
+An NPC wreck sometimes holds a small stack of one designed round. The round is usually the kind of ammunition that pirate fires, in a size its ship would use. Elite, faction and officer ships carry them more often, and so do larger ships. The rest of a wreck's ammunition is the game's own, as it is without the mod.
+
+You can reprocess a designed round. It gives back a share of the Tech I ammunition's minerals and of the materials for its parts, at the same yield as any other ammunition. A round with a fuel part gives back some of its fuel while Reverie's Ship Fuel is installed.
 
 ## Removing the mod
 

@@ -90,4 +90,51 @@ function rollSalvage({ npc = null, random = Math.random }) {
   return picked ? [{ ...picked, quantity: 1 }] : [];
 }
 
-module.exports = { rankOf, sizeFactorOf, themeOf, pickSchematic, rollWreck, rollSalvage, setTypeCheck };
+// ---------------------------------------------------------------------------- designed rounds
+//
+// Now and then an NPC carries a few designed rounds (the user, 2026-12-07: "NPCs should be allowed
+// to occasionally drop custom ammo, but not all the time"). The designs are kept out of the game's
+// own loot pools (index.js keepRoundsOutOfLoot), where thousands of them at equal weight crowded
+// out everything else, and this roll is the only way one reaches a wreck. The round is of the
+// NPC's own kind of ammunition most of the time and of a size its hull would fire.
+
+const SIZE_BAND = [
+  [/\b(?:battleship|titan|supercarrier|carrier|dreadnought|capital)\b/i, 2],
+  [/\b(?:cruiser|battlecruiser)\b/i, 1],
+];
+const MISSILE_BANDS = [["rocket", "light"], ["ham", "heavy"], ["cruise", "torpedo"]];
+
+function sizeBandOf({ groupName = "" }) {
+  for (const [pattern, band] of SIZE_BAND) if (pattern.test(groupName)) return band;
+  return 0;
+}
+const pickOne = (list, random) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+
+// One stack of one design. -> { typeID, key, name, quantity } or null
+function pickRound({ npc = {}, random = Math.random }) {
+  const theme = themeOf(npc);
+  const themed = theme && random() < THEME_SHARE ? catalog.FAMILIES.filter((family) => theme.includes(family.key)) : [];
+  const family = pickOne(themed.length ? themed : catalog.FAMILIES, random);
+  const band = sizeBandOf(npc);
+  const size = family.missile ? catalog.sizeOf(family, pickOne(MISSILE_BANDS[band], random)) : family.sizes[band];
+  if (!size) return null;
+  // A part that burns another mod's fuel is carried only where that fuel exists.
+  const parts = family.slots.map((slot) => pickOne(
+    slot.parts.filter((entry) => !entry.needs || entry.cost.every(([typeID]) => typeKnown(typeID) !== false)), random));
+  const key = catalog.roundKey(family, size, parts);
+  const typeID = Number(ids.rounds[key]);
+  if (!(typeID > 0) || typeKnown(typeID) === false) return null;
+  // Part of a batch, or a single crystal.
+  const batch = catalog.batchOf(family, size);
+  const quantity = batch <= 1 ? 1 : Math.max(1, Math.round(batch * (0.2 + 0.8 * random())));
+  return { typeID, key, name: catalog.roundName(family, size, parts), quantity };
+}
+
+// The designed rounds one NPC wreck adds: [] or [{ typeID, quantity }].
+function rollRounds({ npc = {}, random = Math.random }) {
+  if (random() >= chanceOf("roundDropPercent", npc)) return [];
+  const picked = pickRound({ npc, random });
+  return picked ? [picked] : [];
+}
+
+module.exports = { rankOf, sizeFactorOf, themeOf, pickSchematic, rollWreck, rollSalvage, pickRound, rollRounds, setTypeCheck };

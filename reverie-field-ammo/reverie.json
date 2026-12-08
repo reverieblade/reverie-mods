@@ -16,5 +16,11 @@
     { "mod": "reverie-ship-fuel", "adds": "Three thrusters for missiles and three charges for projectile rounds that burn Ship Fuel's better fuels. Each is faster or reaches further than the standard part, with nothing given up." },
     { "mod": "reverie-missile-rework", "service": "missile-rework", "version": "1", "adds": "Missiles take more material to fabricate, in step with the heavier missiles of the rework. With the rework's new look on, a designed missile shows its parts in flight." }
   ],
+  "files": [
+    { "path": "server/src/space/npc/npcLoot.js", "format": "text",
+      "start": "  const kind = normalizeLowerText(selector.kind || selector.type || \"any\");",
+      "end": "  if (kind === \"ammo\" || kind === \"charge\") {",
+      "valueFile": "edits/npcLoot.selectorKind.js", "originalSha256": "5d9361569c535d62c2ef510878b2403e7a05be0fab363797638aee6aa47caff1" }
+  ],
   "purge": "purge.js"
 }

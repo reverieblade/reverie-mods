@@ -78,11 +78,11 @@ function wreckEntries(api, options) {
   if (!npc.name && !npc.groupName) return [];
   const random = typeof (options && options.random) === "function" ? options.random : Math.random;
   const entries = [];
-  for (const drop of lib("drops").rollWreck({ npc, random })) {
+  for (const drop of [...lib("drops").rollWreck({ npc, random }), ...lib("drops").rollRounds({ npc, random })]) {
     const itemType = registry.resolveItemByTypeID(drop.typeID);
     if (!itemType) continue;
     entries.push({ itemType, typeID: itemType.typeID, name: itemType.name, quantity: drop.quantity, singleton: false });
-    api.log.info(`the wreck of a ${npc.name || npc.groupName} holds ${itemType.name}`);
+    api.log.info(`the wreck of a ${npc.name || npc.groupName} holds ${drop.quantity > 1 ? `${drop.quantity} ` : ""}${itemType.name}`);
   }
   return entries;
 }
@@ -100,6 +100,34 @@ function patchWreckLoot(api) {
       }
     },
   });
+}
+
+// A designed round is a published charge in the same group as the Tech I round it was made from,
+// and the game's loot tables draw from every published charge of a group at equal weight. With
+// thousands of designs to a couple of hundred of CCP's charges, nearly every ammunition drop would
+// be a design. So no design is in any of those pools, and an NPC carries one only by the mod's own
+// occasional roll (lib/drops.js rollRounds). The hook is the text region this mod shares with Reverie's
+// Salvage (edits/npcLoot.selectorKind.js), and npcLoot caches each selector's pool, so the pools
+// are cleared when the hook goes on or off.
+function clearLootPools(api) {
+  try {
+    const loot = api.require("space/npc/npcLoot");
+    if (loot && loot._testing && typeof loot._testing.clearRuleCandidateCache === "function") loot._testing.clearRuleCandidateCache();
+  } catch (_) { /* the pools fill by themselves at the next restart */ }
+}
+function keepRoundsOutOfLoot(api) {
+  const { isRound } = require("../defs/catalog");
+  api.hooks.on("loot.selectorKind", (value, itemType) => (isRound(toInt(itemType && itemType.typeID)) ? false : undefined), { priority: 100 });
+  clearLootPools(api);
+  // Said once at load, so the log shows what the pools hold now.
+  try {
+    const loot = api.require("space/npc/npcLoot");
+    const pool = loot && loot._testing && typeof loot._testing.getRuleCandidatePool === "function" ? loot._testing.getRuleCandidatePool({ kind: "ammo" }) : null;
+    if (Array.isArray(pool) && api.log) {
+      const designs = pool.filter((itemType) => isRound(toInt(itemType && itemType.typeID))).length;
+      api.log.info(`the game's ammunition loot pool holds ${pool.length} charges, ${designs} of them designed rounds`);
+    }
+  } catch (_) { /* only a log line */ }
 }
 
 // ---------------------------------------------------------------------------- salvage
@@ -220,6 +248,7 @@ function init(api) {
   // A schematic drops only once the type layer that carries it is on.
   lib("drops").setTypeCheck((typeID) => Boolean(lib("game").typeOf(typeID)));
   installCalls(api);
+  keepRoundsOutOfLoot(api);
   api.provide("field-ammo", "1.0.0", {
     recipe: (key, context) => lib("bench").recipe(key, context),
     knows: (characterID, key) => lib("pilots").knows(characterID, key),
@@ -239,4 +268,4 @@ function dispose() {
   }
 }
 
-module.exports = { patches, init, dispose, CALLS };
+module.exports = { patches, init, dispose, CALLS, keepRoundsOutOfLoot };

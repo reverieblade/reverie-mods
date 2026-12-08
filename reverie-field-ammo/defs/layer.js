@@ -7,7 +7,8 @@
 //
 // A round is a copy of the Tech I charge of its group and size that it looks most like (the same
 // main damage type, then the nearest range), so it takes that charge's model and skill. Its icon
-// is the mod's own for its kind and main damage (catalog.ICONS). It is not on the market.
+// is the mod's own for its kind and main damage (catalog.ICONS). It is not on the market, and it
+// reprocesses into the Tech I round and the parts' materials it was built from (roundMaterials).
 
 const catalog = require("./catalog");
 const text = require("./text");
@@ -121,9 +122,32 @@ function dogmaCopy(base, typeID, typeName, set, addEffects, remove = []) {
   return { typeID, typeName, attributeCount: Object.keys(attributes).length, effectCount: effects.length, attributes, effects };
 }
 
+// What one portion of a round gives when it is reprocessed: the Tech I round it was rebuilt from
+// and its parts' materials, the same things a batch takes (server/lib/bench.js recipe), so the
+// game's own yield returns a share of what was spent and never more. A part's fuel is left out
+// where Reverie's Ship Fuel is not installed, since the client would not know the type.
+function roundMaterials(ctx, family, size, parts, source, fuelKnown) {
+  const portion = Math.max(1, num(source.row.portionSize) || 1);
+  const perPortion = portion / catalog.batchOf(family, size);
+  const totals = new Map();
+  const add = (typeID, quantity) => totals.set(Number(typeID), (totals.get(Number(typeID)) || 0) + quantity);
+  for (const material of ctx.materials(source.row.typeID)) add(material.materialTypeID, num(material.quantity));
+  for (const line of catalog.billOf(family, size, parts)) {
+    if (!fuelKnown && FUEL_TYPES.has(line.typeID)) continue;
+    add(line.typeID, line.quantity * perPortion);
+  }
+  return [...totals]
+    .map(([materialTypeID, quantity]) => ({ materialTypeID, quantity: Math.floor(quantity + 1e-9) }))
+    .filter((material) => material.quantity > 0)
+    .sort((a, b) => a.materialTypeID - b.materialTypeID);
+}
+const FUEL_TYPES = new Set([catalog.M.condensateFuel, catalog.M.distillateFuel, catalog.M.plasmaFuel]);
+
 function build(ctx) {
   const messages = {};
   const types = [];
+  const materials = [];
+  const fuelKnown = Boolean(typeof ctx.require === "function" && ctx.require(catalog.SHIP_FUEL, "defs/catalog.js"));
 
   // ------------------------------------------------------------------ the rounds
   const chargeCache = new Map();
@@ -165,6 +189,8 @@ function build(ctx) {
       dogma: dogmaCopy(source.dogma, typeID, name, set, effects),
       skills: skillsOf(source.dogma),
     });
+    const gives = roundMaterials(ctx, family, size, parts, source, fuelKnown);
+    if (gives.length) materials.push({ typeID, materials: gives, recyclable: true });
   });
 
   // ------------------------------------------------------------------ the schematics
@@ -200,10 +226,11 @@ function build(ctx) {
   return {
     groups,
     types,
+    materials,
     messages,
     icons: Object.values(catalog.ICONS).map((icon) => ({ ...icon })),
     clientData: { groupID: catalog.SCHEMATIC_GROUP_ID, schematics: Object.values(schematicTypes) },
   };
 }
 
-module.exports = { build, ATTR, EFFECT, techOneCharges, baseOf };
+module.exports = { build, ATTR, EFFECT, techOneCharges, baseOf, roundMaterials };

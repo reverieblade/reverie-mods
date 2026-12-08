@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-spawns",
+  "displayName": "Reverie's Spawn Rules",
+  "version": "0.1.0",
+  "description": "Pirates in asteroid belts follow EVE's rules. No pirates appear in belts in 0.9 and 1.0 systems, the rest of high security has small groups of frigates, and low and null security have the larger ships. Faction commanders and pirate haulers stay out of high security, and Genesis, Kador, Fade, Impass and Feythabolis have the pirates EVE has there.",
+  "kind": "loader",
+  "supportedBackends": ["native", "docker"],
+  "requires": ["reverie-core"],
+  "loadAfter": ["reverie-core"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-spawns-{version}.zip", "channel": "stable", "tagPrefix": "reverie-spawns-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {
+        "id": "enabled",
+        "group": "Asteroid belts",
+        "label": "Belt pirates follow EVE's rules",
+        "description": "Turn this off and belt pirates spawn by the game's own rules again.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["enabled"]
+      },
+      {
+        "id": "highSecSpecials",
+        "group": "Asteroid belts",
+        "label": "Commanders and haulers in high security",
+        "description": "Turn this on and faction commanders and pirate haulers can appear in high-security belts, as they do without the mod.",
+        "type": "boolean",
+        "default": false,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["highSecSpecials"]
+      }
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}

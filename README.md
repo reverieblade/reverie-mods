@@ -12,8 +12,9 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 | [Reverie's Wingmen](reverie-wingmen) | 0.1.4 | Lets you hire bot pilots to live aboard your ship and fly the fitted ships in its Ship Maintenance Bay. You launch them from a HUD row beside your own ship's HUD, and they follow you, fight your target, mine, loot and salvage, and come home to be stored again. One of them can take the helm of your big ship while you fly a small one. It needs the [EveJS Playerbots add-on](https://github.com/kroryan/evejs-playerbots-addon). See its [README](reverie-wingmen/README.md). |
 | [Reverie's Ship Fuel](reverie-ship-fuel) | 0.1.1 | Gives every ship a fuel bay and a reactor that burns fuel from it to recharge the capacitor. Isotopes are the plain fuel, and four better grades, which you manufacture or crack from polymers made from gas, make the capacitor recharge faster while they burn. It adds Fuel Scoop I, which takes isotopes straight from ice, lets any ship fit an ice mining laser, and puts fuel in NPC wrecks. See its [README](reverie-ship-fuel/README.md). |
 | [Reverie's Field Assemblers and Deployables](reverie-field-assemblers) | 0.2.1 | Adds mid-slot modules which build ammunition, drones, fuel and other supplies in space from a blueprint and the materials in your holds. It also adds the Ice Centrifuge, which extracts isotopes from ice, the Field Reprocessor, which turns salvaged alloys and scrap into minerals, and the Mobile Field Refinery, a deployable that refines ore, ice, alloys and scrap wherever you anchor it. With Ship Fuel installed, the refinery burns ship fuel as well as isotopes. See its [README](reverie-field-assemblers/README.md). |
-| [Reverie's Field Ammunition](reverie-field-ammo) | 0.1.1 | Lets you design your own ammunition and build it in space. You choose one part for each slot of a round at the Ammunition Workbench, and the Munitions Field Assembler rebuilds Tech I ammunition into your design. Every part trades one strength for another, and you learn new parts from schematics found in wrecks and salvage. It needs Reverie's Field Assemblers and Deployables. See its [README](reverie-field-ammo/README.md). |
+| [Reverie's Field Ammunition](reverie-field-ammo) | 0.1.2 | Lets you design your own ammunition and build it in space. You choose one part for each slot of a round at the Ammunition Workbench, and the Munitions Field Assembler rebuilds Tech I ammunition into your design. Every part trades one strength for another, and you learn new parts from schematics found in wrecks and salvage. It needs Reverie's Field Assemblers and Deployables. See its [README](reverie-field-ammo/README.md). |
 | [Reverie's Missile Rework](reverie-missile-rework) | 0.1.2 | Makes missiles heavy weapons. Launchers fire a quarter as often and each missile deals six times the damage, for players and NPCs alike, and missiles get a new look in flight in the colour of their damage. It is optional, and Field Ammunition works with it and without it. See its [README](reverie-missile-rework/README.md). |
+| [Reverie's Spawn Rules](reverie-spawns) | 0.1.0 | Makes the pirates in asteroid belts follow EVE's rules. Belts in 0.9 and 1.0 systems have no pirates, high-security belts have frigates only, and five regions get the pirates EVE has there. It adds no items and changes nothing in the client. See its [README](reverie-spawns/README.md). |
 
 ## Installing
 
@@ -31,11 +32,12 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
    | Reverie's Wingmen | [reverie-wingmen-0.1.4.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-wingmen-v0.1.4/reverie-wingmen-0.1.4.zip) |
    | Reverie's Ship Fuel | [reverie-ship-fuel-0.1.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-ship-fuel-v0.1.1/reverie-ship-fuel-0.1.1.zip) |
    | Reverie's Field Assemblers and Deployables | [reverie-field-assemblers-0.2.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-assemblers-v0.2.1/reverie-field-assemblers-0.2.1.zip) |
-   | Reverie's Field Ammunition | [reverie-field-ammo-0.1.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-ammo-v0.1.1/reverie-field-ammo-0.1.1.zip) |
+   | Reverie's Field Ammunition | [reverie-field-ammo-0.1.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-ammo-v0.1.2/reverie-field-ammo-0.1.2.zip) |
    | Reverie's Missile Rework | [reverie-missile-rework-0.1.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-missile-rework-v0.1.2/reverie-missile-rework-0.1.2.zip) |
+   | Reverie's Spawn Rules | [reverie-spawns-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-spawns-v0.1.0/reverie-spawns-0.1.0.zip) |
 
    Older versions are on the [releases page](../../releases).
-2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework and Reverie's Field Ammunition you want, in that order.
+2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework, Reverie's Field Ammunition and Reverie's Spawn Rules you want, in that order.
 3. Enable them and choose **Apply & Restart**.
 
 Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen does not ask for a particular version of the add-on.
@@ -82,6 +84,7 @@ node reverie-modifications/test/run.js "<a clean EveJS 261115.1 or 261130.2 fold
 node reverie-field-assemblers/test/run.js "<a clean EveJS 261130.2 folder>"
 node reverie-field-ammo/test/run.js "<a clean EveJS 261130.2 folder>"
 node reverie-missile-rework/test/run.js "<a clean EveJS 261130.2 folder>"
+node reverie-spawns/test/run.js "<a clean EveJS 261130.2 folder>"
 ```
 
 The Holds test also runs a partner test with Salvage when both folders sit side by side, and a framework test with the test mod in `reverie-holds/test/fixtures/reverie-specimen`, which adds a bay of its own the way a modder would.
