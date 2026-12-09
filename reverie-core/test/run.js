@@ -1155,6 +1155,60 @@ test("applySource leaves an applied region, a built-in hook point and another bu
   assert.match(refused.problems.join("\n"), /originalSha256/);
 });
 
+// 0.6.1. A worker thread that has never read a static table has no cache to drop, and loading
+// the game's table module there would open the game store in that thread.
+test("the live type layer request loads no game module (0.6.1)", () => {
+  const { createTypeLayer } = require(path.join(CORE, "lib", "typeLayer"));
+  const layer = createTypeLayer({ hooks: { on() {} }, log: null });
+  const loadedBefore = new Set(Object.keys(require.cache));
+  const out = layer.applyLive();
+  const loadedNow = Object.keys(require.cache).filter((file) => !loadedBefore.has(file));
+  assert.deepStrictEqual(loadedNow, []);
+  assert.deepStrictEqual(out.cleared, ["itemTypeRegistry"]);
+});
+
+test("a reload request takes in the one written just before it (0.6.1)", () => {
+  const requests = require(path.join(CORE, "lib", "reloadRequest"));
+  const file = path.join(root, "requests", "reload.json");
+  const now = Date.parse("2026-12-08T12:00:00.000Z");
+  requests.write({ mods: [], typeLayer: true }, { file, now });
+  const second = requests.write({ mods: ["Alpha"] }, { file, now: now + 1000 });
+  assert.deepStrictEqual(second.mods, ["Alpha"]);
+  assert.strictEqual(second.typeLayer, true);
+  const third = requests.write({ mods: ["alpha", "beta"] }, { file, now: now + 2000 });
+  assert.deepStrictEqual(third.mods, ["Alpha", "beta"]);
+  assert.strictEqual(third.typeLayer, true);
+  // An old request has been read by every thread, so it is not carried on.
+  const later = requests.write({ mods: ["gamma"] }, { file, now: now + 2000 + requests.YOUNG_MS + 1 });
+  assert.deepStrictEqual(later.mods, ["gamma"]);
+  assert.strictEqual(later.typeLayer, undefined);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, "utf8")).mods, ["gamma"]);
+});
+
+test("the fullscreen fix finds every path the client's exe starts through and keeps a pilot's own choice", () => {
+  const display = require(path.join(CORE, "client", "display"));
+  assert.strictEqual(display.withFlag(null), "~ HIGHDPIAWARE");
+  assert.strictEqual(display.withFlag(""), "~ HIGHDPIAWARE");
+  assert.strictEqual(display.withFlag("~ DISABLEDXMAXIMIZEDWINDOWEDMODE"), "~ DISABLEDXMAXIMIZEDWINDOWEDMODE HIGHDPIAWARE");
+  assert.strictEqual(display.withFlag("~ HIGHDPIAWARE"), null);
+  assert.strictEqual(display.withFlag("~ DPIUNAWARE"), null);
+  assert.strictEqual(display.withFlag("~ GDIDPISCALING DPIUNAWARE"), null);
+  const base = path.join(root, "display");
+  const tq = path.join(base, "client", "tq");
+  fs.mkdirSync(path.join(tq, "bin64"), { recursive: true });
+  fs.writeFileSync(path.join(tq, "bin64", "exefile.exe"), "");
+  const otherTq = path.join(base, "other", "tq");
+  fs.mkdirSync(path.join(otherTq, "bin64"), { recursive: true });
+  fs.writeFileSync(path.join(otherTq, "bin64", "exefile.exe"), "");
+  const profiles = path.join(base, "appdata", "EveJS-Launcher", "Installations", "abc", "Profiles");
+  fs.mkdirSync(path.join(profiles, "one"), { recursive: true });
+  fs.mkdirSync(path.join(profiles, "two"), { recursive: true });
+  fs.symlinkSync(tq, path.join(profiles, "one", "tq"), "junction");
+  fs.symlinkSync(otherTq, path.join(profiles, "two", "tq"), "junction");
+  const found = display.exePaths(tq, { appData: path.join(base, "appdata") });
+  assert.deepStrictEqual(found, [path.join(tq, "bin64", "exefile.exe"), path.join(profiles, "one", "tq", "bin64", "exefile.exe")]);
+});
+
 Promise.all(pending).then(() => {
   fs.rmSync(dockerRoot, { recursive: true, force: true });
   fs.rmSync(root, { recursive: true, force: true });

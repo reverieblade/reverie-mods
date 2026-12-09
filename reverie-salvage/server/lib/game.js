@@ -27,8 +27,15 @@ function paths() {
   return core && core.paths ? core.paths : require(CORE_PATHS);
 }
 
+// The core names <name>.js; a game module that is a folder (utils/logger is
+// utils/logger/index.js) is found by its index.js.
 function game(relative) {
-  return require(paths().resolveTarget(relative));
+  const file = paths().resolveTarget(relative);
+  if (!fs.existsSync(file)) {
+    const index = path.join(file.replace(/\.js$/, ""), "index.js");
+    if (fs.existsSync(index)) return require(index);
+  }
+  return require(file);
 }
 
 function tryGame(relative) {
@@ -66,6 +73,8 @@ const PREFERENCES = Object.freeze({
   cutRecoveryPct: ["EVEJS_CUT_RECOVERY", 0.01],
   cutContainers: ["EVEJS_CUT_CONTAINERS", 1],
   cutWreckMinutes: ["EVEJS_CUT_WRECK_HOLD_MINUTES", 1],
+  captureSpeed: ["EVEJS_CAPTURE_SPEED", 1],
+  captureTime: ["EVEJS_CAPTURE_TIME", 1],
 });
 
 function readJsonByMtime(file, cache) {

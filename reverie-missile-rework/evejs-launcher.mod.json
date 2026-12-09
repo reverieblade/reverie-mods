@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-missile-rework",
   "displayName": "Reverie's Missile Rework",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Missiles become heavy weapons. Every launcher takes four times as long between shots and every missile deals six times the damage, so a volley hits far harder and a launcher is worth fitting even on a gunship. Missiles take six times the material to build. NPC missiles change in the same way. With Reverie's Field Ammunition installed, the missiles you design are reworked too and cost more material to match.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],

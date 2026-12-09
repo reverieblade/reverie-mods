@@ -10,6 +10,13 @@ const patch = require("./patch");
 const handoff = require("./handoff");
 const { findClientTq, clientIsRunning } = require("./resfiles");
 const paths = require("../lib/paths");
+const display = require("./display");
+
+// The fullscreen fix (client/display.js) is a Windows setting beside the client patch. It never
+// stops a patch or a check.
+function fixFullscreen(client, options) {
+  try { return display.ensure(client, options); } catch (error) { return []; }
+}
 
 function composeOrThrow() {
   // On the Docker backend the game tables are in the container, so the server composes the layer
@@ -112,6 +119,7 @@ function clientHasPatch(tq) {
 function install({ tq, languages, dryRun = false, log = () => {} } = {}) {
   const client = findClientTq({ explicit: tq, repoRoot: paths.repoRoot });
   if (!client) throw new Error("No EVE client found. Give its tq folder with --client, or set REVERIE_CLIENT_TQ.");
+  fixFullscreen(client, { dryRun, log });
   const { layer, notes } = composeOrThrow();
   for (const note of notes) log(`note: ${note}`);
   const moved = leaveOtherClient(client, { dryRun, log });
@@ -149,6 +157,7 @@ function remove({ tq, dryRun = false, log = () => {} } = {}) {
     return { tq: client, restored: 0, left: [], moved };
   }
   const out = patch.restore({ tq: client, dryRun, log });
+  try { display.clear(client, { dryRun }); } catch (error) { /* a Windows setting, never a reason to fail a restore */ }
   if (!dryRun) askServerToReload();
   // An older helper fails the whole restore over a line that was left alone, see olderHelper.
   if (olderHelper && out.left.length) { log(`Left alone: ${out.left.join(", ")}.`); return { tq: client, ...out, left: [] }; }
@@ -159,6 +168,8 @@ function remove({ tq, dryRun = false, log = () => {} } = {}) {
 function check({ tq } = {}) {
   const client = findClientTq({ explicit: tq, repoRoot: paths.repoRoot });
   if (!client) return { ok: false, reason: "no EVE client found" };
+  // Every launch checks the client first, so a launcher profile made since the last patch is covered.
+  fixFullscreen(client);
   let layer;
   try { layer = composeOrThrow().layer; } catch (error) { return { ok: false, tq: client, reason: error.message }; }
   const { sha256 } = require("./resfiles");
@@ -186,10 +197,7 @@ function check({ tq } = {}) {
 // On the Docker backend the ledger goes to the server first, through mods/ (client/handoff.js).
 function askServerToReload() {
   if (paths.handoff) handoff.shareLedger();
-  const file = paths.reloadFile;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ mods: [], typeLayer: true, at: new Date().toISOString() }, null, 2)}\n`);
-  fs.renameSync(`${file}.tmp`, file);
+  require("../lib/reloadRequest").write({ mods: [], typeLayer: true });
 }
 
 // Reverie Client Data 0.1.2 and older refuse a client whose receipt was written from another

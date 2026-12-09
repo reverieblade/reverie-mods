@@ -243,6 +243,198 @@ check("6. salvaging: a Salvager I takes every panel apart into the Salvage Hold"
   console.log(`      ${held.map((item) => `${item.stacksize ?? item.quantity} ${registry.resolveItemByTypeID(item.typeID).name}`).join(", ")}`);
 });
 
+check("6b. reclamation: rockets work a second Rifter wreck down to nothing, and the haul is left in a canister", () => {
+  const allocated = npcStore.allocateWreckID({ transient: true });
+  const captureWreckID = Number(allocated && allocated.success ? allocated.data : 0);
+  assert.ok(captureWreckID > 0, "no wreck ID");
+  const now = Date.now();
+  const stored = npcStore.upsertNativeWreck({
+    wreckID: captureWreckID, typeID: 26557, groupID: 186, categoryID: 2, itemName: "Rifter Wreck", sourceTypeID: RIFTER, ownerID: 1000127,
+    systemID: SYSTEM_ID, position: { x: 0, y: 4000, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, createdAtMs: now, expiresAtMs: now + 3600000,
+    conditionState: { damage: 0, charge: 1, armorDamage: 0, shieldCharge: 0, incapacitated: false },
+  }, { transient: true });
+  assert.ok(stored && stored.success !== false, `wreck not stored: ${stored && stored.errorMsg}`);
+  entities.set(captureWreckID, { itemID: captureWreckID, typeID: 26557, nativeNpcWreck: true, position: { x: 0, y: 4000, z: 0 }, radius: 30 });
+  const captures = own("reclamationCaptures");
+  const cutting = own("wreckCutting");
+  const profile = own("reclamationMissiles").profileForCharge(992800);
+  // The fake scene cannot put a container in space, so the canister is recorded here.
+  const canisters = [];
+  const undo = spyOn(cutting, "spawnSalvageContainer", (sceneArg, where, record, entries, ownerID, nowMs, options) => {
+    canisters.push({ entries, ownerID, typeID: options && options.typeID });
+    return 1;
+  });
+  const holdBefore = (itemStore.listCharacterItems(CHARACTER_ID, { locationID: SHIP_ID }) || [])
+    .reduce((sum, item) => sum + Number(item.stacksize ?? item.quantity ?? 0), 0);
+  // The game reads a pilot's holds only from an entity of kind "ship", as every real ship is.
+  const kindBefore = ship.kind;
+  ship.kind = "ship";
+  try {
+    const started = [];
+    for (let shots = 0; shots < 20; shots += 1) {
+      const capture = captures.start({ scene, sourceShipID: SHIP_ID, characterID: CHARACTER_ID, targetID: captureWreckID, profile }, Date.now());
+      if (!capture) break;
+      assert.ok(capture.hpChunk > 0, "a rocket reserved no HP");
+      started.push(capture);
+      if (cutting.captureWreckState(entities.get(captureWreckID)).hpLeft <= 1e-6) break;
+    }
+    assert.ok(started.length > 0, "no capture started on the wreck");
+    assert.ok(cutting.captureWreckState(entities.get(captureWreckID)).hpLeft <= 1e-6, `the wreck still has hull after ${started.length} rockets`);
+    assert.strictEqual(started[0].endMs - started[0].startMs, 10_000, "a rocket does not work for 10 seconds");
+    const reserved = started.reduce((sum, capture) => sum + capture.entries.reduce((n, entry) => n + Number(entry.quantity), 0), 0);
+    assert.ok(reserved > 0, "the rockets reserved nothing to bring back");
+    // Halfway through, the wreck is still in space and shows damage.
+    captures.tick(started[0].startMs + 5_000);
+    assert.ok(entities.has(captureWreckID), "the wreck went before its warheads were done");
+    const halfway = Number(entities.get(captureWreckID).conditionState && entities.get(captureWreckID).conditionState.damage);
+    assert.ok(halfway > 0 && halfway < 1, `damage halfway is ${halfway}`);
+    const result = captures.tick(Math.max(...started.map((capture) => capture.endMs)));
+    assert.strictEqual(result.finished, started.length);
+    assert.strictEqual(result.working, 0);
+    assert.ok(!entities.has(captureWreckID), "the worked-out wreck is still in space");
+    const holdAfter = (itemStore.listCharacterItems(CHARACTER_ID, { locationID: SHIP_ID }) || [])
+      .reduce((sum, item) => sum + Number(item.stacksize ?? item.quantity ?? 0), 0);
+    const inShip = holdAfter - holdBefore;
+    const inCanisters = canisters.reduce((sum, canister) => sum + canister.entries.reduce((n, entry) => n + Number(entry.quantity), 0), 0);
+    for (const canister of canisters) assert.strictEqual(canister.typeID, 992820, "the haul was not left in a Reclamation Canister");
+    assert.strictEqual(inShip, 0, `${inShip} units went to the ship, and a warhead's haul never does`);
+    assert.strictEqual(inCanisters, reserved, `reserved ${reserved}, the canisters hold ${inCanisters}`);
+    console.log(`      ${started.length} rockets, ${reserved} units in ${canisters.length} canisters`);
+  } finally {
+    if (kindBefore === undefined) delete ship.kind; else ship.kind = kindBefore;
+    undo();
+    captures.stopTimer();
+    captures._testing.state().captures = [];
+  }
+});
+
+check("6c. reclamation: torpedoes work a battleship wreck that is an inventory item down to nothing, and it goes", () => {
+  // A player or mission kill leaves a wreck that is an item, not a native NPC wreck; it is finished by
+  // inventoryWreckCutting.finish, which the step above never reaches.
+  const created = itemStore.createSpaceItemForCharacter(CHARACTER_ID, SYSTEM_ID, registry.resolveItemByTypeID(26514), {
+    position: { x: 0, y: 8000, z: 0 },
+  });
+  assert.ok(created && created.success, `no wreck item: ${created && created.errorMsg}`);
+  const item = created.data;
+  const itemWreckID = Number(item && item.itemID);
+  assert.ok(itemWreckID > 0, `no wreck item ID in ${JSON.stringify(Object.keys(created.data || {}))}`);
+  entities.set(itemWreckID, { itemID: itemWreckID, typeID: 26514, kind: "wreck", systemID: SYSTEM_ID, position: { x: 0, y: 8000, z: 0 }, radius: 500 });
+  const captures = own("reclamationCaptures");
+  const cutting = own("wreckCutting");
+  const profile = own("reclamationMissiles").profileForCharge(992805);
+  const undo = spyOn(cutting, "spawnSalvageContainer", () => 1);
+  // The salvager takes a finished wreck's ball off the scene with this call.
+  scene.removeDynamicEntity = (id) => { entities.delete(Number(id)); return { success: true }; };
+  const kindBefore = ship.kind;
+  ship.kind = "ship";
+  try {
+    const started = [];
+    for (let shots = 0; shots < 40; shots += 1) {
+      const capture = captures.start({ scene, sourceShipID: SHIP_ID, characterID: CHARACTER_ID, targetID: itemWreckID, profile }, Date.now());
+      assert.ok(capture, `torpedo ${shots + 1} started no capture`);
+      started.push(capture);
+      if (cutting.captureWreckState(entities.get(itemWreckID)).hpLeft <= 1e-6) break;
+    }
+    assert.ok(cutting.captureWreckState(entities.get(itemWreckID)).hpLeft <= 1e-6, `the wreck still has hull after ${started.length} torpedoes`);
+    // A launcher left on repeat: the gate takes no more torpedoes for the wreck, and one already
+    // in flight starts no work, so the last warhead at work is the last.
+    assert.strictEqual(captures.usedUp(entities.get(itemWreckID)), true, "the used-up wreck still takes torpedoes");
+    const late = captures.start({ scene, sourceShipID: SHIP_ID, characterID: CHARACTER_ID, targetID: itemWreckID, profile }, Date.now());
+    assert.strictEqual(late, null, "a torpedo that found nothing on the wreck started work on it");
+    assert.ok(entities.has(itemWreckID), "the wreck went before its warheads were done");
+    const result = captures.tick(Math.max(...started.map((capture) => capture.endMs)));
+    assert.strictEqual(result.finished, started.length);
+    assert.ok(!entities.has(itemWreckID), "the worked-out wreck is still in space");
+    assert.ok(!itemStore.findItemById(itemWreckID), "the worked-out wreck is still an item");
+    console.log(`      ${started.length} torpedoes`);
+  } finally {
+    if (kindBefore === undefined) delete ship.kind; else ship.kind = kindBefore;
+    delete scene.removeDynamicEntity;
+    undo();
+    captures.stopTimer();
+    captures._testing.state().captures = [];
+  }
+});
+
+check("6d. composite scrap: the wreck of a killed Cerberus remembers its hull and holds Titanium Carbide Scrap", () => {
+  // The game's wreck only says "Caldari Cruiser Wreck", which is read as a Caracal's.
+  const created = itemStore.createSpaceItemForCharacter(CHARACTER_ID, SYSTEM_ID, registry.resolveItemByTypeID(26495), {
+    position: { x: 0, y: 12000, z: 0 },
+  });
+  assert.ok(created && created.success, `no wreck item: ${created && created.errorMsg}`);
+  const wreckID = Number(created.data.itemID);
+  const entity = { itemID: wreckID, typeID: 26495, kind: "wreck", systemID: SYSTEM_ID, position: { x: 0, y: 12000, z: 0 }, radius: 200 };
+  const inventoryCut = own("inventoryWreckCutting");
+  const scrap = own("compositeScrap");
+  const CERBERUS = 11993;
+  try {
+    const plain = inventoryCut.recordOf(entity);
+    assert.strictEqual(plain.hullTypeID, 0);
+    assert.deepStrictEqual(scrap.scrapFor(plain.hullTypeID || plain.sourceTypeID, () => 0), [], "a Tech I stand-in holds composite scrap");
+    const told = inventoryCut.rememberHull(wreckID, CERBERUS);
+    assert.ok(told && told.success !== false, `the hull was not recorded: ${told && told.errorMsg}`);
+    const record = inventoryCut.recordOf(entity);
+    assert.strictEqual(record.hullTypeID, CERBERUS);
+    assert.notStrictEqual(record.sourceTypeID, CERBERUS, "the stand-in hull still gives the metal");
+    // Cutting state saved on the item keeps the hull.
+    inventoryCut.save(record);
+    assert.strictEqual(inventoryCut.recordOf(entity).hullTypeID, CERBERUS);
+    const held = scrap.scrapFor(record.hullTypeID, () => 0);
+    assert.ok(held.some((entry) => entry.itemType === 992901 && entry.quantity > 0), `no Titanium Carbide Scrap in ${JSON.stringify(held)}`);
+  } finally {
+    try { itemStore.removeInventoryItem(wreckID, { removeContents: true }); } catch (_) { /* best effort */ }
+  }
+});
+
+check("6e. reclamation: every charge loads where its Scourge does and builds, each Tech I blueprint invents both Tech II charges, and each works a wreck", () => {
+  const missiles = own("reclamationMissiles");
+  const cutting = own("wreckCutting");
+  const exists = (list, what) => {
+    assert.ok((list || []).length > 0, `no ${what}`);
+    for (const entry of list) assert.ok(registry.resolveItemByTypeID(Number(entry.typeID)), `${what} ${entry.typeID} is not a type`);
+  };
+  for (const charge of missiles.ALL) {
+    const type = registry.resolveItemByTypeID(charge.typeID);
+    const template = registry.resolveItemByTypeID(charge.templateTypeID);
+    assert.ok(type, `${charge.name} is not a type`);
+    assert.strictEqual(type.name, charge.name);
+    assert.strictEqual(Number(type.groupID), Number(template.groupID), `${charge.name} is not in ${template.name}'s group`);
+    const definition = industry.getBlueprintDefinitionByTypeID(charge.blueprintTypeID);
+    assert.ok(definition, `${charge.name} has no blueprint definition`);
+    assert.strictEqual(Number(definition.productTypeID), charge.typeID);
+    exists(definition.activities.manufacturing.materials, `${charge.name} material`);
+    const profile = missiles.profileForCharge(charge.typeID);
+    assert.ok(profile.hpPerHit > 0 && profile.captureSeconds > 0, `${charge.name} has no capture profile`);
+    if (charge.techLevel === 2) {
+      assert.ok(!definition.activities.invention, `${charge.name}'s blueprint invents again`);
+      const parent = missiles.CLASSES.find((entry) => entry.key === charge.parent);
+      const invention = industry.getBlueprintDefinitionByTypeID(parent.blueprintTypeID).activities.invention;
+      assert.ok(invention, `${parent.name}'s blueprint has no invention`);
+      const product = invention.products.find((entry) => Number(entry.typeID) === charge.blueprintTypeID);
+      assert.ok(product, `${parent.name}'s blueprint does not invent ${charge.name}`);
+      assert.ok(product.probability > 0 && product.probability < 1);
+      exists(invention.materials, "datacore");
+      exists(invention.skills, "invention skill");
+    }
+  }
+  // One hit of each on a fresh cruiser wreck reserves hull and a haul. The cruise missile and its
+  // two Tech II kinds are the ones no client run has fired.
+  for (const charge of missiles.ALL) {
+    const created = itemStore.createSpaceItemForCharacter(CHARACTER_ID, SYSTEM_ID, registry.resolveItemByTypeID(26495), { position: { x: 0, y: 16000, z: 0 } });
+    const wreckID = Number(created.data.itemID);
+    entities.set(wreckID, { itemID: wreckID, typeID: 26495, kind: "wreck", systemID: SYSTEM_ID, position: { x: 0, y: 16000, z: 0 }, radius: 200 });
+    try {
+      const reserved = cutting.reserveCapture(scene, ship, entities.get(wreckID), missiles.profileForCharge(charge.typeID), Date.now(), { characterID: CHARACTER_ID });
+      assert.ok(reserved && reserved.success, `${charge.name} reserved nothing: ${reserved && reserved.errorMsg}`);
+      assert.ok(reserved.data.hpBefore - reserved.data.hpAfter > 0, `${charge.name} took no hull`);
+      assert.ok((reserved.data.entries || []).length > 0, `${charge.name} brought nothing back`);
+    } finally {
+      entities.delete(wreckID);
+      try { itemStore.removeInventoryItem(wreckID, { removeContents: true }); } catch (_) { /* best effort */ }
+    }
+  }
+});
+
 check("7. refining: every alloy in the hold refines into minerals at a station", () => {
   const repro = game("services/reprocessing/reprocessingStaticData");
   const inHold = itemStore.listCharacterItems(CHARACTER_ID, { locationID: SHIP_ID, flagID: SALVAGE_HOLD }) || [];

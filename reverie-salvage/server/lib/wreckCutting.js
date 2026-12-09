@@ -731,8 +731,11 @@ function spawnSalvageContainer(scene, wreckEntity, wreckRecord, entries, ownerID
     : store().listNativeWreckItemsForWreck(wreckID).length > 0);
   if ((!entries.length && !withCargo) || ownerID <= 0) return null;
   const itemStore = src("services/inventory/itemStore");
-  const lookup = src("services/inventory/itemTypeRegistry").resolveItemByName("Cargo Container");
-  const containerType = lookup && lookup.success ? lookup.match : null;
+  // options.typeID: a container of the mod's own (a capture's Reclamation Canister), while
+  // the server knows the type; a plain Cargo Container otherwise.
+  const ownType = toInt(options.typeID, 0) > 0 ? typeOf(options.typeID) : null;
+  const lookup = ownType ? null : src("services/inventory/itemTypeRegistry").resolveItemByName("Cargo Container");
+  const containerType = ownType || (lookup && lookup.success ? lookup.match : null);
   if (!containerType) return null;
   const position = offsetPosition(wreckEntity.position || wreckRecord.position, wreckEntity.radius);
   const scope = src("space/destiny/identity/interactionScope.js").buildChildEntityScopeMetadata({ ...wreckRecord, ...wreckEntity });
@@ -1062,6 +1065,108 @@ function executeCutCycle(scene, entity, effectState, cycleBoundaryMs, options = 
 }
 
 // ---------------------------------------------------------------------------
+// A reclamation missile's hit (reclamationMissiles.js; reclamationCaptures.js
+// calls this a tick after the impact, outside the Evolve pass). The warhead
+// takes profile.hpPerHit of the wreck's HP for itself, as a cut does, and with
+// it the alloys its reach makes of that share of the hull and the same share
+// of the salvage parts still on the wreck. When its hit takes the last of the
+// hull it also takes what earlier cutters left half freed. The share is
+// reserved on the wreck record here; the timer shows the damage over the work
+// time, hands the haul to the launching ship and finishes the wreck at 0 HP.
+
+// Whole units of each stack taken at `share`, the fractions rolled.
+function takeStackShare(stacks, share, random = Math.random) {
+  const taken = [];
+  const kept = [];
+  for (const entry of stacks || []) {
+    const exact = entry.quantity * Math.max(0, Math.min(1, share));
+    const units = Math.min(entry.quantity, Math.floor(exact) + (random() < exact % 1 ? 1 : 0));
+    if (units > 0) taken.push({ itemType: entry.itemType, quantity: units });
+    if (entry.quantity - units > 0) kept.push({ itemType: entry.itemType, quantity: entry.quantity - units });
+  }
+  return { taken, kept };
+}
+
+function mergeEntries(lists) {
+  const byType = new Map();
+  for (const list of lists) {
+    for (const entry of list || []) {
+      const typeID = toInt(entry.itemType, 0);
+      const quantity = toInt(entry.quantity, 0);
+      if (typeID > 0 && quantity > 0) byType.set(typeID, (byType.get(typeID) || 0) + quantity);
+    }
+  }
+  return [...byType].map(([itemType, quantity]) => ({ itemType, quantity }));
+}
+
+function takeWholeUnits(carry) {
+  const whole = wholeUnits(carry);
+  for (const entry of whole) carry[entry.itemType] = Number(carry[entry.itemType]) - entry.quantity;
+  return whole;
+}
+
+function reserveCapture(scene, attackerEntity, targetEntity, profile, nowMs, options = {}) {
+  if (!scene || !targetEntity || !profile || !(Number(profile.hpPerHit) > 0)) return { success: false, reason: "profile" };
+  const record = cuttableRecordOf(targetEntity);
+  if (!record) return { success: false, reason: "target" };
+  const characterID = toInt(options.characterID, 0) || characterOf(attackerEntity);
+  if (characterID <= 0) return { success: false, reason: "owner" };
+  if (record.inventoryWreck) record.ownerID = characterID;
+  const now = sceneNow(scene, nowMs);
+  const cutting = record.cutting || startCutting(targetEntity, record, characterID, profile);
+  cutting.hpLeft = Math.min(cutting.hpLeft, cutting.hpMax * entityHullShare(targetEntity));
+  const before = cutting.hpLeft;
+  const skill = skillLevel(skillMapOf(attackerEntity), SALVAGING_SKILL);
+  const speed = Math.max(0, tunable("EVEJS_CAPTURE_SPEED", 1));
+  const cut = Math.min(before, Number(profile.hpPerHit) * (1 + 0.05 * skill) * speed);
+  const base = Number(cutting.hpStart) > 0 ? Number(cutting.hpStart) : cutting.hpMax;
+  const fraction = base > 0 ? Math.min(1, cut / base) : 1;
+  // The alloys freed by this hit, kept as fractions between hits so that small
+  // hits on a big hull add up.
+  cutting.captureCarry = cutting.captureCarry || {};
+  for (const [typeID, quantity] of Object.entries(cutPotential(cutting, record, profile) || {})) {
+    cutting.captureCarry[typeID] = (Number(cutting.captureCarry[typeID]) || 0) + Number(quantity) * fraction;
+  }
+  cutting.hpLeft = Math.max(0, before - cut);
+  const done = cutting.hpLeft <= 1e-6;
+  const parts = done
+    ? { taken: cutting.salvage || [], kept: [] }
+    : takeStackShare(cutting.salvage, before > 0 ? cut / before : 1);
+  const carries = [cutting.captureCarry, ...(done ? [cutting.carry, cutting.mineralCarry] : [])].filter(Boolean);
+  const freed = carries.map((carry) => takeWholeUnits(carry));
+  const entries = mergeEntries([...freed, parts.taken]);
+  // The share is the warhead's from here: a cutter that comes after drops its
+  // salvage containers from the parts still on the wreck, so nothing is handed
+  // out twice. The wreck's own cargo stays in it for anyone to loot.
+  cutting.salvage = parts.kept;
+  cutting.captured = true;
+  const damage = cutting.hpMax > 0 ? 1 - cutting.hpLeft / cutting.hpMax : 1;
+  const updated = { ...record, cutting, conditionState: { ...(record.conditionState || {}), damage } };
+  // The wreck stays at least until the warhead is done with it.
+  const keepUntil = cutKeepUntil(now, record.expiresAtMs ?? targetEntity.expiresAtMs);
+  if (keepUntil) {
+    updated.expiresAtMs = keepUntil;
+    targetEntity.expiresAtMs = keepUntil;
+  }
+  if (record.inventoryWreck) inventoryCut().save(updated);
+  else putWreck(updated, { transient: record.transient === true });
+  return {
+    success: true,
+    data: {
+      targetID: toInt(targetEntity.itemID, 0), characterID, entries, cutHP: cut,
+      hpBefore: before, hpAfter: cutting.hpLeft, hpMax: cutting.hpMax, depleted: done,
+    },
+  };
+}
+
+// What the capture timer (reclamationCaptures.js) needs while a warhead works a wreck.
+function captureWreckState(entity) {
+  const record = cuttableRecordOf(entity);
+  if (!record || !record.cutting) return null;
+  return { hpLeft: Number(record.cutting.hpLeft) || 0, hpMax: Number(record.cutting.hpMax) || 0 };
+}
+
+// ---------------------------------------------------------------------------
 // A salvager on a panel (from salvagerRuntime.executeSalvagerCycle, after a
 // successful roll). Each success takes one chunk; the salvager keeps a share
 // of it by its kind and the pilot's Salvaging skill, the rest is lost.
@@ -1370,8 +1475,14 @@ module.exports = {
   remainingSalvageEntries,
   resolveCutActivation,
   executeCutCycle,
+  // reclamationCaptures.js: a reclamation warhead's share, the wreck while it works, and the end
+  reserveCapture,
+  captureWreckState,
+  spawnSalvageContainer,
+  finishWreck,
+  broadcastDamage,
   salvagePanelCycle,
   withCuttingState, // server/index.js: a native wreck record with its cutting state and panel
   migrateWreckRecords, // server/index.js, at load
-  _testing: { panelSize, panelLook, takeFromCarry, salvageShare, recoveryShares, expectedKeptVolume, mineralPotentialOf, reclaimToHold, reclaimRooms },
+  _testing: { panelSize, panelLook, takeFromCarry, salvageShare, recoveryShares, expectedKeptVolume, mineralPotentialOf, reclaimToHold, reclaimRooms, takeStackShare, mergeEntries },
 };

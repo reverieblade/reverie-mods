@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-salvage",
   "displayName": "Reverie's Salvage and Reclamation",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Wrecks can be cut apart with hull cutters into panels of alloys and containers of salvage, which a salvager then takes apart into the hold. Salvaging recovers metal scrap and alloys along with the usual parts, a Field Reclaimer turns a hull straight into minerals, and NPC scavengers carry alloys in their cargo.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],
@@ -55,7 +55,13 @@
        "type": "integer", "default": 2, "minimum": 1, "maximum": 10, "step": 1, "advanced": true, "restart": "none", "file": "prefs", "key": ["cutContainers"]},
       {"id": "cutWreckMinutes", "group": "Cutting", "label": "Cut wreck lifetime (minutes)",
        "description": "Every cut keeps the wreck in space at least this long, so a slow job on a big hull is not lost.",
-       "type": "integer", "default": 30, "minimum": 0, "maximum": 600, "step": 5, "advanced": true, "restart": "none", "file": "prefs", "key": ["cutWreckMinutes"]}
+       "type": "integer", "default": 30, "minimum": 0, "maximum": 600, "step": 5, "advanced": true, "restart": "none", "file": "prefs", "key": ["cutWreckMinutes"]},
+      {"id": "captureSpeed", "group": "Reclamation missiles", "label": "Wreck HP per hit (multiplier)",
+       "description": "Scales the share of a wreck each reclamation missile works loose.",
+       "type": "number", "default": 1, "minimum": 0.1, "maximum": 10, "step": 0.1, "restart": "none", "file": "prefs", "key": ["captureSpeed"]},
+      {"id": "captureTime", "group": "Reclamation missiles", "label": "Work time (multiplier)",
+       "description": "Scales how long a reclamation warhead works a wreck before the salvage reaches your ship.",
+       "type": "number", "default": 1, "minimum": 0, "maximum": 10, "step": 0.1, "restart": "none", "file": "prefs", "key": ["captureTime"]}
     ]
   },
   "launcherApi": {

@@ -43,6 +43,10 @@ Without the rework, fabricated missiles cost about what other fabricated ammunit
 
 With the new look on, a fabricated missile shows its parts in flight. It has a white core in its ribbon, and its warhead, thruster and seeker change the flare, the ribbon and the weave.
 
+## With Reverie Salvage
+
+Salvage 0.5.0 adds reclamation missiles, which do no damage. With the new look on, they burn teal and leave a long ribbon with a white core. Fury and Rage reclamation missiles flare larger and leave a wider ribbon. Precision and Javelin ones fly straighter and leave a longer, narrower one. This needs Missile Rework 0.1.3 or later.
+
 ## With Reverie's Field Modifications
 
 A launcher you modified keeps its modification when you turn the rework on or off. It takes the rework's slower rate of fire and stays as much faster than a plain launcher as it was before. This needs Field Modifications 0.1.2 or later, which checks every modified module when the server starts.

@@ -197,10 +197,11 @@ def damage_colour(typeID):
 # Reverie's Field Ammunition answers for the missiles a pilot designs (sys._reverie_ammo['look']),
 # so that a designed missile shows its parts: a pulse warhead flares and bursts larger, each
 # thruster leaves a ribbon of its own length and colour, and every designed missile's ribbon has a
-# bright core. Each number is held between the limits below, and a type nobody answers for has none.
+# bright core. Reverie Salvage answers for its reclamation missiles (sys._reverie_salvage['look']),
+# which burn teal. Each number is held between the limits below, and a type nobody answers for has none.
 STYLE_LIMITS = {'glow': (0.3, 3.0), 'impact': (0.5, 2.5), 'flame': (0.3, 3.0), 'smoke': (0.0, 2.0),
                 'weave': (0.0, 3.0), 'trailLength': (0.25, 4.0), 'trailWidth': (0.4, 3.0), 'core': (0.0, 2.0)}
-STYLE_SOURCES = ('_reverie_ammo',)
+STYLE_SOURCES = ('_reverie_ammo', '_reverie_salvage')
 
 
 def style_of(typeID):

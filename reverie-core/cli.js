@@ -227,10 +227,7 @@ const commands = {
 // { mods: [ids to reload] } (client/run.js writes { typeLayer: true } after a client patch). On the
 // Docker backend it is mods/reverie-core/_handoff/reload.json, which the container can see.
 function requestReload(request) {
-  const file = paths.reloadFile;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ ...request, at: new Date().toISOString() }, null, 2)}\n`);
-  fs.renameSync(`${file}.tmp`, file);
+  require("./lib/reloadRequest").write(request);
 }
 
 function main() {

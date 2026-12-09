@@ -5,7 +5,8 @@
 //
 //   patches       cutters through the mining runtime, alloys in NPC loot, gear in
 //                 the loot tables' module pools (edits/npcLoot.selectorKind.js), guns
-//                 destroying wrecks, the Salvage Hold's rules and loot routing
+//                 destroying wrecks, reclamation missiles (only at wrecks, and their
+//                 capture hits), the Salvage Hold's rules and loot routing
 //   hooks         the hook points the mod's text edits put into
 //                 salvagerRuntime.js (edits/*.js): access difficulty, chance,
 //                 empty wrecks, rewards, the panel cycle and the salvage hold
@@ -166,6 +167,80 @@ function patchWrecks(api) {
       const nowMs = Number.isFinite(Number(opts.destructionNowMs)) ? Number(opts.destructionNowMs) : scene.getCurrentSimTimeMs();
       return api.skip(api.require("space/npc/nativeNpcWreckService").destroyNativeWreck(entity.itemID, { scene, broadcast: true, nowMs }));
     },
+    // A ship killed in combat: its wreck is told which hull it was, so the wreck of a Tech II
+    // ship holds that hull's composite scrap (lib/inventoryWreckCutting.js rememberHull).
+    postfix(ctx, result, [scene, entity]) {
+      const wreck = result && result.success && result.data ? result.data.wreck : null;
+      if (!entity || entity.kind !== "ship" || entity.nativeNpc === true || !wreck || !(toInt(wreck.itemID) > 0)) return undefined;
+      lib("inventoryWreckCutting").rememberHull(wreck.itemID, entity.typeID);
+      return undefined;
+    },
+  });
+}
+
+// Reclamation missiles (lib/reclamationMissiles.js): a charge with a capture
+// warhead goes only at a wreck, and its hit frees a share of the wreck into a
+// canister instead of doing damage.
+const RECLAMATION_REFUSAL = "Reclamation missiles can only be fired at a wreck.";
+const REFUSAL_EVERY_MS = 10_000;
+
+function characterOfEntity(entity) {
+  if (!entity) return 0;
+  return toInt(entity.session && entity.session.characterID ? entity.session.characterID : entity.characterID ?? entity.pilotCharacterID);
+}
+
+function patchReclamation(api) {
+  const missiles = () => lib("reclamationMissiles");
+  const refusedAt = new Map();
+  const tellRefused = (attacker) => {
+    const characterID = characterOfEntity(attacker);
+    const now = Date.now();
+    if (characterID <= 0 || now - (refusedAt.get(characterID) || 0) < REFUSAL_EVERY_MS) return;
+    refusedAt.set(characterID, now);
+    notifyPilotText(attacker.session, RECLAMATION_REFUSAL);
+  };
+
+  // Module activation and every missile cycle ask this gate, before any
+  // aggression is recorded. A wreck goes on to the usual checks (a wreck has
+  // structure HP, so it passes them).
+  api.patch("space/runtime/weaponSnapshot", "isValidWeaponSnapshotTarget", {
+    prefix(ctx, [attacker, target, snapshot]) {
+      if (!snapshot || !missiles().isReclamationCharge(snapshot.chargeTypeID)) return undefined;
+      if (target && lib("wreckCutting").cuttableRecordOf(target)) {
+        // The warheads at work have the whole hull, so the launcher stops and the wreck goes when they are done.
+        return lib("reclamationCaptures").usedUp(target) ? api.skip(false) : undefined;
+      }
+      if (target) tellRefused(attacker);
+      return api.skip(false);
+    },
+  });
+
+  // The hit. It runs inside the scene's Evolve pass, where removals wait, so
+  // the missile is taken off here and the warhead's work (reserving its share
+  // of the wreck, then the timer in lib/reclamationCaptures.js) starts straight
+  // after the pass.
+  api.patch("space/runtime/missileEntity", "applyMissileHit", {
+    prefix(ctx, [scene, missile, target, options]) {
+      if (!scene || !missile || !target || missile.destroyed === true || missile.removed === true) return undefined;
+      const snapshot = missile.missileSnapshot || {};
+      const profile = missiles().profileForCharge(toInt(snapshot.chargeTypeID || missile.typeID));
+      if (!profile) return undefined;
+      const nowMs = Number.isFinite(Number(options && options.nowMs)) ? Number(options.nowMs) : scene.getCurrentSimTimeMs();
+      const missileModule = api.require("space/runtime/missileEntity");
+      scene.unregisterDynamicEntity(missile, {
+        nowMs,
+        delay: missileModule.MISSILE_HIT_REMOVAL_DELAY_TICKS,
+        missileHitExplosion: true,
+      });
+      // Grouped launchers fire one missile for the group, so the hit counts once for each.
+      const launchers = Math.max(1, Array.isArray(missile.launchModules) ? missile.launchModules.length : 1);
+      const hit = { ...profile, hpPerHit: profile.hpPerHit * launchers };
+      const sourceShipID = toInt(missile.sourceShipID);
+      const attacker = scene.getEntityByID(sourceShipID);
+      const characterID = characterOfEntity(attacker) || toInt(missile.ownerID);
+      lib("reclamationCaptures").begin({ scene, sourceShipID, characterID, targetID: toInt(target.itemID), profile: hit });
+      return api.skip({ impact: true, damageResult: null, destroyResult: null });
+    },
   });
 }
 
@@ -230,7 +305,7 @@ function hookSalvager(api) {
     // The wreck of a Tech II hull, or of an elite, commander or officer NPC,
     // holds composite scrap among its parts, whether or not CCP's roll came
     // up empty (lib/compositeScrap.js).
-    out.push(...lib("compositeScrap").scrapFor(toInt(cutRecord && cutRecord.sourceTypeID), random, {
+    out.push(...lib("compositeScrap").scrapFor(toInt(cutRecord && (cutRecord.hullTypeID || cutRecord.sourceTypeID)), random, {
       share: cutting().hullLeftShare(cutRecord),
       text: [ctx.faction, cutRecord && cutRecord.itemName, ctx.targetEntity && ctx.targetEntity.itemName].filter(Boolean).join(" "),
     }));
@@ -292,7 +367,7 @@ function hookSalvager(api) {
 
 function provideService(api) {
   const cutting = () => lib("wreckCutting");
-  api.provide("salvage", "1.1.0", {
+  api.provide("salvage", "1.2.0", {
     // Cutters and what they work on.
     isCutterType: (typeID) => lib("cuttingLaserCatalog").isCutterType(typeID),
     // Every cutter type: the three tech 1 cutters and the module family's.
@@ -307,6 +382,9 @@ function provideService(api) {
     // Hull panels and how much room they take.
     isPanelEntity: (entity) => cutting().isPanelEntity(entity),
     panelVolume: (entity) => cutting().panelVolume(entity),
+    // Reclamation missiles: the six charges, and whether a type is one (bots fit them to salvage at range).
+    reclamationChargeTypes: () => lib("reclamationMissiles").ALL.map((entry) => entry.typeID),
+    isReclamationCharge: (typeID) => lib("reclamationMissiles").isReclamationCharge(typeID),
     // Alloys.
     alloyTypeIDs: () => [...lib("cuttingLaserCatalog").ALLOY_TYPE_IDS],
     // Scrap a reprocessor breaks down: CCP's metal scraps and the composite scrap of advanced wrecks.
@@ -340,6 +418,7 @@ function patches(api) {
   patchCutters(api);
   patchLoot(api);
   patchWrecks(api);
+  patchReclamation(api);
   patchHolds(api);
   hookSalvager(api);
   provideService(api);
@@ -354,10 +433,14 @@ function init(api) {
   // 261130.2 and later refuse to save (and to convert).
   const moved = lib("wreckCutting").migrateWreckRecords();
   if (moved > 0) api.log.info(`moved the cutting state of ${moved} wrecks into the salvageWreckState table`);
+  // Reclamation warheads still at work through a hot reload carry on.
+  lib("reclamationCaptures").ensureTimer();
 }
 
 function dispose() {
-  // Nothing held: patches, hooks and the service are let go by the core.
+  // Patches, hooks and the service are let go by the core. The capture timer
+  // stops here; the captures in progress stay on globalThis for init to pick up.
+  try { lib("reclamationCaptures").stopTimer(); } catch (_) { /* nothing running */ }
 }
 
 module.exports = { patches, init, dispose, _testing: { cargoFullText, hasLocalBuild } };

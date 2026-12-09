@@ -8,6 +8,20 @@ This is the first mod built for Reverie's Module Manager. It is written as a des
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.5
+
+Version 0.5 adds reclamation missiles, which salvage a wreck from a distance. See [Reclamation missiles](#reclamation-missiles).
+
+- Six new charges carry a capture warhead: Reclamation Rocket, Light Missile, Heavy Assault Missile, Heavy Missile, Cruise Missile and Torpedo. They load into the ordinary launchers of their size.
+- Six new blueprints build them, 100 charges a run. They are sold wherever the matching Scourge blueprint is sold.
+- Each charge has two Tech II kinds, invented from its blueprint. Fury and Rage warheads take a larger share of the wreck with each hit and waste more of it. Precision and Javelin warheads take a smaller share, work longer and recover more.
+- The wreck of a ship killed in combat remembers its hull, so the wreck of a pilot's Tech II ship holds composite scrap.
+- Lock a wreck and fire. The warhead works the wreck for 10 to 30 seconds, by missile size, and the wreck's damage climbs while it works. Then the salvage is left in a Reclamation Canister beside the wreck. Fly to the canister and loot it.
+- New setting group "Reclamation missiles", with "Wreck HP per hit (multiplier)" and "Work time (multiplier)".
+- The `salvage` service is version 1.2.
+
+Close the EVE client before you update, so Client Data can add the new items to it.
+
 ## Version 0.4.1
 
 The `salvage` service gains `scrapTypeIDs()`, so Reverie's Field Assemblers and Deployables can find the scrap. With Field Assemblers 0.2.1 or later, the Field Reprocessor and the Mobile Field Refinery take composite scrap in space.
@@ -89,6 +103,8 @@ Both need every EVE client closed. A running game server takes the new and chang
 | `server/lib/salvageTables.js` | the salvaging extras |
 | `server/lib/salvageHoldRouting.js`, `salvageHoldLootRouting.js` | the Salvage Hold rules and the Loot All routing |
 | `server/lib/cutHelpers.js` | what a cutter needs from the mining runtime |
+| `server/lib/reclamationMissiles.js` | the six reclamation charges, their blueprints and the Reclamation Canister |
+| `server/lib/reclamationCaptures.js` | warheads at work: the work time, the damage shown, and the haul delivered |
 | `server/lib/game.js` | game modules through the core, the tunables and the player's settings |
 | `edits/*.js` | the text regions put into four game files (see [Game files it changes](#game-files-it-changes)) |
 | `defs/layer.js` | the type layer, built from the family and the catalog |
@@ -117,6 +133,8 @@ The manifest's `settings` block gives the mod a Configure button in the EveJS La
 | Cutting | Cutting speed (multiplier) | `cutSpeed` | `EVEJS_CUT_SPEED` | 1 |
 | Cutting, advanced | Salvage containers per cut wreck | `cutContainers` | `EVEJS_CUT_CONTAINERS` | 2 |
 | Cutting, advanced | Cut wreck lifetime (minutes) | `cutWreckMinutes` | `EVEJS_CUT_WRECK_HOLD_MINUTES` | 30 |
+| Reclamation missiles | Wreck HP per hit (multiplier) | `captureSpeed` | `EVEJS_CAPTURE_SPEED` | 1 |
+| Reclamation missiles | Work time (multiplier) | `captureTime` | `EVEJS_CAPTURE_TIME` | 1 |
 
 The probe checks that every field has a tunable and that every default is the code's own.
 
@@ -190,10 +208,53 @@ Which carbide you get follows who built the hull:
 - A Tech II frigate's wreck holds about 14 units of its carbide scrap and 3 of circuitry scrap. Reactor Core Scrap is rare on small hulls, and a battleship holds a few dozen units.
 - The scrap comes with the wreck's salvaged parts. A salvager brings it in from a plain wreck, and a cut wreck hands it out in its containers. A Wreck Breaker ruins half of it, as it does the parts.
 - A damaged wreck holds less, in step with its hull.
+- A pilot's or a bot's ship leaves a wreck that only names its race and size. When the ship is killed in combat the mod records the hull on the wreck (`inventoryWreckCutting.rememberHull`), and the scrap is counted from that hull. The wreck's metal still comes from the Tech I stand-in hull.
 - The Salvage Hold takes composite scrap.
 - The setting "Composites left in an advanced wreck (%)" changes the 3%. 0 turns composite scrap off.
 
 The code is in `server/lib/compositeScrap.js`.
+
+### Reclamation missiles
+
+Reclamation missiles salvage a wreck from as far away as the missile flies.
+
+- **Six charges** load into the ordinary launchers: Reclamation Rocket, Reclamation Light Missile, Reclamation Heavy Assault Missile, Reclamation Heavy Missile, Reclamation Cruise Missile and Reclamation Torpedo. Each is a copy of its Scourge charge with no damage, and the same flight time, speed and skill needs.
+- **Wrecks only.** Lock a wreck and fire. The launcher refuses any other target and says "Reclamation missiles can only be fired at a wreck."
+- **The warhead works the wreck.** On impact it reserves a share of the wreck's cutting HP, then works for a while. The wreck's damage climbs as it works.
+- **The haul is left in a Reclamation Canister** beside the wreck when the work time is up. Nothing goes to your ship. Every warhead you put into one wreck fills the same canister while that canister is in space.
+- **The wreck's cargo stays in the wreck.** Loot it as usual. A wreck worked down to 0 HP goes when its last warhead is done, and its cargo goes into a loot container.
+- **The haul** is alloys from the wreck's hull, plus a share of its salvage parts. A warhead is cruder than a cutter, so it frees less metal than a careful cut.
+- **Grouped launchers** fire one missile that carries the share of every launcher in the group.
+
+| Charge | Wreck HP per hit | Work time |
+|---|---|---|
+| Reclamation Rocket | 700 | 10 s |
+| Reclamation Light Missile | 1,000 | 12 s |
+| Reclamation Heavy Assault Missile | 2,000 | 15 s |
+| Reclamation Heavy Missile | 2,500 | 20 s |
+| Reclamation Cruise Missile | 6,000 | 25 s |
+| Reclamation Torpedo | 8,000 | 30 s |
+
+- Each level of Salvaging adds 5% to the HP per hit. No new skill is needed.
+- The warhead keeps 45% of a perfect cutter's plating minerals, 30% of the middle minerals and 10% of the core minerals as alloys. It brings back 60% of the salvage parts on the share it took.
+- "Wreck HP per hit (multiplier)" scales the HP per hit. "Work time (multiplier)" scales the work time. At 0 the haul arrives straight away.
+
+Each charge has two Tech II kinds. The numbers are multiples of the Tech I charge's.
+
+| Tech II kind | Charges | Wreck HP per hit | Work time | Plating, middle and core minerals kept | Salvage parts |
+|---|---|---|---|---|---|
+| Fury, Rage | light, heavy and cruise are Fury; rocket, heavy assault and torpedo are Rage | 1.6× | 1× | 34%, 22%, 6% | 40% |
+| Precision, Javelin | light, heavy and cruise are Precision; rocket, heavy assault and torpedo are Javelin | 0.7× | 1.3× | 60%, 45%, 20% | 85% |
+
+| Item | Built from |
+|---|---|
+| Reclamation charges | a blueprint copied from its Scourge blueprint, 100 charges a run |
+| Tech II reclamation charges | a blueprint invented from the Tech I reclamation blueprint, as the Scourge Tech II blueprints are from theirs |
+| Reclamation Canister | Cargo Container. It is never built or sold |
+
+The blueprints cost 1.5 times their Scourge blueprints, and they are stocked wherever those are.
+
+The code is in `server/lib/reclamationMissiles.js`, `server/lib/reclamationCaptures.js` and `wreckCutting.reserveCapture`.
 
 ### The tool family
 
@@ -296,6 +357,8 @@ Live tunables:
 | `EVEJS_SALVAGE_ALLOYS` | whether direct salvage gives alloys |
 | `EVEJS_SALVAGE_GEAR_LOOT` | whether salvage gear is in the NPC loot pools |
 | `EVEJS_NPC_ALLOY_LOOT` | alloys in wreck cargo |
+| `EVEJS_CAPTURE_SPEED` | multiplies the wreck HP each reclamation missile works loose |
+| `EVEJS_CAPTURE_TIME` | multiplies how long a reclamation warhead works |
 
 ## What it leaves to other mods
 
@@ -330,7 +393,7 @@ Salvage needs nothing from a partner mod. The partners below reach salvage, not 
 
 ### Provides
 
-Salvage provides the `salvage` 1.1 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
+Salvage provides the `salvage` 1.2 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
 
 | Call | Returns |
 |---|---|
@@ -344,6 +407,7 @@ Salvage provides the `salvage` 1.1 service for mods that read its data. Another 
 | `hullAlloys(minerals, share, random, scale)` | the alloys a share of those minerals forms |
 | `salvageHoldAccepts(typeID)`, `salvageHoldFree(characterID, shipItem)` | the Salvage Hold's rules and its free room |
 | `salvagerTypes()` | the salvager types in the family |
+| `reclamationChargeTypes()`, `isReclamationCharge(typeID)` | the reclamation charges, and whether a type is one (1.2) |
 | `moduleVariant(typeID)` | a family variant's place on the ladder (family, kind, tier, meta, shares and stats), or null |
 | `gm(body, context)` | the GM actions `wrecks`, `cut`, `salvage`, `debris` and `respawn` |
 
@@ -365,6 +429,8 @@ The patch layer reaches most of what salvage needs by wrapping exports. Where on
 | `space/modules/salvagerRuntime.js` | hands over the loot container and scene helpers a finished wreck needs | text region `edits/salvagerRuntime.exports.js`, a `reverieInternals` export |
 | `services/mining/miningDogma.js` | lets a cutter with no mining amount through the mining snapshot, since the layer swaps that amount for the cutter attributes | text region `edits/miningDogma.noYield.js`: hook `mining.allowNoYield` |
 | `space/runtime/combatDestruction.js` | guns finishing a wreck | patch on `destroyCombatEntity` |
+| `space/runtime/weaponSnapshot.js` | a reclamation missile fires only at a wreck | patch on `isValidWeaponSnapshotTarget` |
+| `space/runtime/missileEntity.js` | a reclamation missile's hit starts a capture and does no damage | patch on `applyMissileHit` |
 | `space/npc/npcLoot.js` | alloys in scavenger and hauler cargo, and the pool cache cleared when the gear setting changes | patch on `rollNpcLootEntries` |
 | `space/npc/npcLoot.js` | cutters and salvagers counted as modules in the loot tables' pools | text region `edits/npcLoot.selectorKind.js`: hook `loot.selectorKind` |
 | `services/inventory/specialShipHoldRegistry.js` | the Salvage Hold takes scrap | patches on `isSpecialShipHoldItemAllowed` and `getSpecialShipHoldRestrictionMessage` |
@@ -386,6 +452,11 @@ Later versions add these:
 |---|---|
 | Types | 992000–992139 (seven families of 20) |
 | Blueprints | 992500–992639 |
+| Reclamation charges | 992800–992805 |
+| Reclamation blueprints | 992810–992815 |
+| Tech II reclamation charges | 992830–992841 |
+| Tech II reclamation blueprints | 992850–992861 |
+| Reclamation Canister | 992820 |
 | Composite scrap | 992900–992905 |
 | Group | 990050 Hull Cutter |
 | Attributes | 7900–7904 |
@@ -400,6 +471,7 @@ It also edits CCP types, each listed under `edits.types` in `reverie.json`. Thos
 
 - No module state. A wreck's cutting state and a panel's alloys are in the game store's `salvageWreckState` table, keyed by wreck ID, or on the item's `customInfo.evejsWreckCut`.
 - Server code reloads live with `reverie reload reverie-salvage`.
+- Reclamation warheads at work are kept on `globalThis`, so a reload keeps them and their timer starts again. A server restart loses them, and the share of the wreck they had taken is gone with them.
 - A change to the type layer needs the client patch again, with the client closed. The server reads the layer and the ledger by mtime and drops its cached tables, so edits to existing types' names, groups and blueprints go live at once. New types go live too: each layer change raises a generation counter, and the core's region in `itemTypeRegistry.js` drops the type index when it sees a new one. Dogma edits to a type the server had already looked up are the exception: the fitting code caches each type's attributes and effects and nothing clears that cache, so the three CCP mining lasers that become cutters keep their mining laser dogma in fitting until the server restarts. Install the mod with the server stopped, as the trial does, or restart once after a live install. `test/workflow.js` checks a server started with the layer on.
 - A change to the client script needs a server start, because login delivery fixes its scripts at the first login, and then a fresh login.
 - The blueprints' market stock follows the mod live: the core syncs it at start, after a layer change and after a reload of this mod, so enabling or disabling the mod adds or removes the stock with no restart of the market server.

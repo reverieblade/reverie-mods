@@ -124,6 +124,9 @@ function recordOf(entity) {
     categoryID: toInt(type.categoryID ?? item.categoryID, 0),
     itemName: String(entity.itemName || item.itemName || type.name || "Wreck"),
     sourceTypeID,
+    // The hull the wreck really came from, when a kill recorded it (rememberHull). The stand-in
+    // still gives the hull's metal; this one says what composite scrap the wreck holds.
+    hullTypeID: toInt(saved.hullTypeID, 0),
     ownerID: toInt(item.ownerID, 0),
     systemID: toInt(entity.systemID, 0) || toInt(item.locationID, 0),
     position: { x: Number(position.x) || 0, y: Number(position.y) || 0, z: Number(position.z) || 0 },
@@ -148,6 +151,7 @@ function save(record) {
     const info = parseInfo(item);
     info[CUT_KEY] = {
       sourceTypeID: toInt(record.sourceTypeID, 0),
+      ...(toInt(record.hullTypeID, 0) > 0 ? { hullTypeID: toInt(record.hullTypeID, 0) } : {}),
       cutting: record.cutting || null,
       conditionState: record.conditionState || null,
     };
@@ -155,6 +159,21 @@ function save(record) {
     const keepUntil = Number(record.expiresAtMs) || 0;
     const expiresAtMs = Number(item.expiresAtMs) > 0 && keepUntil > Number(item.expiresAtMs) ? keepUntil : item.expiresAtMs;
     return { ...item, customInfo: JSON.stringify(info), expiresAtMs };
+  });
+}
+
+// A ship was killed and left this wreck: the wreck item is told which hull it was. The game's
+// wreck type only says the race and size ("Caldari Cruiser Wreck"), so without this a Cerberus
+// wreck would be read as a Caracal's and hold no composite scrap.
+function rememberHull(wreckItemID, shipTypeID) {
+  const itemID = toInt(wreckItemID, 0);
+  const hullTypeID = toInt(shipTypeID, 0);
+  if (itemID <= 0 || hullTypeID <= 0) return { success: false, errorMsg: "WRECK_NOT_FOUND" };
+  if (!isWreckItem(itemStore().findItemById(itemID))) return { success: false, errorMsg: "NOT_A_WRECK" };
+  return itemStore().updateInventoryItem(itemID, (item) => {
+    const info = parseInfo(item);
+    info[CUT_KEY] = { ...(info[CUT_KEY] || {}), hullTypeID };
+    return { ...item, customInfo: JSON.stringify(info) };
   });
 }
 
@@ -207,6 +226,7 @@ module.exports = {
   CUT_KEY,
   recordOf,
   save,
+  rememberHull,
   cargoOf,
   moveCargo,
   finish,

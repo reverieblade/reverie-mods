@@ -202,12 +202,22 @@ function createTypeLayer({ hooks, log }) {
   // bump the generation the item type registry checks (the core's region in itemTypeRegistry.js),
   // so its index of types, new ones included, is built again at the next lookup.
   const GENERATION = Symbol.for("reverie.typeLayer.generation");
+  // A game module's exports if this thread has loaded it, or null. Never loads it.
+  function loadedGameModule(...parts) {
+    let file = "";
+    try { file = require.resolve(path.join(paths.srcRoot, ...parts)); } catch (_) { return null; }
+    const cached = require.cache[file];
+    return cached && cached.loaded ? cached.exports : null;
+  }
   function applyLive() {
     seen = null;
     const state = read();
     const out = { active: state.active, reason: state.reason, cleared: [] };
-    try { require(path.join(paths.srcRoot, "services", "_shared", "referenceData")).clearReferenceCache(["itemTypes", "typeDogma"]); out.cleared.push("itemTypes", "typeDogma"); } catch (error) { out.referenceData = error.message; }
-    try { require(path.join(paths.srcRoot, "services", "industry", "industryStaticData")).clearIndustryStaticCaches(); out.cleared.push("industryBlueprints"); } catch (error) { out.industry = error.message; }
+    // Only a module this thread has already loaded has a cache to drop. Loading one here would
+    // open the game store in a worker thread, which takes the store's lease from the game thread
+    // and stops the server saving (core 0.6.1).
+    try { const reference = loadedGameModule("services", "_shared", "referenceData"); if (reference) { reference.clearReferenceCache(["itemTypes", "typeDogma"]); out.cleared.push("itemTypes", "typeDogma"); } } catch (error) { out.referenceData = error.message; }
+    try { const industry = loadedGameModule("services", "industry", "industryStaticData"); if (industry) { industry.clearIndustryStaticCaches(); out.cleared.push("industryBlueprints"); } } catch (error) { out.industry = error.message; }
     globalThis[GENERATION] = (Number(globalThis[GENERATION]) || 0) + 1;
     out.cleared.push("itemTypeRegistry");
     return out;

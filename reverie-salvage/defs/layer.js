@@ -20,7 +20,13 @@
 //   clientData  what client/scripts/salvage.py needs: the panels' models, every
 //               cutter type and the cutter group
 //   marketStock the six tech 1 blueprints, sold wherever the market sells
-//               Salvager I Blueprint (reverie-core/lib/marketStock.js)
+//               Salvager I Blueprint (reverie-core/lib/marketStock.js), and the
+//               reclamation missile blueprints wherever their Scourge ones are
+//   types       also the eighteen reclamation missiles, six Tech I and twelve
+//               Tech II (copies of the Scourge missiles with no damage), their
+//               blueprints and the Reclamation Canister
+//               (server/lib/reclamationMissiles.js)
+//   icons       also the reclamation missile's icon, on every charge and blueprint
 //
 // Message IDs (two per item, the description one after the name):
 //   9_710_000            the Hull Cutter group
@@ -31,6 +37,11 @@
 //   9_710_100 + 2n       family types, n = typeID - 992_000
 //   9_710_400 + 2n       family blueprints, n = typeID - 992_500
 //   9_710_800 + 2n       composite scrap, n = typeID - 992_900
+//   9_710_850 + 2i       the six reclamation missiles, i = typeID - 992_800
+//   9_710_870 + 2i       their blueprints, i = typeID - 992_810
+//   9_710_890            the Reclamation Canister
+//   9_710_900 + 2j       the twelve Tech II reclamation missiles, j their place in VARIANTS
+//   9_710_930 + 2j       their blueprints
 
 const path = require("path");
 
@@ -46,7 +57,17 @@ const MESSAGE = Object.freeze({
   familyType: 9_710_100,
   familyBlueprint: 9_710_400,
   compositeScrap: 9_710_800,
+  reclamationMissile: 9_710_850,
+  reclamationBlueprint: 9_710_870,
+  reclamationCanister: 9_710_890,
+  reclamationVariant: 9_710_900,
+  reclamationVariantBlueprint: 9_710_930,
 });
+
+// The damage attributes a reclamation missile sets to 0 (EM, explosive, kinetic, thermal), and
+// the three required-skill pairs its copy of the Scourge missile carries.
+const DAMAGE_ATTRIBUTES = Object.freeze([114, 116, 117, 118]);
+const SKILL_ATTRIBUTES = Object.freeze([[182, 277], [183, 278], [184, 279]]);
 
 const METAL_SCRAPS_TYPE_ID = 15331; // the composite scraps' template
 
@@ -65,6 +86,8 @@ const ICONS = Object.freeze({
   torch: { iconID: 1459, resource: "res:/ui/texture/icons/25_64_5.png", file: "client/assets/cutter_torch.png" },
   reclaimer: { iconID: 1460, resource: "res:/ui/texture/icons/25_64_6.png", file: "client/assets/cutter_reclaimer.png" },
   breacher: { iconID: 1461, resource: "res:/ui/texture/icons/25_64_7.png", file: "client/assets/cutter_breacher.png" },
+  // Every reclamation missile, Tech I and II, and its blueprint (tools/ClientMods/make_reclamation_icons.py).
+  reclamation: { iconID: 1158, resource: "res:/ui/texture/icons/27_64_7.png", file: "client/assets/reclamation_missile.png" },
 });
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -340,6 +363,103 @@ function build(ctx) {
     });
   }
 
+  // ---------------------------------------------------------------- reclamation missiles
+  // Each charge is a copy of the Scourge missile of its class with the damage taken off, so it
+  // keeps the launcher group, size, skills and flight; its blueprint is a copy of the Scourge
+  // blueprint making it (server/lib/reclamationMissiles.js). Tech I blueprints are sold where the
+  // Scourge ones are and invent the Tech II ones, as the Scourge blueprints invent theirs; Tech II
+  // blueprints come only from invention and take the Tech I reclamation charge where the Scourge
+  // recipe takes the Tech I Scourge charge.
+  const reclamation = lib("reclamationMissiles");
+  const reclamationIcon = ICONS.reclamation.iconID;
+  const byTemplateBlueprint = new Map(reclamation.ALL.map((charge) => [charge.templateBlueprintTypeID, charge]));
+  const parentOf = (charge) => (charge.parent ? reclamation.CLASSES.find((entry) => entry.key === charge.parent) : null);
+  reclamation.ALL.forEach((charge) => {
+    const t2 = charge.techLevel === 2;
+    const index = t2 ? reclamation.VARIANTS.indexOf(charge) : reclamation.CLASSES.indexOf(charge);
+    const parent = parentOf(charge);
+    const source = rowOf(charge.templateTypeID);
+    const sourceDogma = dogmaOf(charge.templateTypeID);
+    const basePrice = Math.round((Number(source.basePrice) || 0) * 1.5);
+    const zeroDamage = Object.fromEntries(DAMAGE_ATTRIBUTES.map((id) => [id, 0]));
+    const skills = {};
+    for (const [skillAttribute, levelAttribute] of SKILL_ATTRIBUTES) {
+      const skillTypeID = Number((sourceDogma.attributes || {})[skillAttribute]);
+      if (skillTypeID > 0) skills[String(skillTypeID)] = Number((sourceDogma.attributes || {})[levelAttribute]) || 1;
+    }
+    // A Tech II charge is a variation of its Tech I reclamation charge, not of Scourge.
+    const ladder = parent ? { variationParentTypeID: parent.typeID } : {};
+    const chargeMessage = (t2 ? MESSAGE.reclamationVariant : MESSAGE.reclamationMissile) + index * 2;
+    types.push({
+      typeID: charge.typeID,
+      cloneFrom: charge.templateTypeID,
+      client: { ...named(chargeMessage, charge.name, charge.description), published: true, basePrice, iconID: reclamationIcon, ...ladder },
+      row: { ...source, typeID: charge.typeID, name: charge.name, published: true, basePrice, iconID: reclamationIcon },
+      dogma: dogmaWith(sourceDogma, charge.typeID, charge.name, zeroDamage),
+      skills: Object.keys(skills).length ? skills : null,
+    });
+
+    const blueprintRow = rowOf(charge.templateBlueprintTypeID);
+    const blueprintDefinition = ctx.blueprint(charge.templateBlueprintTypeID);
+    if (!blueprintDefinition) throw new Error(`blueprint ${charge.templateBlueprintTypeID} has no definition`);
+    const blueprintName = `${charge.name} Blueprint`;
+    const blueprintPrice = Math.round((Number(blueprintRow.basePrice) || 0) * (t2 ? 1 : 1.5));
+    const description = `This blueprint is used to manufacture the ${charge.name}. ${charge.description.split("\n")[0]}`;
+    const blueprintMessage = (t2 ? MESSAGE.reclamationVariantBlueprint : MESSAGE.reclamationBlueprint) + index * 2;
+    types.push({
+      typeID: charge.blueprintTypeID,
+      cloneFrom: charge.templateBlueprintTypeID,
+      client: { ...named(blueprintMessage, blueprintName, description), published: true, basePrice: blueprintPrice, iconID: reclamationIcon },
+      row: { ...blueprintRow, typeID: charge.blueprintTypeID, name: blueprintName, published: true, basePrice: blueprintPrice, iconID: reclamationIcon },
+      dogma: ctx.typeDogma(charge.templateBlueprintTypeID)
+        ? dogmaWith(ctx.typeDogma(charge.templateBlueprintTypeID), charge.blueprintTypeID, blueprintName, {})
+        : null,
+      skills: {},
+    });
+    if (!t2) marketStock.push({ typeID: charge.blueprintTypeID, like: charge.templateBlueprintTypeID, basePrice: blueprintPrice });
+    const activities = clone(blueprintDefinition.activities || {});
+    // A Tech I blueprint invents the Tech II reclamation blueprints in place of the Scourge ones;
+    // a Tech II blueprint invents nothing.
+    if (activities.invention && !t2) {
+      activities.invention.products = (activities.invention.products || [])
+        .filter((product) => byTemplateBlueprint.has(Number(product.typeID)))
+        .map((product) => ({ ...product, typeID: byTemplateBlueprint.get(Number(product.typeID)).blueprintTypeID }));
+      if (!activities.invention.products.length) delete activities.invention;
+    } else {
+      delete activities.invention;
+    }
+    if (!activities.manufacturing) throw new Error(`blueprint ${charge.templateBlueprintTypeID} manufactures nothing`);
+    activities.manufacturing.products = (activities.manufacturing.products || [{ quantity: 100 }])
+      .slice(0, 1).map((product) => ({ ...product, typeID: charge.typeID }));
+    if (parent) {
+      activities.manufacturing.materials = (activities.manufacturing.materials || []).map((material) =>
+        (Number(material.typeID) === parent.templateTypeID ? { ...material, typeID: parent.typeID } : material));
+    }
+    blueprints.push({
+      blueprintTypeID: charge.blueprintTypeID,
+      cloneFrom: charge.templateBlueprintTypeID,
+      definition: {
+        ...clone(blueprintDefinition),
+        blueprintTypeID: charge.blueprintTypeID, blueprintName,
+        productTypeID: charge.typeID, productName: charge.name,
+        published: true, activities,
+      },
+      client: { activities, maxProductionLimit: blueprintDefinition.maxProductionLimit },
+    });
+  });
+  // The canister a capture leaves, a copy of Cargo Container.
+  const canister = reclamation.CANISTER;
+  const canisterRow = rowOf(canister.templateTypeID);
+  const canisterDogma = ctx.typeDogma(canister.templateTypeID);
+  types.push({
+    typeID: canister.typeID,
+    cloneFrom: canister.templateTypeID,
+    client: { ...named(MESSAGE.reclamationCanister, canister.name, canister.description), published: true, marketGroupID: null, basePrice: 0 },
+    row: { ...canisterRow, typeID: canister.typeID, name: canister.name, published: true, marketGroupID: null, basePrice: 0 },
+    dogma: canisterDogma ? dogmaWith(canisterDogma, canister.typeID, canister.name, {}) : null,
+    skills: null,
+  });
+
   return {
     groups,
     attributes,
@@ -359,6 +479,8 @@ function build(ctx) {
       panels: clientPanels,
       cutters: family.variants().filter((variant) => variant.kind === "cutter").map((variant) => variant.typeID),
       cutterGroup: cutterGroup.groupID,
+      // Every reclamation charge and its warhead style, for its look in flight (salvage.py).
+      reclamation: Object.fromEntries(reclamation.ALL.map((charge) => [String(charge.typeID), charge.style || "standard"])),
     },
   };
 }

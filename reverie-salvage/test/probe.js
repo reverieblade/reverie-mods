@@ -12,10 +12,22 @@ const own = (name) => require(path.join(__dirname, "..", "server", "lib", name))
 const WRAPPED = Symbol.for("reverie.wrapped");
 
 let failures = 0;
+const pending = [];
+function failed(name, error) {
+  failures += 1;
+  console.log(`FAIL  ${name}\n      ${String(error && error.stack || error).split("\n").join("\n      ")}`);
+}
+// A check that returns a promise is reported when it settles; the probe waits for all of them.
 function check(name, fn) {
-  try { fn(); console.log(`ok    ${name}`); } catch (error) {
-    failures += 1;
-    console.log(`FAIL  ${name}\n      ${String(error && error.stack || error).split("\n").join("\n      ")}`);
+  try {
+    const out = fn();
+    if (out && typeof out.then === "function") {
+      pending.push(out.then(() => console.log(`ok    ${name}`), (error) => failed(name, error)));
+      return;
+    }
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    failed(name, error);
   }
 }
 // Swap one export for a spy for the length of fn.
@@ -63,6 +75,8 @@ check("every patched export is wrapped", () => {
   assert.ok(mining.executeMiningCycle[WRAPPED], "executeMiningCycle");
   assert.ok(game("space/npc/npcLoot").rollNpcLootEntries[WRAPPED], "rollNpcLootEntries");
   assert.ok(game("space/runtime/combatDestruction").destroyCombatEntity[WRAPPED], "destroyCombatEntity");
+  assert.ok(game("space/runtime/weaponSnapshot").isValidWeaponSnapshotTarget[WRAPPED], "isValidWeaponSnapshotTarget");
+  assert.ok(game("space/runtime/missileEntity").applyMissileHit[WRAPPED], "applyMissileHit");
   const holds = game("services/inventory/specialShipHoldRegistry");
   assert.ok(holds.isSpecialShipHoldItemAllowed[WRAPPED], "isSpecialShipHoldItemAllowed");
   assert.ok(holds.getSpecialShipHoldRestrictionMessage[WRAPPED], "getSpecialShipHoldRestrictionMessage");
@@ -138,7 +152,8 @@ check("the launcher's Configure form (preferences.json) sets the tunables, live"
   const fields = manifest.settings.fields;
   // Every form field has a tunable, and every default is the code's own.
   const defaults = { EVEJS_SALVAGE_CHANCE_BONUS: 15, EVEJS_SALVAGE_EMPTY_FACTOR: 0.35, EVEJS_SALVAGE_SCRAP: 1, EVEJS_SALVAGE_ALLOYS: 0,
-    EVEJS_SALVAGE_HULL_RECOVERY: 0, EVEJS_SALVAGE_COMPOSITES: 0.03, EVEJS_CUT_SPEED: 1, EVEJS_CUT_RECOVERY: 0.2, EVEJS_CUT_CONTAINERS: 2, EVEJS_CUT_WRECK_HOLD_MINUTES: 30 };
+    EVEJS_SALVAGE_HULL_RECOVERY: 0, EVEJS_SALVAGE_COMPOSITES: 0.03, EVEJS_CUT_SPEED: 1, EVEJS_CUT_RECOVERY: 0.2, EVEJS_CUT_CONTAINERS: 2, EVEJS_CUT_WRECK_HOLD_MINUTES: 30,
+    EVEJS_CAPTURE_SPEED: 1, EVEJS_CAPTURE_TIME: 1 };
   for (const field of fields) {
     const entry = settings.PREFERENCES[field.key[0]];
     assert.ok(entry, `${field.id} has no tunable`);
@@ -214,6 +229,155 @@ check("guns on a native wreck destroy it through the wreck service", () => {
   });
 });
 
+check("a reclamation missile goes only at a wreck, and nothing else changes for other missiles", () => {
+  const snapshots = game("space/runtime/weaponSnapshot");
+  const cutting = own("wreckCutting");
+  const told = [];
+  const attacker = { itemID: 1, session: { characterID: 140000001, sendNotification: (...args) => told.push(args) } };
+  const ship = { itemID: 2, kind: "ship" };
+  const wreck = { itemID: 3, kind: "wreck" };
+  spyOn(cutting, "cuttableRecordOf", (entity) => (entity === wreck ? { wreckID: 3 } : null), () => {
+    // At a ship: refused, and the pilot told once in a while, not on every cycle.
+    assert.strictEqual(snapshots.isValidWeaponSnapshotTarget(attacker, ship, { family: "missileLauncher", chargeTypeID: 992800 }), false);
+    assert.strictEqual(snapshots.isValidWeaponSnapshotTarget(attacker, ship, { family: "missileLauncher", chargeTypeID: 992805 }), false);
+    assert.strictEqual(told.length, 1, "the refusal was not said once");
+    assert.match(JSON.stringify(told[0]), /can only be fired at a wreck/);
+    // At no target at all: refused quietly.
+    assert.strictEqual(snapshots.isValidWeaponSnapshotTarget(attacker, null, { family: "missileLauncher", chargeTypeID: 992801 }), false);
+  });
+  // An ordinary missile is not asked about wrecks (the original answers; this one has no health).
+  spyOn(cutting, "cuttableRecordOf", () => { throw new Error("asked about a Scourge Rocket"); }, () => {
+    snapshots.isValidWeaponSnapshotTarget(attacker, { itemID: 4 }, { family: "missileLauncher", chargeTypeID: 266 });
+  });
+});
+
+check("a reclamation missile's hit starts a capture instead of doing damage, after the Evolve pass", async () => {
+  const missiles = game("space/runtime/missileEntity");
+  const cutting = own("wreckCutting");
+  const captures = own("reclamationCaptures");
+  const removed = [];
+  const wreck = { itemID: 3, kind: "wreck", position: { x: 0, y: 0, z: 0 } };
+  const attacker = { itemID: 1, session: { characterID: 140000001 } };
+  const sent = [];
+  const watcher = { sendNotification: (...args) => sent.push(args) };
+  const scene = {
+    systemID: 30000142,
+    sessions: new Map([[7, watcher], [8, {}]]),
+    getEntityByID: (id) => ({ 1: attacker, 3: wreck })[id] || null,
+    getCurrentSimTimeMs: () => 9000,
+    unregisterDynamicEntity: (entity, options) => removed.push([entity, options]),
+  };
+  const missile = { itemID: 50, typeID: 992803, sourceShipID: 1, launchModules: [11, 12], missileSnapshot: { chargeTypeID: 992803, family: "missileLauncher" } };
+  const reserved = [];
+  const before = cutting.reserveCapture;
+  cutting.reserveCapture = (...args) => {
+    reserved.push(args);
+    return { success: true, data: { characterID: 140000001, entries: [{ itemType: 11725, quantity: 4 }], hpBefore: 6000, hpAfter: 1000, hpMax: 6000 } };
+  };
+  try {
+    const result = missiles.applyMissileHit(scene, missile, wreck, { nowMs: 8000 });
+    assert.deepStrictEqual(result, { impact: true, damageResult: null, destroyResult: null });
+    assert.strictEqual(removed.length, 1);
+    assert.strictEqual(removed[0][1].missileHitExplosion, true);
+    assert.strictEqual(reserved.length, 0, "the warhead reserved its share inside the Evolve pass");
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.strictEqual(reserved.length, 1);
+    const [, who, target, profile, , options] = reserved[0];
+    assert.strictEqual(who, attacker);
+    assert.strictEqual(target, wreck);
+    // Two grouped heavy launchers: twice a heavy missile's 2500, over a heavy missile's work time.
+    assert.strictEqual(profile.hpPerHit, 5000);
+    assert.strictEqual(profile.captureSeconds, 20);
+    assert.strictEqual(options.characterID, 140000001);
+    const [capture] = captures.pending();
+    assert.ok(capture, "no capture in progress");
+    assert.strictEqual(capture.hpChunk, 5000);
+    assert.strictEqual(capture.endMs - capture.startMs, 20000);
+    assert.deepStrictEqual(capture.entries, [{ itemType: 11725, quantity: 4 }]);
+    // Every pilot in the system hears that the warhead has taken hold, so a client with the wreck
+    // on its grid can draw it at work.
+    assert.strictEqual(sent.length, 1, "the capture was not announced");
+    const [eventName, , [text]] = sent[0];
+    assert.strictEqual(eventName, "OnReverieSalvageCapture");
+    assert.deepStrictEqual(JSON.parse(text), { event: "start", captureID: capture.id, wreckID: 3, shipID: 1, seconds: 20, size: 1, style: "standard" });
+    const fury = captures._testing.lookOf({ id: 9, wreckID: 3, shipID: 1, startMs: 0, endMs: 26000 }, "cruiseFury");
+    assert.strictEqual(fury.style, "heavy");
+    assert.strictEqual(fury.size, 1.3);
+    assert.strictEqual(captures._testing.lookOf({ id: 9, startMs: 0, endMs: 0 }, "rocketJavelin").style, "fine");
+  } finally {
+    cutting.reserveCapture = before;
+    captures.stopTimer();
+    captures._testing.state().captures = [];
+  }
+});
+
+check("a finished capture shows the damage as it works, then hands the haul over and finishes a used-up wreck", () => {
+  const cutting = own("wreckCutting");
+  const captures = own("reclamationCaptures");
+  const shown = [];
+  const finished = [];
+  const canisters = [];
+  const wreck = { itemID: 3, conditionState: { damage: 0 } };
+  const sent = [];
+  const scene = { systemID: 30000142, sessions: new Map([[7, { sendNotification: (...args) => sent.push(args) }]]),
+    getEntityByID: (id) => (id === 3 ? wreck : null), getCurrentSimTimeMs: () => 1 };
+  const swaps = {
+    captureWreckState: () => ({ hpLeft: 0, hpMax: 1000 }),
+    broadcastDamage: (s, entity, damage) => { shown.push(damage); entity.conditionState = { damage }; },
+    finishWreck: (s, entity, wreckID) => finished.push(wreckID),
+    spawnSalvageContainer: (s, where, record, entries) => { canisters.push(entries); return 77; },
+  };
+  const before = Object.fromEntries(Object.keys(swaps).map((key) => [key, cutting[key]]));
+  Object.assign(cutting, swaps);
+  try {
+    // The ship has gone, so the whole haul goes in a canister by the wreck.
+    captures._testing.state().captures = [{ id: 1, scene, systemID: 30000142, wreckID: 3, shipID: 1, characterID: 140000001,
+      entries: [{ itemType: 11725, quantity: 4 }], hpChunk: 1000, position: { x: 0, y: 0, z: 0 }, radius: 50, startMs: 0, endMs: 10000 }];
+    captures.tick(5000);
+    assert.ok(Math.abs(shown[0] - 0.5) < 1e-9, `halfway shows ${shown[0]}`);
+    assert.deepStrictEqual(finished, [], "the wreck went while a warhead was at work");
+    captures.tick(10000);
+    assert.deepStrictEqual(canisters, [[{ itemType: 11725, quantity: 4 }]]);
+    assert.deepStrictEqual(finished, [3]);
+    assert.deepStrictEqual(captures.pending(), []);
+    assert.deepStrictEqual(sent.map(([name, , [body]]) => [name, JSON.parse(body)]),
+      [["OnReverieSalvageCapture", { event: "end", captureID: 1, wreckID: 3, shipID: 1 }]]);
+    const text = captures._testing.deliveryText({ warheads: 1, left: 3 });
+    assert.strictEqual(text, "Your reclamation warhead left 3 units of salvage in a Reclamation Canister beside the wreck.");
+  } finally {
+    Object.assign(cutting, before);
+    captures.stopTimer();
+    captures._testing.state().captures = [];
+  }
+});
+
+check("a capture takes whole units of each stack at its share", () => {
+  const { takeStackShare, mergeEntries } = own("wreckCutting")._testing;
+  const { taken, kept } = takeStackShare([{ itemType: 25588, quantity: 10 }, { itemType: 25589, quantity: 1 }], 0.25, () => 0.9);
+  assert.deepStrictEqual(taken, [{ itemType: 25588, quantity: 2 }]);
+  assert.deepStrictEqual(kept, [{ itemType: 25588, quantity: 8 }, { itemType: 25589, quantity: 1 }]);
+  assert.deepStrictEqual(takeStackShare([{ itemType: 25589, quantity: 1 }], 0.25, () => 0.1).taken, [{ itemType: 25589, quantity: 1 }]);
+  assert.deepStrictEqual(mergeEntries([[{ itemType: 11725, quantity: 2 }], [{ itemType: 11725, quantity: 3 }, { itemType: 1, quantity: 0 }]]),
+    [{ itemType: 11725, quantity: 5 }]);
+  const catalog = own("reclamationMissiles");
+  assert.strictEqual(catalog.CLASSES.length, 6);
+  assert.strictEqual(catalog.VARIANTS.length, 12);
+  assert.strictEqual(new Set(catalog.ALL.map((entry) => entry.typeID)).size, 18, "two charges share a type ID");
+  assert.strictEqual(catalog.profileForCharge(992800).hpPerHit, 700);
+  assert.strictEqual(catalog.profileForCharge(266), null);
+  assert.ok(catalog.profileForCharge(992805).commonReach < 0.6, "a capture reaches as far as a careful cut");
+  // Tech II sidegrades: Rage takes more of the wreck and frees less of it; Javelin the reverse.
+  const rage = catalog.profileForCharge(992830);
+  const javelin = catalog.profileForCharge(992831);
+  const rocket = catalog.profileForCharge(992800);
+  assert.strictEqual(rage.hpPerHit, 1120);
+  assert.ok(rage.commonReach < rocket.commonReach && rage.partsFactor < rocket.partsFactor, "Rage is not cruder");
+  assert.ok(javelin.hpPerHit < rocket.hpPerHit && javelin.captureSeconds > rocket.captureSeconds, "Javelin is not slower");
+  assert.ok(javelin.commonReach > rocket.commonReach && javelin.partsFactor > rocket.partsFactor, "Javelin is not finer");
+  assert.strictEqual(catalog.classForType(992832).name, "Reclamation Fury Light Missile");
+  assert.ok(catalog.classForType(992841).description.startsWith("An ultra-heavy capture torpedo."), "the Tech II text lost its Tech I paragraph");
+});
+
 check("the salvage service answers for other mods and bots", () => {
   const service = core.services.use("salvage", "1");
   assert.ok(service, "no salvage service");
@@ -263,15 +427,30 @@ check("the composed type layer reaches the server's tables through the core's ho
   assert.ok(layer.mods.some((mod) => mod.id === "reverie-salvage"), "salvage has no layer");
   // Every tech 1 cutter blueprint is sold where Salvager I Blueprint is, priced against it.
   const stock = new Map(layer.marketStock.map((entry) => [entry.typeID, entry]));
-  const t1Family = [...stock.keys()].filter((id) => id >= 992500);
+  const reclamationBlueprints = own("reclamationMissiles").CLASSES.map((entry) => entry.blueprintTypeID);
+  const t1Family = [...stock.keys()].filter((id) => id >= 992500 && !reclamationBlueprints.includes(id));
   assert.deepStrictEqual([28751, 22922, 28749].map((id) => stock.has(id)), [true, true, true], "an original cutter blueprint is not stocked");
   assert.strictEqual(t1Family.length, 3, `family tech 1 blueprints stocked: ${t1Family}`);
-  assert.strictEqual(layer.marketStock.length, 6);
+  assert.strictEqual(layer.marketStock.length, 12);
   for (const entry of layer.marketStock) {
+    assert.strictEqual(entry.mod, "reverie-salvage");
+    if (reclamationBlueprints.includes(entry.typeID)) continue;
     assert.strictEqual(entry.like, 25862);
     assert.strictEqual(entry.likeBasePrice, 332640);
-    assert.strictEqual(entry.mod, "reverie-salvage");
   }
+  // Each Tech I reclamation missile blueprint is sold where its Scourge blueprint is; Tech II ones never.
+  own("reclamationMissiles").CLASSES.forEach((charge) => {
+    assert.strictEqual(stock.get(charge.blueprintTypeID).like, charge.templateBlueprintTypeID, charge.name);
+  });
+  own("reclamationMissiles").VARIANTS.forEach((charge) => assert.ok(!stock.has(charge.blueprintTypeID), `${charge.name} Blueprint is on the market`));
+  // The reclamation icon is in the layer, and every charge and blueprint wears it.
+  assert.ok(layer.icons.some((icon) => Number(icon.iconID) === 1158), "no reclamation icon in the layer");
+  // The client knows every reclamation charge and its warhead style, for its look in flight.
+  const styles = (layer.clientData || {})["reverie-salvage"].reclamation;
+  assert.strictEqual(Object.keys(styles).length, 18);
+  assert.strictEqual(styles["992803"], "standard");
+  assert.strictEqual(styles["992836"], "heavy");
+  assert.strictEqual(styles["992837"], "fine");
   assert.strictEqual(stock.get(28751).basePrice, 332640);
   assert.strictEqual(stock.get(22922).basePrice, 415800);
   assert.strictEqual(stock.get(t1Family[0]).basePrice, 498960);
@@ -315,6 +494,45 @@ check("the composed type layer reaches the server's tables through the core's ho
     assert.strictEqual(industry.getBlueprintDefinitionByProductTypeID(992005).blueprintTypeID, 992505);
     assert.ok(industry.getBlueprintDefinitionByTypeID(992580), "no Field Reclaimer I Blueprint");
 
+    // Reclamation missiles: copies of the Scourge missiles in their launcher groups, with no
+    // damage, made 100 a run from copies of the Scourge blueprints; and the canister.
+    const reclamation = own("reclamationMissiles");
+    for (const charge of reclamation.ALL) {
+      const missileRow = row(charge.typeID);
+      assert.strictEqual(missileRow.name, charge.name);
+      assert.strictEqual(missileRow.groupID, row(charge.templateTypeID).groupID, `${charge.name} left its launcher group`);
+      assert.strictEqual(Number(missileRow.iconID), 1158, `${charge.name} has icon ${missileRow.iconID}`);
+      assert.strictEqual(Number(row(charge.blueprintTypeID).iconID), 1158, `${charge.name} Blueprint has icon ${row(charge.blueprintTypeID).iconID}`);
+      const attributes = dogma.typesByTypeID[String(charge.typeID)].attributes;
+      for (const id of ["114", "116", "117", "118"]) assert.strictEqual(Number(attributes[id]), 0, `${charge.name} deals damage ${id}`);
+      assert.ok(Number(attributes["37"]) > 0, `${charge.name} has no velocity`);
+      const definition = industry.getBlueprintDefinitionByTypeID(charge.blueprintTypeID);
+      assert.ok(definition, `no ${charge.name} Blueprint`);
+      assert.strictEqual(definition.productTypeID, charge.typeID);
+      assert.strictEqual(industry.getBlueprintDefinitionByProductTypeID(charge.typeID).blueprintTypeID, charge.blueprintTypeID);
+      const template = industry.getBlueprintDefinitionByTypeID(charge.templateBlueprintTypeID);
+      assert.strictEqual(definition.activities.manufacturing.products[0].quantity, template.activities.manufacturing.products[0].quantity,
+        `${charge.name} Blueprint makes a different run than its Scourge blueprint`);
+      const invention = definition.activities && definition.activities.invention;
+      if (charge.techLevel === 2) {
+        assert.ok(!invention, `${charge.name} Blueprint invents`);
+        // CCP's Tech II recipe, which takes no Tech I missile (if it took the Scourge one, the
+        // layer would put the Tech I reclamation charge in its place).
+        const parent = reclamation.CLASSES.find((entry) => entry.key === charge.parent);
+        const inputs = definition.activities.manufacturing.materials.map((material) => Number(material.typeID));
+        assert.ok(inputs.length > 0, `${charge.name} is built from nothing`);
+        assert.ok(!inputs.includes(parent.templateTypeID), `${charge.name} is built from Scourge`);
+      } else {
+        // A Tech I blueprint invents its two Tech II reclamation blueprints.
+        const products = (invention && invention.products || []).map((product) => Number(product.typeID)).sort();
+        const expected = reclamation.VARIANTS.filter((entry) => entry.parent === charge.key).map((entry) => entry.blueprintTypeID).sort();
+        assert.deepStrictEqual(products, expected, `${charge.name} Blueprint invents ${products}`);
+      }
+    }
+    assert.strictEqual(industry.getBlueprintDefinitionByProductTypeID(266).blueprintTypeID, 1220, "the Scourge Rocket lost its blueprint");
+    assert.strictEqual(registry.resolveItemByTypeID(992820).name, "Reclamation Canister");
+    assert.strictEqual(row(992820).groupID, row(23).groupID);
+
     // Composite scrap: only the wreck of an advanced hull holds any, and it reprocesses into composites.
     const scrap = own("compositeScrap");
     scrap.resetCache();
@@ -355,5 +573,7 @@ check("the composed type layer reaches the server's tables through the core's ho
   assert.strictEqual(registry.resolveItemByTypeID(5241).name, "Dual Diode Mining Laser I");
 });
 
-console.log(failures ? `${failures} failed` : "probe passed");
-process.exit(failures ? 1 : 0);
+Promise.all(pending).then(() => {
+  console.log(failures ? `${failures} failed` : "probe passed");
+  process.exit(failures ? 1 : 0);
+});
