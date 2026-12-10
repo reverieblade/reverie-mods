@@ -2,7 +2,7 @@
 
 Reverie's Spawn Rules makes the pirates in asteroid belts follow EVE's rules. Without it, a pirate can attack you in a belt in a 0.9 or 1.0 system, a faction commander can appear in high security, and five regions have the wrong pirates.
 
-It needs Reverie's Core. It adds no items and changes nothing in the client.
+You need Reverie Core. Spawn Rules adds no items and changes nothing in the client.
 
 ## What changes
 

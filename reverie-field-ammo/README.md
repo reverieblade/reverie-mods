@@ -2,7 +2,7 @@
 
 Reverie's Field Ammunition lets you design your own ammunition and build it in space. You choose one part for each slot of a round at the Ammunition Workbench, and the Munitions Field Assembler rebuilds Tech I ammunition into your design from materials in your holds. There are no blueprints. There are 5,424 rounds, or 8,484 with Reverie's Ship Fuel, and every part trades one strength for another.
 
-It needs Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler.
+You need Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler.
 
 ## What you can build
 

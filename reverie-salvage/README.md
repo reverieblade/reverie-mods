@@ -28,7 +28,7 @@ The `salvage` service gains `scrapTypeIDs()`, so Reverie's Field Assemblers and 
 
 ## Version 0.4
 
-Version 0.4 adds composite scrap. It needs Reverie Core 0.5.0 and Reverie Client Data, and it works with or without the other Reverie mods.
+Version 0.4 adds composite scrap. You need Reverie Core 0.5.0 and Reverie Client Data, and the mod works with or without the other Reverie mods.
 
 - The wreck of a Tech II ship holds a few percent of the moon composites the hull was built from, as six new scrap items. Elite, commander and officer NPC wrecks hold some too. See [Composite scrap](#composite-scrap).
 - Reprocess the scrap at any reprocessing facility to get the composites.
