@@ -40,6 +40,8 @@ const SETTINGS_CHECK_MS = 60_000;
 // Up to this many new blueprint rows, the market server is told about each one, which also
 // refreshes an order book a pilot already has open. Past it, one row a station is touched.
 const TOUCH_EACH = 200;
+// The quantity of a row placed at a set of stations when the market sells nothing like it.
+const PLACED_QUANTITY = 1000;
 
 const DEFAULT_BLUEPRINTS = {
   enabled: () => blueprintStock.enabled(),
@@ -88,13 +90,31 @@ function resolveDatabase(reported) {
 //   wanted: [{ typeID, like, basePrice, likeBasePrice, mod }]
 //   rows:   the ledger's rows for this database, [{ stationID, typeID, mod }]
 // Returns { added: [rows], removing: [rows], rows: [ledger rows kept and added], gone }.
-function planAndInsert(db, wanted, rows) {
+//
+// An entry with `at` names a set of stations (blueprintStock.stationsAt, "schools") and is sold
+// at every station of the set, whether or not the seed stocks anything there. Its price is what
+// `like` sells for in this market (the average of each selling region's lowest price) times the
+// ratio of base prices, or its own base price when nobody sells `like`. Such rows carry `at` in
+// the ledger. Where the database has the market server's summary tables, the summaries are
+// written with the rows, and the caller touches one row a station (`bulk` on the added row).
+//   options.stationsAt   (set) => [npcStations() rows]
+// Also returns `stations`: the station IDs this call added to the market's own station list.
+function planAndInsert(db, wanted, rows, { stationsAt = () => [] } = {}) {
+  const summaries = blueprintStock.hasSummaryTables(db);
+  const refresh = summaries ? blueprintStock.summaryStatements(db) : null;
+  const addStation = summaries ? db.prepare(`INSERT OR IGNORE INTO stations
+    (station_id, solar_system_id, constellation_id, region_id, station_name, security) VALUES (?, ?, ?, ?, ?, ?)`) : null;
+  const sets = new Map();
+  const setOf = (name) => {
+    if (!sets.has(name)) sets.set(name, new Map((stationsAt(name) || []).map((station) => [Number(station.stationID), station])));
+    return sets.get(name);
+  };
   const exists = db.prepare("SELECT 1 FROM seed_stock WHERE station_id = ? AND type_id = ?");
   const stationsOf = db.prepare(`SELECT station_id, solar_system_id, constellation_id, region_id, price, initial_quantity
     FROM seed_stock WHERE type_id = ? AND quantity > 0 ORDER BY station_id`);
   const insert = db.prepare(`INSERT INTO seed_stock (station_id, solar_system_id, constellation_id, region_id, type_id,
     price, quantity, initial_quantity, price_version, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`);
-  const out = { added: [], removing: [], rows: [], gone: 0 };
+  const out = { added: [], removing: [], rows: [], gone: 0, stations: [] };
   const wantedTypes = new Map(wanted.map((entry) => [Number(entry.typeID), entry]));
   db.transaction(() => {
     const owned = new Set();
@@ -102,14 +122,47 @@ function planAndInsert(db, wanted, rows) {
       // A reseed took it away; it is added again below if it is still wanted.
       if (!exists.get(row.stationID, row.typeID)) { out.gone += 1; continue; }
       const entry = wantedTypes.get(Number(row.typeID));
-      // Sold where `like` is sold: a station that lost `like` loses the row too.
-      if (!entry || entry.mod !== row.mod || !exists.get(row.stationID, entry.like)) { out.removing.push(row); continue; }
+      // Sold where `like` is sold: a station that lost `like` loses the row too. A row placed
+      // at a set of stations stays while its station is in the set.
+      const stays = entry && entry.mod === row.mod && (entry.at
+        ? row.at === entry.at && setOf(entry.at).has(Number(row.stationID))
+        : !row.at && Boolean(exists.get(row.stationID, entry.like)));
+      if (!stays) { out.removing.push(row); continue; }
       out.rows.push(row);
       owned.add(key(row.stationID, row.typeID));
     }
     const now = new Date().toISOString();
     for (const entry of wanted) {
       const ratio = entry.basePrice / entry.likeBasePrice;
+      if (entry.at) {
+        const lowest = new Map(); // regionID -> the lowest price `like` sells for there
+        const quantities = new Map();
+        for (const like of stationsOf.all(entry.like)) {
+          const price = Number(like.price);
+          if (!lowest.has(like.region_id) || price < lowest.get(like.region_id)) lowest.set(like.region_id, price);
+          const amount = Math.max(1, Number(like.initial_quantity) || 1);
+          quantities.set(amount, (quantities.get(amount) || 0) + 1);
+        }
+        const reference = lowest.size ? [...lowest.values()].reduce((sum, value) => sum + value, 0) / lowest.size : null;
+        const price = round2(reference !== null ? reference * ratio : entry.basePrice);
+        let quantity = PLACED_QUANTITY;
+        let most = 0;
+        for (const [amount, count] of quantities) if (count > most) { most = count; quantity = amount; }
+        if (!(price > 0)) continue;
+        for (const station of setOf(entry.at).values()) {
+          const stationID = Number(station.stationID);
+          if (owned.has(key(stationID, entry.typeID)) || exists.get(stationID, entry.typeID)) continue;
+          if (addStation && addStation.run(stationID, station.solarSystemID, station.constellationID, station.regionID, station.name, station.security).changes) {
+            out.stations.push(stationID);
+          }
+          insert.run(stationID, station.solarSystemID, station.constellationID, station.regionID, entry.typeID, price, quantity, quantity, now);
+          if (refresh) refresh(station.regionID, station.solarSystemID, Number(entry.typeID), now);
+          const row = { stationID, typeID: Number(entry.typeID), mod: entry.mod, at: entry.at };
+          out.added.push({ ...row, regionID: station.regionID, bulk: Boolean(refresh) });
+          out.rows.push(row);
+        }
+        continue;
+      }
       for (const like of stationsOf.all(entry.like)) {
         const stationID = Number(like.station_id);
         if (owned.has(key(stationID, entry.typeID)) || exists.get(stationID, entry.typeID)) continue;
@@ -125,10 +178,46 @@ function planAndInsert(db, wanted, rows) {
   return out;
 }
 
+// Deletes rows of ours and, where the database has the summary tables, puts the summaries right
+// for what is left. Returns how many rows went.
+function deleteRows(db, rows) {
+  if (!rows.length) return 0;
+  const place = db.prepare("SELECT solar_system_id, region_id FROM seed_stock WHERE station_id = ? AND type_id = ?");
+  const del = db.prepare("DELETE FROM seed_stock WHERE station_id = ? AND type_id = ?");
+  const refresh = blueprintStock.hasSummaryTables(db) ? blueprintStock.summaryStatements(db) : null;
+  const now = new Date().toISOString();
+  let removed = 0;
+  db.transaction(() => {
+    for (const row of rows) {
+      const at = place.get(row.stationID, row.typeID);
+      if (!at) continue;
+      removed += del.run(row.stationID, row.typeID).changes;
+      if (refresh) refresh(Number(at.region_id), Number(at.solar_system_id), Number(row.typeID), now);
+    }
+  })();
+  return removed;
+}
+
+// A station a placed row added to the market's station list goes again once nothing sells or
+// buys there. Returns the stations still listed.
+function dropUnusedStations(db, stationIDs) {
+  if (!stationIDs.length || !blueprintStock.hasSummaryTables(db)) return stationIDs;
+  const used = db.prepare(`SELECT EXISTS(SELECT 1 FROM seed_stock WHERE station_id = @id)
+    OR EXISTS(SELECT 1 FROM seed_buy_orders WHERE station_id = @id)
+    OR EXISTS(SELECT 1 FROM market_orders WHERE station_id = @id) AS used`);
+  const drop = db.prepare("DELETE FROM stations WHERE station_id = ?");
+  return stationIDs.filter((stationID) => {
+    try { if (used.get({ id: stationID }).used) return true; } catch (_) { return false; /* a table this database lacks: leave the station */ }
+    drop.run(stationID);
+    return false;
+  });
+}
+
 // onSettled(state) runs after every sync, the retries after a failure included, so the core's
 // status.json follows a market server that came up late.
 // `blueprints` is the Tech I blueprint pass ({ enabled, stamp, wanted }); null leaves it out.
-function createMarketStock({ typeLayer, host, log, client: givenClient = null, open = openDatabase, onSettled = null, blueprints = DEFAULT_BLUEPRINTS } = {}) {
+function createMarketStock({ typeLayer, host, log, client: givenClient = null, open = openDatabase, onSettled = null, blueprints = DEFAULT_BLUEPRINTS,
+  stationsAt = (set) => blueprintStock.stationsAt(set) } = {}) {
   let state = { at: null, result: "not run yet", stocked: 0 };
   let running = null;
   let again = false;
@@ -242,15 +331,23 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
     const removed = [];
     const kept = [];
     try {
-      plan = planAndInsert(db, wanted, record.rows || []);
+      plan = planAndInsert(db, wanted, record.rows || [], { stationsAt });
       // Recorded before anything else can fail, so no row is ever left that nobody owns.
-      ledger.databases[file] = { ...record, rows: [...plan.rows, ...plan.removing], at: new Date().toISOString() };
+      const listed = [...new Set([...(record.stations || []), ...plan.stations])];
+      ledger.databases[file] = { ...record, rows: [...plan.rows, ...plan.removing], stations: listed, at: new Date().toISOString() };
       writeLedger(ledger);
 
-      // New rows: the market server rebuilds every cache they are in.
+      // New rows: the market server rebuilds every cache they are in. Rows whose summaries were
+      // written with them need one touch a station, and any order book read before they came.
+      const touched = new Set();
       for (const row of plan.added) {
+        if (row.bulk) {
+          if (touched.has(row.stationID)) continue;
+          touched.add(row.stationID);
+        }
         await client.call("AdjustSeedStock", { station_id: row.stationID, type_id: row.typeID, delta_quantity: 0, reason: REASON });
       }
+      checkBooks(client, plan.added.filter((row) => row.bulk));
       // Rows no longer wanted: emptied through the market server, then deleted.
       for (const row of plan.removing) {
         try {
@@ -261,11 +358,8 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
           log.warn(`market stock: could not empty type ${row.typeID} at station ${row.stationID}: ${error && error.message || error}`);
         }
       }
-      if (removed.length) {
-        const del = db.prepare("DELETE FROM seed_stock WHERE station_id = ? AND type_id = ?");
-        db.transaction(() => { for (const row of removed) del.run(row.stationID, row.typeID); })();
-      }
-      ledger.databases[file] = { ...ledger.databases[file], rows: [...plan.rows, ...kept], at: new Date().toISOString() };
+      deleteRows(db, removed);
+      ledger.databases[file] = { ...ledger.databases[file], rows: [...plan.rows, ...kept], stations: dropUnusedStations(db, listed), at: new Date().toISOString() };
       writeLedger(ledger);
       // After the mods' rows, so a blueprint a mod stocks itself is counted as sold already.
       everywhere = await syncBlueprints(db, client, ledger, file);
@@ -289,7 +383,9 @@ function createMarketStock({ typeLayer, host, log, client: givenClient = null, o
       blueprints: everywhere ? { rows: everywhere.rows, regions: everywhere.regions || 0 } : null,
       database: file,
       // A mod's blueprint stocked like one of these follows it, so the mods' pass runs once more.
-      rerun: Boolean(everywhere && (everywhere.added || everywhere.removed)),
+      // A placed row is not written while an older row of the same type is still at its station
+      // (one a core before 0.6.2 stocked like another type), so that also runs once more.
+      rerun: Boolean(everywhere && (everywhere.added || everywhere.removed)) || Boolean(removed.length && wanted.some((entry) => entry.at)),
     };
   }
 
@@ -359,9 +455,9 @@ function removeAllOffline(serverRoot) {
     try {
       const db = openDatabase(file, serverRoot);
       try {
-        const del = db.prepare("DELETE FROM seed_stock WHERE station_id = ? AND type_id = ?");
-        db.transaction(() => { for (const row of rows) removed += del.run(row.stationID, row.typeID).changes; })();
+        removed += deleteRows(db, rows);
         removed += blueprintStock.removeOffline(db, record.everywhere);
+        dropUnusedStations(db, record.stations || []);
       } finally { db.close(); }
       ledger.databases[file] = { rows: [], at: new Date().toISOString() };
     } catch (error) {
@@ -373,4 +469,4 @@ function removeAllOffline(serverRoot) {
   return removed ? `The market stock Reverie added (${removed} rows) was taken out.` : "";
 }
 
-module.exports = { createMarketStock, planAndInsert, removeAllOffline, resolveDatabase, LEDGER };
+module.exports = { createMarketStock, planAndInsert, removeAllOffline, resolveDatabase, openDatabase, dropUnusedStations, LEDGER };

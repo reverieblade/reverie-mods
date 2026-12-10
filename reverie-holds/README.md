@@ -6,6 +6,10 @@ The mod is also a framework for other Reverie mods. Their modules can carry a ba
 
 Version 0.2.2. It ports the bay extensions from the Scarlet build into a standalone install.
 
+Version 0.2.5 keeps a weak mining laser running. A cycle that mines less than one unit of ore sometimes brings nothing in, and the base game stopped the laser there and reported a full cargo hold. The laser now stops only when the hold has no room for another unit.
+
+Version 0.2.4 lets another mod's bay be the only place its items are carried. Items for such a bay are placed there when they are dragged onto the cargo hold, in a station as well as in space. Reverie's Data uses this for Data Storage.
+
 Version 0.2.2 tells you where the cargo is when a Ship Maintenance Bay refuses a ship. EVE's message lists what a ship may carry into the bay, and now it also names the holds that still have other items in them, such as "Rifter still has items in its Mining Hold and Salvage Hold", so you know which bay to empty.
 
 Version 0.2.1 lets you see and empty the bays on a ship you are not flying. Before, a bay that a module gives, such as a Salvage Hold from a bay extension, showed only on the ship you were in, so on a ship in your hangar, a Fleet Hangar or a Ship Maintenance Bay you could not see what was in it or take it out without boarding. Now every such bay that holds items shows under the ship in the inventory window and on its right-click menu.
@@ -104,7 +108,7 @@ Before you remove the mod for good, take everything out of the bays its modules 
 |---|---|
 | Reverie's Salvage and Reclamation 0.3.0 or later | Every salvager carries a Salvage Hold of its own (500 m³ on T1 and meta, 750 m³ from T2 up), each Field Reclaimer a Mineral Hold (1,000 m³ T1, 1,500 m³ T2), and Loot All sends salvage to the Salvage Hold. |
 | Field modules (not released yet) | Field Assemblers take their materials from any of your bays as well as cargo, the Ice Centrifuge carries a Fuel Bay and the Field Reprocessor a Mineral Hold. |
-| Data (not released yet) | Data Storage, a bay of its own on every ship, with its drives, chips and extensions. |
+| Data (not released yet) | Data Storage, a bay of its own on every ship, with its data chips and extensions. |
 | Ship fuel (not released yet) | A Fuel Bay on every ship, sized by hull. |
 
 The drone bay extension, a high-slot hangar that gives drone bays to ships without them, will be its own mod.

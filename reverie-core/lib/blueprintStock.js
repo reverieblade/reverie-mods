@@ -90,9 +90,43 @@ function npcStations(srcRoot = paths.srcRoot) {
       name: String(row.stationName || row.itemName || `Station ${stationID}`),
       security: Number.isFinite(security) ? Math.max(-1, Math.min(1, security)) : 0,
       services: Array.isArray(row.serviceIDs) ? row.serviceIDs.length : 0,
+      corporationID: Number(row.corporationID) || 0,
     });
   }
   return out;
+}
+
+// The twelve schools a new character can enrol in. EveJS's own schools table
+// (characterCreationSchools) names eight of them; the four military academies are added, and
+// any school that table gains later is taken from it.
+const SCHOOL_CORPORATIONS = Object.freeze([
+  1000044, 1000045, 1000077, 1000115, 1000165, 1000166, 1000167, 1000168, 1000169, 1000170, 1000171, 1000172,
+]);
+
+// The stations a named set stands for, as npcStations() rows. A mod's market stock names a set
+// with `at` (lib/marketStock.js). "schools": every station a school corporation owns.
+// "systems": one station in every solar system that has an NPC station, the one with the most
+// services (the lowest ID among equals), which a mod's buy orders use (lib/marketBids.js).
+function stationsAt(set, srcRoot = paths.srcRoot) {
+  if (set === "systems") {
+    const best = new Map();
+    for (const station of npcStations(srcRoot)) {
+      const held = best.get(station.solarSystemID);
+      if (!held || station.services > held.services || (station.services === held.services && station.stationID < held.stationID)) {
+        best.set(station.solarSystemID, station);
+      }
+    }
+    return [...best.values()].sort((a, b) => a.stationID - b.stationID);
+  }
+  if (set !== "schools") return [];
+  const corporations = new Set(SCHOOL_CORPORATIONS);
+  try {
+    const ref = require(path.join(srcRoot, "services", "_shared", "referenceData"));
+    for (const school of (ref.readStaticTable("characterCreationSchools") || {}).schools || []) {
+      if (Number(school.corporationID) > 0) corporations.add(Number(school.corporationID));
+    }
+  } catch (_) { /* an EveJS without the table: the twelve above */ }
+  return npcStations(srcRoot).filter((station) => corporations.has(station.corporationID));
 }
 
 function emptyRecord() { return { hubs: {}, types: {}, stations: [] }; }
@@ -160,6 +194,55 @@ function summaryStatements(db) {
     systemSeed.run(solarSystemID, typeID, now);
     systemAsk.run({ system: solarSystemID, type: typeID, now });
     systemDrop.run(solarSystemID, typeID);
+  };
+}
+
+// The same for the buying side, as the market server works its summaries out: a region's best
+// bid counts NPC bids and pilots' open buy orders, a system's counts NPC bids alone. Returns
+// { region(regionID, typeID, now), system(solarSystemID, typeID, now) }.
+function bidSummaryStatements(db) {
+  const regionSeed = db.prepare(`INSERT OR IGNORE INTO region_summaries
+    (region_id, type_id, total_ask_quantity, total_bid_quantity, updated_at) VALUES (?, ?, 0, 0, ?)`);
+  const regionBid = db.prepare(`WITH buys AS (
+      SELECT price, quantity AS amount, station_id FROM seed_buy_orders
+        WHERE region_id = @region AND type_id = @type AND quantity > 0
+      UNION ALL
+      SELECT price, vol_remaining AS amount, station_id FROM market_orders
+        WHERE region_id = @region AND type_id = @type AND state = 'open' AND bid = 1 AND source = 'player' AND vol_remaining > 0
+    )
+    UPDATE region_summaries SET
+      best_bid_price = (SELECT MAX(price) FROM buys),
+      total_bid_quantity = COALESCE((SELECT SUM(amount) FROM buys), 0),
+      best_bid_station_id = (SELECT MIN(station_id) FROM buys WHERE price = (SELECT MAX(price) FROM buys)),
+      updated_at = @now
+    WHERE region_id = @region AND type_id = @type`);
+  const regionDrop = db.prepare(`DELETE FROM region_summaries
+    WHERE region_id = ? AND type_id = ? AND best_ask_price IS NULL AND best_bid_price IS NULL`);
+  const systemSeed = db.prepare(`INSERT OR IGNORE INTO system_seed_summaries
+    (solar_system_id, type_id, total_ask_quantity, total_bid_quantity, updated_at) VALUES (?, ?, 0, 0, ?)`);
+  const systemBid = db.prepare(`WITH buys AS (
+      SELECT price, quantity AS amount, station_id FROM seed_buy_orders
+        WHERE solar_system_id = @system AND type_id = @type AND quantity > 0
+    )
+    UPDATE system_seed_summaries SET
+      best_bid_price = (SELECT MAX(price) FROM buys),
+      total_bid_quantity = COALESCE((SELECT SUM(amount) FROM buys), 0),
+      best_bid_station_id = (SELECT MIN(station_id) FROM buys WHERE price = (SELECT MAX(price) FROM buys)),
+      updated_at = @now
+    WHERE solar_system_id = @system AND type_id = @type`);
+  const systemDrop = db.prepare(`DELETE FROM system_seed_summaries
+    WHERE solar_system_id = ? AND type_id = ? AND best_ask_price IS NULL AND best_bid_price IS NULL`);
+  return {
+    region(regionID, typeID, now) {
+      regionSeed.run(regionID, typeID, now);
+      regionBid.run({ region: regionID, type: typeID, now });
+      regionDrop.run(regionID, typeID);
+    },
+    system(solarSystemID, typeID, now) {
+      systemSeed.run(solarSystemID, typeID, now);
+      systemBid.run({ system: solarSystemID, type: typeID, now });
+      systemDrop.run(solarSystemID, typeID);
+    },
   };
 }
 
@@ -412,4 +495,4 @@ function removeOffline(db, record) {
   return plan(db, null, record, { online: false }).removed;
 }
 
-module.exports = { enabled, preferencesStamp, tech1Blueprints, npcStations, plan, finish, removeOffline, countRows, countStations, emptyRecord, PREFERENCES };
+module.exports = { enabled, preferencesStamp, tech1Blueprints, npcStations, stationsAt, summaryStatements, bidSummaryStatements, hasSummaryTables, SCHOOL_CORPORATIONS, plan, finish, removeOffline, countRows, countStations, emptyRecord, PREFERENCES };

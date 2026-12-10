@@ -26,7 +26,13 @@
 //   marketStock   [{ typeID, like, basePrice? }]   NPC sell stock for a type the mod adds or edits:
 //                 the market sells it wherever it sells `like`, at that station's price times
 //                 basePrice / like's base price (lib/marketStock.js). basePrice defaults to the
-//                 type's own, from the layer or the game's data.
+//                 type's own, from the layer or the game's data. With `at: "schools"` it is sold
+//                 at every station a school corporation owns instead, at what `like` sells for
+//                 across the market times the same ratio. Since core 0.6.2.
+//   marketBids    [{ typeID, price, at }]   NPC buy orders for a type the mod adds or edits, at
+//                 `price` ISK a unit, at each station of the set `at` names. "systems" is one
+//                 station in every solar system that has an NPC station; the market gives NPC
+//                 buy orders the range of their region (lib/marketBids.js). Since core 0.6.2.
 //
 // ctx gives the server's raw static tables (before any layer), read from _local/gameStore/data
 // (EVEJS_GAMESTORE_DATA_DIR when EveJS names another place, see lib/paths.js):
@@ -61,6 +67,9 @@ const claims = require("../lib/claims");
 const { sha256, writeFileAtomic } = require("./resfiles");
 
 const SCHEMA_VERSION = 1;
+// The station sets a market stock entry can name with `at` (lib/blueprintStock.js stationsAt).
+const STATION_SETS = ["schools"];
+const BID_STATION_SETS = ["systems", "schools"];
 const LAYER_FILE = () => path.join(paths.reverieDir, "typeLayer.json");
 
 const TABLES_HEAD = "EveJS has not built its static game tables";
@@ -139,7 +148,7 @@ function compose({ modsDir, only } = {}) {
   const tables = createTables();
   const out = {
     schemaVersion: SCHEMA_VERSION, mods: [], groups: [], marketGroups: [], attributes: [], effects: [], types: [],
-    typeEdits: [], blueprints: [], blueprintEdits: [], materials: [], messages: {}, icons: [], clientData: {}, scripts: [], marketStock: [],
+    typeEdits: [], blueprints: [], blueprintEdits: [], materials: [], messages: {}, icons: [], clientData: {}, scripts: [], marketStock: [], marketBids: [],
   };
   const owner = { types: new Map(), groups: new Map(), marketGroups: new Map(), attributes: new Map(), effects: new Map(), messages: new Map(), icons: new Map(), resources: new Map() };
   const typeEdits = new Map(); // typeID -> { typeID, client, row, dogma, skills, by: { field: mod } }
@@ -373,7 +382,18 @@ function compose({ modsDir, only } = {}) {
         if (!(basePrice > 0) || !(likeBasePrice > 0)) { errors.push(`${mod.id}: stocks type ${id} like ${like}, and one of them has no base price`); continue; }
         const taken = out.marketStock.find((other) => other.typeID === id);
         if (taken) { errors.push(`${mod.id}: type ${id} is already stocked by ${taken.mod}`); continue; }
-        out.marketStock.push({ typeID: id, like, basePrice, likeBasePrice, mod: mod.id });
+        if (stock.at !== undefined && !STATION_SETS.includes(stock.at)) { errors.push(`${mod.id}: stocks type ${id} at "${stock.at}", which is not a set of stations the core knows (${STATION_SETS.join(", ")})`); continue; }
+        out.marketStock.push({ typeID: id, like, basePrice, likeBasePrice, mod: mod.id, ...(stock.at ? { at: stock.at } : {}) });
+      }
+      for (const bid of asList(layer.marketBids, "marketBids", mod)) {
+        const id = Number(bid.typeID);
+        const price = Number(bid.price);
+        if (!mayEdit(id)) { errors.push(`${mod.id}: bids for type ${id} on the market, which it neither adds nor lists in edits.types`); continue; }
+        if (!(price > 0)) { errors.push(`${mod.id}: bids for type ${id} with no price`); continue; }
+        if (!BID_STATION_SETS.includes(bid.at)) { errors.push(`${mod.id}: bids for type ${id} at "${bid.at}", which is not a set of stations the core knows (${BID_STATION_SETS.join(", ")})`); continue; }
+        const taken = out.marketBids.find((other) => other.typeID === id);
+        if (taken) { errors.push(`${mod.id}: type ${id} already has buy orders from ${taken.mod}`); continue; }
+        out.marketBids.push({ typeID: id, price, at: bid.at, mod: mod.id });
       }
     } catch (error) {
       errors.push(error.message);

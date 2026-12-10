@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 3,
+  "id": "reverie-data",
+  "displayName": "Reverie's Data",
+  "version": "0.1.0",
+  "description": "Every ship has Data Storage, a bay that holds blueprints, navigation logs, Sleeper and Triglavian data and anything else that is data. Data moved aboard goes there and cannot be carried in the cargo hold. Data chips carry more of it in the hold, Data Storage Extensions make the bay larger, and a lost ship may leave a Starship Datacore with its data beside the wreck. NPC stations bid for every kind of data.",
+  "kind": "loader",
+  "supportedBackends": ["native", "docker"],
+  "requires": ["reverie-core", "reverie-holds"],
+  "loadAfter": ["reverie-core", "reverie-holds"],
+  "activation": {"strategy": "loader_rename"},
+  "restart": "game_server",
+  "updates": {"provider": "github", "repository": "reverieblade/reverie-mods", "asset": "reverie-data-{version}.zip", "channel": "stable", "tagPrefix": "reverie-data-v", "preserveFiles": ["preferences.json"]},
+  "settings": {
+    "schemaVersion": 1,
+    "files": [
+      {"id": "prefs", "base": "mod", "path": "preferences.json", "format": "json"}
+    ],
+    "fields": [
+      {"id": "datacoreChance", "group": "Ship loss", "label": "Chance a Starship Datacore survives, in percent",
+       "description": "When a ship is destroyed, one roll decides everything in its Data Storage. On a hit it is left in a Starship Datacore beside the wreck. Otherwise it is destroyed.",
+       "type": "integer", "default": 50, "minimum": 0, "maximum": 100, "step": 1, "restart": "none", "file": "prefs", "key": ["datacoreChance"]},
+      {"id": "extensionLoot", "group": "Loot and market", "label": "Data Storage Extensions in NPC loot (multiplier)",
+       "description": "Scales how often NPCs drop a Data Storage Extension. 0 turns it off.",
+       "type": "number", "default": 1, "minimum": 0, "maximum": 5, "step": 0.1, "restart": "none", "file": "prefs", "key": ["extensionLoot"]},
+      {"id": "buyOrders", "group": "Loot and market", "label": "NPC stations bid for data",
+       "description": "Every kind of data that no station bids for gets a buy order at one station in each solar system. Turn this off and those orders are taken away.",
+       "type": "boolean", "default": true, "restart": "none", "file": "prefs", "key": ["buyOrders"]},
+      {"id": "blueprintsOnMarket", "group": "Loot and market", "label": "Chip and T1 extension blueprints on the market",
+       "description": "The blueprints are sold wherever the market sells the blueprints they were copied from. T2 extension blueprints are always invented.",
+       "type": "boolean", "default": true, "restart": "client", "file": "prefs", "key": ["blueprintsOnMarket"]}
+    ]
+  },
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": {"runtime": "node", "path": "helper.js"},
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}

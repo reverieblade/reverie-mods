@@ -1,0 +1,20 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-exploration",
+  "processes": ["game"],
+  "worksWith": [
+    { "mod": "reverie-field-assemblers", "service": "field-modules", "version": "1", "adds": "The Prospecting Field Assembler builds survey probes in space from their blueprints." },
+    { "mod": "reverie-skills", "adds": "Each place you survey for the first time earns exploration skill points, and the survey that completes a system earns more." }
+  ],
+  "claims": {
+    "types": [[997000, 997999]],
+    "marketGroups": [990126],
+    "messages": [[9742000, 9742999]],
+    "icons": [1163, 1169, 1170, 1463, 1464, 2562, 2654, 2693, 2835, 3949, 3954, 10152]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/exploration.py", "client/scripts/stellarlog.py"]
+  },
+  "purge": "purge.js"
+}

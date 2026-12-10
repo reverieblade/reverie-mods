@@ -17,9 +17,10 @@ const order = require("./order");
 const { createTypeLayer } = require("./typeLayer");
 const { startLoginScripts } = require("./loginScripts");
 const { createMarketStock } = require("./marketStock");
+const { createMarketBids } = require("./marketBids");
 
 const CORE_KEY = Symbol.for("reverie.core");
-const VERSION = "0.6.1";
+const VERSION = "0.6.2";
 const CORE_ID = "reverie-core";
 
 function createLog() {
@@ -57,8 +58,13 @@ function createCore() {
   const marketStock = role === "game" && typeLayer && process.env.REVERIE_MARKET_STOCK !== "off"
     ? createMarketStock({ typeLayer, host: { isModActive: (id) => host.isModActive(id) }, log, onSettled: () => writeStatus() })
     : null;
+  // NPC buy orders for the types mods add (core 0.6.2), written the same way and at the same times.
+  const marketBids = marketStock
+    ? createMarketBids({ typeLayer, host: { isModActive: (id) => host.isModActive(id) }, log, onSettled: () => writeStatus(), booted: () => booted })
+    : null;
   const syncMarket = (why) => {
     if (marketStock && booted) marketStock.sync(why).catch(() => { /* reported in its status */ });
+    if (marketBids && booted) marketBids.sync(why).catch(() => { /* reported in its status */ });
   };
   const records = new Map(); // lower-case id -> record
   const loadOrder = [];
@@ -306,6 +312,7 @@ function createCore() {
       services: services.status(),
       typeLayer: typeLayer ? typeLayer.status() : null,
       marketStock: marketStock ? marketStock.status() : null,
+      marketBids: marketBids ? marketBids.status() : null,
       loginScripts,
     };
   }
@@ -320,7 +327,7 @@ function createCore() {
     } catch (error) { log.warn(`could not write status.json: ${error.message}`); }
   }
 
-  const core = { version: VERSION, role, paths, register, loadStandalone, initAll, reloadMod, status, writeStatus, hooks, services, patcher, typeLayer, marketStock };
+  const core = { version: VERSION, role, paths, register, loadStandalone, initAll, reloadMod, status, writeStatus, hooks, services, patcher, typeLayer, marketStock, marketBids };
 
   if (role === "game" || role === "worker") {
     patcher.install();

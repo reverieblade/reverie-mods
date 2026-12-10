@@ -137,6 +137,9 @@ function handle(request, modDir) {
       try { market = require("./lib/marketStock").removeAllOffline(path.join(root, "server")); } catch (error) {
         market = `The market stock Reverie added could not be taken out: ${error && error.message || error}`;
       }
+      try { market = [market, require("./lib/marketBids").removeAllOffline(path.join(root, "server"))].filter(Boolean).join(" "); } catch (error) {
+        market = [market, `The buy orders Reverie added could not be taken out: ${error && error.message || error}`].filter(Boolean).join(" ");
+      }
     }
     return reply(request, { state: "ready", message: [purged, `${name} has nothing else to undo.`, market].filter(Boolean).join(" "), restartRequired: ["game_server"] });
   }

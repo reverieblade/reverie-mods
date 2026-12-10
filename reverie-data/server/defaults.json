@@ -1,0 +1,14 @@
+{
+  "datacoreChance": 50,
+  "extensionLoot": 1,
+  "buyOrders": true,
+  "blueprintsOnMarket": true,
+  "bids": {
+    "19730": 15000,
+    "28827": 25000,
+    "2900": 60000,
+    "55830": 80000,
+    "55831": 80000,
+    "55832": 80000
+  }
+}

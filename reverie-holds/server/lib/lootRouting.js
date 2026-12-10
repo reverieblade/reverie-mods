@@ -14,6 +14,9 @@
 //   - a drop onto any hold other than the plain cargo hold;
 //   - anything done while docked.
 //
+// A bay a mod marks exclusive (addBay, GUIDE.md) is the one place its items may go, so it takes
+// them docked as well, and with the setting below turned off (Holds and Bays 0.2.4).
+//
 // It replaces InvBrokerService.prototype.Handle_Add and Handle_MultiAdd
 // (server/index.js) and calls the original once for each bay chosen, so every
 // rule the game checks on a move still applies. Generalised from
@@ -41,7 +44,8 @@ function enabled() {
 // The ship record when this call is loot going into the plain cargo hold of a
 // ship in space from somewhere other than that ship; null otherwise.
 function lootTarget(service, args, session, kwargs) {
-  if (!session || toInt(session.stationid) > 0 || toInt(session.structureid) > 0) return null;
+  if (!session) return null;
+  const docked = toInt(session.stationid) > 0 || toInt(session.structureid) > 0;
   const bound = service._getBoundContext(session);
   if (!bound || bound.kind !== "shipInventory") return null;
   const explicit = service._extractKwarg(kwargs, "flag");
@@ -52,7 +56,8 @@ function lootTarget(service, args, session, kwargs) {
   if (shipID <= 0 || sourceID <= 0 || sourceID === shipID) return null;
   const shipRecord = service._getShipInventoryRecord(session, bound);
   if (!shipRecord || toInt(shipRecord.itemID) !== shipID) return null;
-  return { shipRecord, sourceID };
+  // Docked, or with the setting off, only an exclusive bay still takes its items.
+  return { shipRecord, sourceID, exclusiveOnly: docked || !enabled() };
 }
 
 function movedVolume(item, quantity) {
@@ -79,6 +84,7 @@ function pickBays(service, session, target, itemIDs, quantity = 0) {
     if (!item) continue;
     const volume = movedVolume(item, quantity);
     for (const step of bays.route(target.shipRecord, item.typeID, { view, cargo: false })) {
+      if (target.exclusiveOnly && !(bays.bayOf(step.flag) || {}).exclusive) continue;
       const room = freeOf(step.flag);
       if (volume > room + EPSILON) continue;
       picked.set(itemID, step.flag);
@@ -92,7 +98,7 @@ function pickBays(service, session, target, itemIDs, quantity = 0) {
 function handleAdd(original, args, session, kwargs) {
   let toFlag = 0;
   try {
-    const target = enabled() ? lootTarget(this, args, session, kwargs) : null;
+    const target = lootTarget(this, args, session, kwargs);
     if (target) {
       const itemID = toInt(args && args[0]);
       const quantity = toInt(this._extractKwarg(kwargs, "qty") ?? this._extractKwarg(kwargs, "quantity"));
@@ -111,7 +117,7 @@ function handleMultiAdd(original, args, session, kwargs) {
   let byFlag = null;
   let rest = null;
   try {
-    const target = enabled() ? lootTarget(this, args, session, kwargs) : null;
+    const target = lootTarget(this, args, session, kwargs);
     if (target) {
       const itemIDs = [...new Set(this._normalizeItemIdList(args && args.length > 0 ? args[0] : []))];
       const picked = pickBays(this, session, target, itemIDs);

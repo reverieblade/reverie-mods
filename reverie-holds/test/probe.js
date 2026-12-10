@@ -100,6 +100,14 @@ check("addBay: a mod's own bay joins the table, is routed, and refuses EVE's fla
   assert.strictEqual(service.bay(199), null, "the bay outlived removeBays");
 });
 
+check("mining: a cycle that rounds to no ore is no longer a full hold in miningRuntime.js", () => {
+  const text = fs.readFileSync(core.paths.resolveTarget("services/mining/miningRuntime"), "utf8");
+  const from = text.indexOf("const transferredQuantity = miningResult.getTotalTransferredQuantity();");
+  const region = text.slice(from, text.indexOf("let cargoCommit = null;"));
+  assert.ok(from > 0 && region.includes("dryCycle: true"), "the edit is not in");
+  assert.ok(!region.includes('stopReason: "cargo"'), "the base game's stop is still there");
+});
+
 check("deliveries ask the mod: the hook point is in agentMissionRuntime.js and answers for ships only", () => {
   const text = fs.readFileSync(core.paths.resolveTarget("services/agent/agentMissionRuntime"), "utf8");
   assert.ok(text.includes('"holds.deliveryStacks"'), "no holds.deliveryStacks hook point");

@@ -37,7 +37,12 @@ if (fs.existsSync(path.join(source, "server", "src", "services", "inventory", "b
 }
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "reverie-holds-test-"));
-const EDITED = ["server/src/services/agent/agentMissionRuntime.js"];
+const EDITED = ["server/src/services/agent/agentMissionRuntime.js", "server/src/services/mining/miningRuntime.js"];
+// What each edited file holds once the mod's edit is in.
+const EDIT_MARK = {
+  "server/src/services/agent/agentMissionRuntime.js": '"holds.deliveryStacks"',
+  "server/src/services/mining/miningRuntime.js": "dryCycle: true",
+};
 
 function step(text) { console.log(`--    ${text}`); }
 
@@ -122,12 +127,12 @@ check("enabling the core puts its hook points in", () => {
 check("enable puts the file edit in and turns the mod on", () => {
   const out = cli("enable", "reverie-holds");
   assert.strictEqual(out.status, 0, out.stdout + out.stderr);
-  assert.match(out.stdout, /changed one game file/);
+  assert.match(out.stdout, /changed 2 game files/);
   assert.match(out.stdout, /0 errors/);
   for (const rel of EDITED) {
     const after = fs.readFileSync(path.join(root, ...rel.split("/")));
     assert.notDeepStrictEqual(after, originals.get(rel), `${rel} unchanged`);
-    assert.ok(after.toString("utf8").includes('"holds.deliveryStacks"'), `${rel} has no hook point`);
+    assert.ok(after.toString("utf8").includes(EDIT_MARK[rel]), `${rel} has no edit`);
     assert.ok(/\r\n/.test(after.toString("utf8")) === /\r\n/.test(originals.get(rel).toString("utf8")), "line endings kept");
   }
 });

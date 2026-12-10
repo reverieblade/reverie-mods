@@ -146,7 +146,7 @@ api.when("holds", "1", (holds) => {
 | `accepts.categories`, `accepts.groups`, `accepts.types` | what the bay takes | nothing |
 | `accepts.test(type)` | a function for any other rule (or pass a function as `accepts`) | none |
 | `refusal` | the text a pilot sees when the bay refuses an item | "That item cannot be placed in the ..." |
-| `exclusive` | on a ship that has the bay, its items go nowhere else: `route` never falls back to cargo for them. A ship without the bay still puts them in cargo | false |
+| `exclusive` | on a ship that has the bay, its items go nowhere else: `route` never falls back to cargo for them. A ship without the bay still puts them in cargo. Since 0.2.4 an exclusive bay also takes its items when they are moved onto the cargo hold while docked, and with "Loot All to bays" turned off | false |
 | `priority` | among bays that take the same item, the higher one is tried first. Specialised holds (gas, ice, asteroid) are 80, kind holds (salvage, ammo, mineral, planetary, fuel) 70, the Mining Hold 60, the Expedition Hold 50, cargo 0. A tie goes to the lower flag. `service.priorities` has these numbers. | 70 |
 | `routable` | false keeps the bay out of `route`, so items only arrive by hand | true |
 

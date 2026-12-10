@@ -1,0 +1,20 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-data",
+  "processes": ["game"],
+  "claims": {
+    "types": [[991000, 991999]],
+    "attributes": [7913],
+    "marketGroups": [990124, 990125, 990129],
+    "messages": [[9741000, 9741999]],
+    "icons": [3238, 3239, 3242, 3243, 3244, 3245, 3731],
+    "flags": [199]
+  },
+  "edits": {
+    "types": [2900, 19730, 28827]
+  },
+  "client": {
+    "layer": "defs/layer.js"
+  },
+  "purge": "purge.js"
+}

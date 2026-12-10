@@ -4,9 +4,9 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 
 | Mod | Version | What it does |
 | --- | --- | --- |
-| [Reverie Core](reverie-core) | 0.6.1 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. It also puts every Tech I blueprint on sale at one station in every region, and makes the client fill the display in Fullscreen at any resolution. |
+| [Reverie Core](reverie-core) | 0.6.2 | The framework every Reverie mod runs on. It gives every mod one shared patch layer applied in load order, combines the new item types and client data from all installed mods, catches mods that claim the same IDs or edit the same thing, and reloads code and settings without a restart. It writes the market stock and the NPC buy orders of every installed mod, puts every Tech I blueprint on sale at one station in every region, and makes the client fill the display in Fullscreen at any resolution. |
 | [Reverie Client Data](reverie-client) | 0.1.4 | Writes the new items, names, icons and blueprints of your installed Reverie mods into your EVE client, and puts the client's own files back when you disable or remove it. |
-| [Reverie's Holds and Bays](reverie-holds) | 0.2.3 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
+| [Reverie's Holds and Bays](reverie-holds) | 0.2.5 | Adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. It has 126 bay extensions for seven of EVE's own bays in T1, meta and T2, with blueprints on the market, and a bay a module gives works like one the hull came with. Other mods can build on it to give their modules and ships bays, add bays of their own, and take materials from any bay. See its [README](reverie-holds/README.md) and, for modders, its [GUIDE](reverie-holds/GUIDE.md). |
 | [Reverie's Salvage and Reclamation](reverie-salvage) | 0.5.0 | Lets you cut wrecks apart with hull cutters into panels of alloys, which a salvager takes apart into your hold. It adds a full set of T1, meta and T2 cutters and salvagers, puts salvage gear in the NPC loot pools, stocks the T1 blueprints on the market, and has its own settings in the launcher's Configure form. The wrecks of Tech II ships and of elite, commander and officer NPCs hold composite scrap, which reprocesses into the moon composites of Tech II construction. Reclamation missiles salvage a wreck from a distance and leave the salvage in a canister beside it. With Holds and Bays installed, every salvager carries a Salvage Hold of its own. See its [README](reverie-salvage/README.md). |
 | [Reverie's Field Modifications](reverie-modifications) | 0.1.2 | Adds schematics which let you upgrade your modules out in space, using the salvage and loot from the wrecks around you and a few minerals from your hold. Each schematic makes a fixed change to a module, usually improving one stat at the cost of another, and you can apply it again and again until the module reaches the limit of its tier. It replaces mutaplasmids. See its [README](reverie-modifications/README.md). |
 | [Reverie's Wingmen](reverie-wingmen) | 0.1.4 | Lets you hire bot pilots to live aboard your ship and fly the fitted ships in its Ship Maintenance Bay. You launch them from a HUD row beside your own ship's HUD, and they follow you, fight your target, mine, loot and salvage, and come home to be stored again. One of them can take the helm of your big ship while you fly a small one. It needs the [EveJS Playerbots add-on](https://github.com/kroryan/evejs-playerbots-addon). See its [README](reverie-wingmen/README.md). |
@@ -15,6 +15,8 @@ These are the Reverie mods for the EveJS server emulator. You install them with 
 | [Reverie's Field Ammunition](reverie-field-ammo) | 0.1.2 | Lets you design your own ammunition and build it in space. You choose one part for each slot of a round at the Ammunition Workbench, and the Munitions Field Assembler rebuilds Tech I ammunition into your design. Every part trades one strength for another, and you learn new parts from schematics found in wrecks and salvage. It needs Reverie's Field Assemblers and Deployables. See its [README](reverie-field-ammo/README.md). |
 | [Reverie's Missile Rework](reverie-missile-rework) | 0.1.3 | Makes missiles heavy weapons. Launchers fire a quarter as often and each missile deals six times the damage, for players and NPCs alike, and missiles get a new look in flight in the colour of their damage. It is optional, and Field Ammunition works with it and without it. See its [README](reverie-missile-rework/README.md). |
 | [Reverie's Spawn Rules](reverie-spawns) | 0.1.0 | Makes the pirates in asteroid belts follow EVE's rules. Belts in 0.9 and 1.0 systems have no pirates, high-security belts have frigates only, and five regions get the pirates EVE has there. It adds no items and changes nothing in the client. See its [README](reverie-spawns/README.md). |
+| [Reverie's Data](reverie-data) | 0.1.0 | Gives every ship Data Storage, a bay which holds blueprints, navigation logs, Sleeper and Triglavian records and every other kind of data. Data chips and Data Storage Extensions let you carry more of it, a lost ship may leave a Starship Datacore with its data beside the wreck, and NPC stations buy every kind. It needs Reverie's Holds and Bays. See its [README](reverie-data/README.md). |
+| [Reverie's Exploration](reverie-exploration) | 0.1.0 | Adds survey probes for planets, asteroid belts, ice fields, gas clouds, stars and whole systems, in known space and wormhole space. Each survey writes survey data into your ship's Data Storage and a report into your Survey Log, and NPC stations buy the data. School stations sell the launcher and four of the probes. It needs Reverie's Holds and Bays and Reverie's Data. See its [README](reverie-exploration/README.md). |
 
 ## Installing
 
@@ -24,9 +26,9 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
 
    | Mod | Download |
    | --- | --- |
-   | Reverie Core | [reverie-core-0.6.1.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.1/reverie-core-0.6.1.zip) |
+   | Reverie Core | [reverie-core-0.6.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.2/reverie-core-0.6.2.zip) |
    | Reverie Client Data | [reverie-client-0.1.4.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.4/reverie-client-0.1.4.zip) |
-   | Reverie's Holds and Bays | [reverie-holds-0.2.3.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.3/reverie-holds-0.2.3.zip) |
+   | Reverie's Holds and Bays | [reverie-holds-0.2.5.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.5/reverie-holds-0.2.5.zip) |
    | Reverie's Salvage and Reclamation | [reverie-salvage-0.5.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.5.0/reverie-salvage-0.5.0.zip) |
    | Reverie's Field Modifications | [reverie-modifications-0.1.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-modifications-v0.1.2/reverie-modifications-0.1.2.zip) |
    | Reverie's Wingmen | [reverie-wingmen-0.1.4.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-wingmen-v0.1.4/reverie-wingmen-0.1.4.zip) |
@@ -35,14 +37,18 @@ You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.
    | Reverie's Field Ammunition | [reverie-field-ammo-0.1.2.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-ammo-v0.1.2/reverie-field-ammo-0.1.2.zip) |
    | Reverie's Missile Rework | [reverie-missile-rework-0.1.3.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-missile-rework-v0.1.3/reverie-missile-rework-0.1.3.zip) |
    | Reverie's Spawn Rules | [reverie-spawns-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-spawns-v0.1.0/reverie-spawns-0.1.0.zip) |
+   | Reverie's Data | [reverie-data-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-data-v0.1.0/reverie-data-0.1.0.zip) |
+   | Reverie's Exploration | [reverie-exploration-0.1.0.zip](https://github.com/reverieblade/reverie-mods/releases/download/reverie-exploration-v0.1.0/reverie-exploration-0.1.0.zip) |
 
    Older versions are on the [releases page](../../releases).
-2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework, Reverie's Field Ammunition and Reverie's Spawn Rules you want, in that order.
+2. Close the EVE client. In the launcher, open **Mods**, choose **Add ZIP** and add them in this order: Reverie Core, then Reverie Client Data, then whichever of Reverie's Holds and Bays, Reverie's Salvage and Reclamation, Reverie's Field Modifications, Reverie's Wingmen, Reverie's Ship Fuel, Reverie's Field Assemblers and Deployables, Reverie's Missile Rework, Reverie's Field Ammunition, Reverie's Spawn Rules, Reverie's Data and Reverie's Exploration you want, in that order.
 3. Enable them and choose **Apply & Restart**.
 
 Reverie's Wingmen needs the EveJS Playerbots add-on, which the launcher lists as the mod Playerbots. Turn Playerbots on first. The launcher refuses to turn Wingmen on while the add-on is missing, and says so. Wingmen does not ask for a particular version of the add-on.
 
 Reverie's Field Ammunition needs Reverie's Field Assemblers and Deployables, which adds the Munitions Field Assembler it builds with.
+
+Reverie's Data needs Reverie's Holds and Bays, and Reverie's Exploration needs both of them.
 
 The launcher will not warn you if Reverie Client Data is missing, but the new modules and schematics stay switched off without it. Once the mods are installed, **Check mod updates** in the launcher finds newer releases here.
 
@@ -85,6 +91,8 @@ node reverie-field-assemblers/test/run.js "<a clean EveJS 261130.2 folder>"
 node reverie-field-ammo/test/run.js "<a clean EveJS 261130.2 folder>"
 node reverie-missile-rework/test/run.js "<a clean EveJS 261130.2 folder>"
 node reverie-spawns/test/run.js "<a clean EveJS 261130.2 folder>"
+node reverie-data/test/run.js "<a clean EveJS 261130.2 folder>"
+node reverie-exploration/test/run.js "<a clean EveJS 261130.2 folder>"
 ```
 
 The Holds test also runs a partner test with Salvage when both folders sit side by side, and a framework test with the test mod in `reverie-holds/test/fixtures/reverie-specimen`, which adds a bay of its own the way a modder would.

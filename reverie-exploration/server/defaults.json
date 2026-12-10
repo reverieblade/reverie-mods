@@ -1,0 +1,18 @@
+{
+  "unitsPercent": 100,
+  "firstBonus": 2,
+  "newKindUnits": 5,
+  "completePercent": 25,
+  "planetTraits": true,
+  "greenIcons": true,
+  "blueprintsOnMarket": true,
+  "equipmentAtSchools": true,
+  "probeLootPercent": 1.5,
+  "launcherLootPercent": 0.5,
+  "bidPlanetary": 6000,
+  "bidGeological": 5000,
+  "bidCryogenic": 6000,
+  "bidGas": 6000,
+  "bidStellar": 8000,
+  "bidAstrometric": 10000
+}

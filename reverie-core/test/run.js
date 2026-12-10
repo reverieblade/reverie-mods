@@ -889,6 +889,208 @@ if (Sqlite) {
     assert.strictEqual(blueprintCount("stations"), 1);
     assert.strictEqual(blueprintCount("region_summaries"), 1);
   });
+  // 0.6.2. A mod's stock placed at a named set of stations, on the same market: station 1 is
+  // seeded and sells type 100 for 50, station 8 is a school the seed left out.
+  test("market stock: stock placed at a set of stations goes to each one, at the market's price, and is taken back (0.6.2)", async () => {
+    await Promise.all([...pending]);
+    let active = true;
+    const market = blueprintMarket();
+    const asked = [];
+    const stock = marketStockLib.createMarketStock({
+      typeLayer: { layer: () => ({ marketStock: [
+        { typeID: 700, like: 100, basePrice: 2000, likeBasePrice: 1000, mod: "m", at: "schools" },
+        { typeID: 701, like: 999, basePrice: 300, likeBasePrice: 100, mod: "m", at: "schools" },
+      ] }) },
+      host: { isModActive: () => active },
+      log: { info() {}, warn() {}, error() {} },
+      client: market,
+      blueprints: null,
+      stationsAt: (set) => { asked.push(set); return [
+        { stationID: 1, solarSystemID: 30, constellationID: 20, regionID: 10, name: "Seeded", security: 0.9 },
+        { stationID: 8, solarSystemID: 32, constellationID: 21, regionID: 11, name: "School", security: 0.6 },
+      ]; },
+    });
+    const placed = () => { const db = blueprintDb(); const out = db.prepare("SELECT station_id, type_id, price, quantity FROM seed_stock WHERE type_id IN (700, 701) ORDER BY station_id, type_id").all(); db.close(); return out; };
+    const first = await stock.sync("test");
+    assert.match(first.result, /added 4 rows/, JSON.stringify(first));
+    assert.deepStrictEqual([...new Set(asked)], ["schools"]);
+    // 100 sells for 50 against a base price of 1,000, so 700 goes on at 2,000 / 1,000 of that.
+    // Nobody sells 999, so 701 goes on at its own base price with the default quantity.
+    assert.deepStrictEqual(placed(), [
+      { station_id: 1, type_id: 700, price: 100, quantity: 700 },
+      { station_id: 1, type_id: 701, price: 300, quantity: 1000 },
+      { station_id: 8, type_id: 700, price: 100, quantity: 700 },
+      { station_id: 8, type_id: 701, price: 300, quantity: 1000 },
+    ]);
+    { const db = blueprintDb();
+      assert.strictEqual(db.prepare("SELECT station_name FROM stations WHERE station_id = 8").get().station_name, "School", "the market learns of a school the seed left out");
+      assert.deepStrictEqual(db.prepare("SELECT best_ask_price, total_ask_quantity, best_ask_station_id FROM region_summaries WHERE region_id = 11 AND type_id = 700").get(), { best_ask_price: 100, total_ask_quantity: 700, best_ask_station_id: 8 });
+      assert.deepStrictEqual(db.prepare("SELECT best_ask_price, best_ask_station_id FROM system_seed_summaries WHERE solar_system_id = 32 AND type_id = 701").get(), { best_ask_price: 300, best_ask_station_id: 8 });
+      db.close(); }
+    const touches = market.calls.filter(([m, p]) => m === "AdjustSeedStock" && p.delta_quantity === 0).map(([, p]) => p.station_id);
+    assert.deepStrictEqual(touches.sort(), [1, 8], "the market server is told once at each station");
+    const ledger = JSON.parse(fs.readFileSync(marketStockLib.LEDGER(), "utf8")).databases[blueprintFile];
+    assert.deepStrictEqual(ledger.rows[0], { stationID: 1, typeID: 700, mod: "m", at: "schools" });
+    assert.deepStrictEqual(ledger.stations, [8]);
+
+    market.calls.length = 0;
+    assert.strictEqual((await stock.sync("again")).result, "in place");
+    assert.ok(!market.calls.some(([m]) => m === "AdjustSeedStock"));
+
+    active = false;
+    assert.match((await stock.sync("off")).result, /removed 4/);
+    assert.deepStrictEqual(placed(), []);
+    assert.strictEqual(blueprintCount("stations"), 1, "the school that was added is gone again");
+    assert.strictEqual(blueprintCount("region_summaries"), 1);
+    assert.strictEqual(blueprintCount("system_seed_summaries"), 1);
+    assert.strictEqual(blueprintRows().length, 1, "the seed's own rows are untouched");
+  });
+  test("market bids: a buy order at each station of a set, with the summaries, repriced and taken back (0.6.2)", async () => {
+    await Promise.all([...pending]);
+    const marketBidsLib = require(path.join(CORE, "lib", "marketBids"));
+    const bidFile = path.join(root, "market-bids.sqlite");
+    const bidDb = () => { const db = new Sqlite(bidFile); db.pragma("busy_timeout = 5000"); return db; };
+    { const db = bidDb();
+      db.exec(`CREATE TABLE seed_stock (station_id INTEGER NOT NULL, solar_system_id INTEGER NOT NULL,
+          constellation_id INTEGER NOT NULL, region_id INTEGER NOT NULL, type_id INTEGER NOT NULL, price REAL NOT NULL,
+          quantity INTEGER NOT NULL, initial_quantity INTEGER NOT NULL, price_version INTEGER NOT NULL DEFAULT 1,
+          updated_at TEXT NOT NULL, PRIMARY KEY (station_id, type_id)) WITHOUT ROWID;
+        CREATE TABLE seed_buy_orders (station_id INTEGER NOT NULL, solar_system_id INTEGER NOT NULL,
+          constellation_id INTEGER NOT NULL, region_id INTEGER NOT NULL, type_id INTEGER NOT NULL, price REAL NOT NULL,
+          quantity INTEGER NOT NULL, initial_quantity INTEGER NOT NULL, price_version INTEGER NOT NULL DEFAULT 1,
+          updated_at TEXT NOT NULL, PRIMARY KEY (station_id, type_id)) WITHOUT ROWID;
+        CREATE TABLE stations (station_id INTEGER PRIMARY KEY, solar_system_id INTEGER NOT NULL, constellation_id INTEGER NOT NULL,
+          region_id INTEGER NOT NULL, station_name TEXT NOT NULL, security REAL NOT NULL);
+        CREATE TABLE market_orders (order_id INTEGER PRIMARY KEY, station_id INTEGER NOT NULL, region_id INTEGER NOT NULL,
+          type_id INTEGER NOT NULL, price REAL NOT NULL, vol_remaining INTEGER NOT NULL, bid INTEGER NOT NULL, state TEXT NOT NULL,
+          source TEXT NOT NULL DEFAULT 'player');
+        CREATE TABLE region_summaries (region_id INTEGER NOT NULL, type_id INTEGER NOT NULL, best_ask_price REAL,
+          total_ask_quantity INTEGER NOT NULL, best_ask_station_id INTEGER, best_bid_price REAL, total_bid_quantity INTEGER NOT NULL,
+          best_bid_station_id INTEGER, updated_at TEXT NOT NULL, PRIMARY KEY (region_id, type_id)) WITHOUT ROWID;
+        CREATE TABLE system_seed_summaries (solar_system_id INTEGER NOT NULL, type_id INTEGER NOT NULL, best_ask_price REAL,
+          total_ask_quantity INTEGER NOT NULL, best_ask_station_id INTEGER, best_bid_price REAL, total_bid_quantity INTEGER NOT NULL,
+          best_bid_station_id INTEGER, updated_at TEXT NOT NULL, PRIMARY KEY (solar_system_id, type_id)) WITHOUT ROWID;
+        INSERT INTO stations VALUES (1, 30, 20, 10, 'Seeded', 0.9);
+        INSERT INTO seed_buy_orders VALUES (1, 30, 20, 10, 100, 40, 5000, 5000, 1, 'then');
+        INSERT INTO seed_buy_orders VALUES (1, 30, 20, 10, 801, 7, 5000, 5000, 1, 'then');`);
+      db.close(); }
+    const calls = [];
+    const market = { async call(method, params) {
+      calls.push([method, params]);
+      if (method === "Health") return { database_path: bidFile };
+      const db = bidDb();
+      try { if (!db.prepare("SELECT 1 FROM seed_stock WHERE station_id = ? AND type_id = ?").get(params.station_id, params.type_id)) throw new Error("seed stock not found"); } finally { db.close(); }
+      return {};
+    } };
+    let wanted = [{ typeID: 800, price: 6000, at: "systems", mod: "m" }, { typeID: 801, price: 9000, at: "systems", mod: "m" }];
+    let active = true;
+    const bids = marketBidsLib.createMarketBids({
+      typeLayer: { layer: () => ({ marketBids: wanted }) },
+      host: { isModActive: () => active },
+      log: { info() {}, warn() {}, error() {} },
+      client: market,
+      stationsAt: () => [
+        { stationID: 1, solarSystemID: 30, constellationID: 20, regionID: 10, name: "Seeded", security: 0.9 },
+        { stationID: 7, solarSystemID: 31, constellationID: 21, regionID: 11, name: "Lone", security: -0.2 },
+        { stationID: 9, solarSystemID: 32, constellationID: 21, regionID: 11, name: "Busy", security: -0.4 },
+      ],
+    });
+    const placed = () => { const db = bidDb(); const out = db.prepare("SELECT station_id, type_id, price, quantity FROM seed_buy_orders WHERE type_id IN (800, 801) ORDER BY station_id, type_id").all(); db.close(); return out; };
+    const count = (table) => { const db = bidDb(); const out = db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n; db.close(); return out; };
+    const first = await bids.sync("test");
+    // The seeder's own bid for 801 at station 1 stands; every other place gets one, with the
+    // quantity the seeder gives its own.
+    assert.match(first.result, /wrote 5 buy orders/, JSON.stringify(first));
+    assert.deepStrictEqual(placed(), [
+      { station_id: 1, type_id: 800, price: 6000, quantity: 5000 },
+      { station_id: 1, type_id: 801, price: 7, quantity: 5000 },
+      { station_id: 7, type_id: 800, price: 6000, quantity: 5000 },
+      { station_id: 7, type_id: 801, price: 9000, quantity: 5000 },
+      { station_id: 9, type_id: 800, price: 6000, quantity: 5000 },
+      { station_id: 9, type_id: 801, price: 9000, quantity: 5000 },
+    ]);
+    { const db = bidDb();
+      assert.deepStrictEqual(db.prepare("SELECT best_bid_price, total_bid_quantity, best_bid_station_id, best_ask_price FROM region_summaries WHERE region_id = 11 AND type_id = 800").get(),
+        { best_bid_price: 6000, total_bid_quantity: 10000, best_bid_station_id: 7, best_ask_price: null });
+      assert.deepStrictEqual(db.prepare("SELECT best_bid_price, best_bid_station_id FROM system_seed_summaries WHERE solar_system_id = 32 AND type_id = 801").get(), { best_bid_price: 9000, best_bid_station_id: 9 });
+      assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM stations").get().n, 3, "the market learns of the stations the seed left out");
+      assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM seed_stock").get().n, 0, "the stock rows made for the calls are gone again");
+      db.close(); }
+    // One call for each region and type that changed: 800 in two regions, 801 in one.
+    assert.strictEqual(calls.filter(([m, p]) => m === "AdjustSeedStock" && p.delta_quantity === 0).length, 3);
+    const ledger = JSON.parse(fs.readFileSync(marketBidsLib.LEDGER(), "utf8")).databases[bidFile];
+    assert.deepStrictEqual(ledger.rows[0], { stationID: 1, typeID: 800, price: 6000, mod: "m", at: "systems" });
+    assert.deepStrictEqual(ledger.stations.sort(), [7, 9]);
+
+    calls.length = 0;
+    assert.strictEqual((await bids.sync("again")).result, "in place");
+    assert.ok(!calls.some(([m]) => m === "AdjustSeedStock"));
+
+    wanted = [{ typeID: 800, price: 6500, at: "systems", mod: "m" }, { typeID: 801, price: 9000, at: "systems", mod: "m" }];
+    assert.match((await bids.sync("price")).result, /repriced 3/);
+    assert.strictEqual(placed().filter((row) => row.type_id === 800 && row.price === 6500).length, 3);
+
+    active = false;
+    assert.match((await bids.sync("off")).result, /removed 5/);
+    assert.deepStrictEqual(placed(), [{ station_id: 1, type_id: 801, price: 7, quantity: 5000 }], "the seeder's own bid is untouched");
+    assert.strictEqual(count("stations"), 1, "the stations that were added are gone again");
+    assert.strictEqual(count("region_summaries"), 0);
+    assert.strictEqual(count("system_seed_summaries"), 0);
+
+    active = true;
+    await bids.sync("on");
+    assert.match(marketBidsLib.removeAllOffline(repoServer), /\(5\) were taken out/);
+    assert.strictEqual(placed().length, 1);
+    assert.strictEqual(marketBidsLib.removeAllOffline(repoServer), "", "nothing left to remove the second time");
+  });
+
+  test("market bids: a running mod hands its entries over, fills only what nobody bids for, and keeps its rows across a restart", async () => {
+    await Promise.all([...pending]);
+    const marketBidsLib = require(path.join(CORE, "lib", "marketBids"));
+    const bidFile = path.join(root, "market-bids.sqlite");
+    const bidDb = () => { const db = new Sqlite(bidFile); db.pragma("busy_timeout = 5000"); return db; };
+    const market = { async call(method) { if (method === "Health") return { database_path: bidFile }; return {}; } };
+    const make = () => marketBidsLib.createMarketBids({
+      typeLayer: { layer: () => ({ marketBids: [{ typeID: 900, price: 50, at: "systems", mod: "layered" }] }) },
+      host: { isModActive: () => true },
+      log: { info() {}, warn() {}, error() {} },
+      client: market,
+      stationsAt: () => [{ stationID: 7, solarSystemID: 31, constellationID: 21, regionID: 11, name: "Lone", security: -0.2 }],
+    });
+    const placed = () => { const db = bidDb(); const out = db.prepare("SELECT type_id, price FROM seed_buy_orders WHERE station_id = 7 ORDER BY type_id").all(); db.close(); return out; };
+    const bids = make();
+    // 801 has the seeder's bid at station 1, so the entry that fills only unbid types is left
+    // out; 900 is the layer's and keeps the layer's price; a price of nothing is dropped.
+    await bids.set("live", [
+      { typeID: 801, price: 9000, at: "systems", unbidOnly: true },
+      { typeID: 802, price: 300, at: "systems", unbidOnly: true },
+      { typeID: 900, price: 1, at: "systems" },
+      { typeID: 803, price: 0, at: "systems" },
+      { typeID: 804, price: 5, at: "nowhere" },
+    ]);
+    assert.deepStrictEqual(placed(), [{ type_id: 802, price: 300 }, { type_id: 900, price: 50 }]);
+    // After a restart the mod has not spoken yet, and its rows stay until it does.
+    const restarted = make();
+    assert.strictEqual((await restarted.sync("start")).result, "in place");
+    assert.deepStrictEqual(placed(), [{ type_id: 802, price: 300 }, { type_id: 900, price: 50 }]);
+    await restarted.set("live", []);
+    assert.deepStrictEqual(placed(), [{ type_id: 900, price: 50 }]);
+    marketBidsLib.removeAllOffline(repoServer);
+    assert.deepStrictEqual(placed(), []);
+  });
+
+  test("market bids: the systems set is one station a solar system, the one with the most services", () => {
+    const srcRoot = path.join(root, "bid-src");
+    fs.mkdirSync(path.join(srcRoot, "services", "_shared"), { recursive: true });
+    fs.writeFileSync(path.join(srcRoot, "services", "_shared", "referenceData.js"), `module.exports = { TABLE: { STATIONS: "stations" }, readStaticRows: () => [
+      { stationID: 5, solarSystemID: 30, constellationID: 20, regionID: 10, stationName: "A", serviceIDs: [1] },
+      { stationID: 6, solarSystemID: 30, constellationID: 20, regionID: 10, stationName: "B", serviceIDs: [1, 2] },
+      { stationID: 4, solarSystemID: 31, constellationID: 20, regionID: 10, stationName: "C", serviceIDs: [1] },
+      { stationID: 3, solarSystemID: 31, constellationID: 20, regionID: 10, stationName: "D", serviceIDs: [2] },
+    ] };\n`);
+    assert.deepStrictEqual(blueprintStockLib.stationsAt("systems", srcRoot).map((station) => station.stationID), [3, 6]);
+  });
+
   test("market stock: the Tech I blueprint list keeps Tech I products with a market group and a price", () => {
     const fakeSrc = path.join(root, "blueprint-src");
     fs.mkdirSync(path.join(fakeSrc, "services", "_shared"), { recursive: true });
