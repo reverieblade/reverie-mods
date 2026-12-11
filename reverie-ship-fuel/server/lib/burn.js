@@ -12,6 +12,8 @@
 //                  ship's recharge time (modifierEntries), so the client shows the same number
 //   dry            with no fuel the ship is dry; with enforcement on, its recharge drops to a share
 //                  of normal through the same modifier
+//   fuel type      each settle records the fuel type that burns (chamber.fuelTypeID), which gives
+//                  the ship's thrusters their colour in every client that sees it (flame.js)
 //   who            pilots' ships in space. Native NPCs and add-on bots flying their own hulls burn
 //                  nothing (bots have no fuel economy on a plain server); Wingmen crafts, which are
 //                  players' hulls, do. Docked ships are in no scene and burn nothing.
@@ -201,9 +203,21 @@ function loadUnit(entity, chamber, grade, bay) {
     chamber.banks[grade] = (Number(chamber.banks[grade]) || 0) + fuel.gj;
     chamber.units += 1;
     chamber.lastTypeID = toInt(item.typeID);
+    chamber.types = chamber.types || {};
+    chamber.types[grade] = toInt(item.typeID);
     return true;
   }
   return false;
+}
+
+// The fuel type the reactor burns at this grade: the type its bank was loaded from, or the oldest
+// stack of the grade in the bay when the bank is empty. The flame's colour follows it (flame.js).
+function burningType(chamber, bay, grade) {
+  if (!grade) return 0;
+  const banked = toInt(chamber.types && chamber.types[grade]);
+  if (banked > 0 && Number(chamber.banks && chamber.banks[grade]) > 1e-9) return banked;
+  const row = bay.find(({ fuel }) => fuel.grade === grade);
+  return row ? toInt(row.item.typeID) : banked;
 }
 
 // ------------------------------------------------------------------ first sight
@@ -283,6 +297,7 @@ function settle(scene, entity, now, cfg = config()) {
   const changed = entity.__reverieFuelGrade !== grade || entity.__reverieFuelDry !== dry;
   chamber.grade = grade;
   chamber.dry = dry;
+  chamber.fuelTypeID = dry ? 0 : burningType(chamber, bay, grade);
   entity.__reverieFuelGrade = grade;
   entity.__reverieFuelDry = dry;
   if (changed) refresh(scene, entity);
@@ -344,6 +359,7 @@ function report(shipID) {
     shipID: toInt(shipID),
     seen: Boolean(chamber),
     grade: chamber ? chamber.grade : 0,
+    fuelTypeID: chamber ? toInt(chamber.fuelTypeID) : 0,
     dry: chamber ? chamber.dry : null,
     banksGJ: chamber ? Object.fromEntries(Object.entries(chamber.banks).map(([g, v]) => [g, round1(v)])) : {},
     bayUnitsByGrade: byGrade,
@@ -355,6 +371,6 @@ function report(shipID) {
 }
 
 module.exports = {
-  bind, setDir, config, fuels, afterSettle, settle, modifierEntries, report, save, chamberOf,
-  _testing: { nextGrade, isPilotShip, speedShare, shared },
+  bind, setDir, config, fuels, afterSettle, settle, modifierEntries, report, save, chamberOf, isPilotShip,
+  _testing: { nextGrade, isPilotShip, speedShare, shared, burningType },
 };

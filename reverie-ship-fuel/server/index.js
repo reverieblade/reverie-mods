@@ -13,6 +13,9 @@
 //   service      "ship-fuel" for other mods (Wingmen) and bots
 //   report       ReverieShipFuelReport on dynamicItemService, the reactor's state for the pilot's
 //                ship, which the client agent reads in tests
+//   flames       ReverieShipFuelFlames on dynamicItemService, the fuel each ship in the caller's
+//                system burns and the colour of every fuel, which client/scripts/flame.py paints
+//                the thrusters with (lib/flame.js)
 //
 // Hot reload: `node mods/reverie-core/cli.js reload reverie-ship-fuel`. Reactor banks are on disk
 // (_local/reverie-ship-fuel/reactors.json) and shared through globalThis, so a reload keeps them.
@@ -182,6 +185,17 @@ function installCalls(api) {
       return JSON.stringify({ ok: false, message: String(error && error.message || error) });
     }
   };
+  // The fuel every burning ship in the caller's solar system burns, and the colour of each fuel,
+  // for the thruster colours (lib/flame.js). The client asks every few seconds while in space.
+  ServiceClass.prototype.Handle_ReverieShipFuelFlames = function reverieShipFuelFlames(args, session) {
+    try {
+      const scene = session && session._space ? api.require("space/runtime").getSceneForSession(session) : null;
+      return JSON.stringify(lib("flame").report(scene));
+    } catch (error) {
+      api.log.error(`ReverieShipFuelFlames failed: ${error && error.stack || error}`);
+      return JSON.stringify({ ok: false, message: String(error && error.message || error) });
+    }
+  };
   globalThis[INSTALLED] = ServiceClass;
 }
 
@@ -209,6 +223,7 @@ function removeCalls() {
   const ServiceClass = globalThis[INSTALLED];
   if (!ServiceClass) return;
   delete ServiceClass.prototype.Handle_ReverieShipFuelReport;
+  delete ServiceClass.prototype.Handle_ReverieShipFuelFlames;
   globalThis[INSTALLED] = null;
 }
 

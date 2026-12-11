@@ -351,6 +351,51 @@ check("a finished capture shows the damage as it works, then hands the haul over
   }
 });
 
+check("an emptied Reclamation Canister leaves space, and a canister with salvage or a Cargo Container is left alone", () => {
+  const canisters = own("reclamationCanisters");
+  const itemStore = game("services/inventory/itemStore");
+  const custody = game("services/inventory/itemCustody");
+  const characterState = game("services/character/characterState");
+  const spaceRuntime = game("space/runtime");
+  const records = {
+    501: { itemID: 501, typeID: 992820, flagID: 0, ownerID: 140000001, locationID: 30000142 },
+    502: { itemID: 502, typeID: 992820, flagID: 0, ownerID: 140000001, locationID: 30000142 },
+    503: { itemID: 503, typeID: 23, flagID: 0, ownerID: 140000001, locationID: 30000142, expiresAtMs: 5 },
+  };
+  const contents = { 501: [], 502: [{ itemID: 9 }], 503: [] };
+  const transfers = [];
+  const told = [];
+  const removedBalls = [];
+  const swaps = [
+    [itemStore, "findItemById", (id) => records[id] || null],
+    [itemStore, "listContainerItems", (owner, id) => contents[id] || []],
+    [custody, "transfer", (request) => { transfers.push(request); return { success: true, data: { changes: [{ removed: true, previousData: records[request.items.itemID] }] } }; }],
+    [characterState, "emitItemsChangedForSession", (session, now, before) => told.push([now.locationID, before.itemID])],
+    [spaceRuntime, "getSceneForSession", () => null],
+    [spaceRuntime, "findSceneContainingDynamicEntity", () => null],
+    [spaceRuntime, "removeDynamicEntity", (descriptor, id, options) => removedBalls.push([descriptor, id, options.terminalDestructionEffectID])],
+  ];
+  const before = swaps.map(([object, key]) => object[key]);
+  swaps.forEach(([object, key, fake]) => { object[key] = fake; });
+  try {
+    const session = { characterID: 140000001 };
+    assert.strictEqual(canisters.expireIfEmpty(session, 502), false, "a canister with salvage in it was removed");
+    assert.strictEqual(canisters.expireIfEmpty(session, 503), false, "a Cargo Container is the game's to remove");
+    assert.strictEqual(canisters.expireIfEmpty(session, 999), false);
+    assert.deepStrictEqual(transfers, []);
+    assert.strictEqual(canisters.expireIfEmpty(session, 501), true);
+    assert.strictEqual(transfers.length, 1);
+    assert.strictEqual(transfers[0].items.itemID, 501);
+    assert.strictEqual(transfers[0].options.removeContents, false);
+    assert.deepStrictEqual(told, [[10, 501]], "the pilot's client was not told the canister had gone");
+    assert.deepStrictEqual(removedBalls, [[30000142, 501, 3]]);
+  } finally {
+    swaps.forEach(([object, key], index) => { object[key] = before[index]; });
+  }
+  // The game's own check hands every emptied space container to the mod.
+  assert.ok(game("services/ship/jettisonRuntime").maybeExpireEmptySpaceContainer[WRAPPED], "maybeExpireEmptySpaceContainer is not patched");
+});
+
 check("a capture takes whole units of each stack at its share", () => {
   const { takeStackShare, mergeEntries } = own("wreckCutting")._testing;
   const { taken, kept } = takeStackShare([{ itemType: 25588, quantity: 10 }, { itemType: 25589, quantity: 1 }], 0.25, () => 0.9);

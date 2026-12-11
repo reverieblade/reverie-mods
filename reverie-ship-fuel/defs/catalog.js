@@ -210,7 +210,27 @@ function fuelBayCapacity(peakGJs) {
   return Math.max(BAY.minM3, rounded);
 }
 
+// The colour each fuel burns with in a ship's thrusters (server/lib/flame.js sends the table to
+// clients, client/scripts/flame.py paints with it). `colour` is the flame's hue as red, green and
+// blue with the largest at 1, and `brightness` multiplies how bright CCP's own flame is. The four
+// isotopes burn in the colour their element glows with in a discharge, and a Pressurized fuel
+// burns in its isotope's colour, brighter. The three polymer fuels have colours of their own.
+const ISOTOPE_FLAME = Object.freeze({
+  Helium: Object.freeze([1.0, 0.72, 0.22]),
+  Nitrogen: Object.freeze([0.28, 0.42, 1.0]),
+  Oxygen: Object.freeze([0.25, 1.0, 0.5]),
+  Hydrogen: Object.freeze([1.0, 0.22, 0.3]),
+});
+const FLAMES = Object.freeze([
+  ...ISOTOPES.map((iso) => Object.freeze({ typeID: iso.typeID, colour: ISOTOPE_FLAME[iso.element], brightness: 1 })),
+  ...ISOTOPES.map((iso, index) => Object.freeze({ typeID: TYPE.pressurized + index, colour: ISOTOPE_FLAME[iso.element], brightness: 1.2 })),
+  Object.freeze({ typeID: TYPE.condensate, colour: Object.freeze([1.0, 0.42, 0.08]), brightness: 1.35 }),
+  Object.freeze({ typeID: TYPE.distillate, colour: Object.freeze([0.45, 0.95, 1.0]), brightness: 1.2 }),
+  Object.freeze({ typeID: TYPE.plasma, colour: Object.freeze([0.85, 0.3, 1.0]), brightness: 1.6 }),
+]);
+
 module.exports = {
+  FLAMES,
   MOD_ID, FUEL_BAY_FLAG, FUEL_BAY_ATTRIBUTE_ID, ICE_PRODUCT_GROUP_ID,
   GRADES, gradeOf, ISOTOPES, TYPE, MATERIAL, ICONS, NEW_FUELS, fuelTable,
   FEEDSTOCKS, FEEDSTOCK_PORTION, MYKOSEROCIN, CYTOSEROCIN, FULLERITES, blueprints,

@@ -4,9 +4,13 @@ The mod's ID stays `reverie-salvage`, since the launcher, the type layer's claim
 
 Salvage turns a wreck into something worth working, the way an asteroid is. A wreck's hull holds a fixed amount of metal as alloys. Cutters take the hull apart into panels and containers, salvagers take the panels apart into the hold, and the pilot's choice of cutter, skills and time decide how much metal comes home. The mod also gives every salvage tool a full EVE-style ladder of variants with blueprints and invention, and decides what salvage gear and alloys NPC wrecks carry.
 
-This is the first mod built for Reverie's Module Manager. It is written as a design of record: each section says what the mod does and whether it is built today in the main tree. Version 0.1, with its server side, type layer and client script, is in this folder and runs on a clean EveJS 261115.1 (see [Version 0.1](#version-01) below). The rest waits on the extraction steps at the end.
+This is the first mod built for Reverie's Module Manager. This page is written as a design of record, so each section says what the mod does and whether it is built today in the main tree. Version 0.1, with its server side, type layer and client script, is in this folder and runs on a clean EveJS 261115.1 (see [Version 0.1](#version-01) below). The rest waits on the extraction steps at the end.
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
+
+## Version 0.5.2
+
+An emptied Reclamation Canister now disappears the moment you take the last item out, as an emptied Cargo Container does. Before this version an empty canister stayed in space for two hours.
 
 ## Version 0.5.1
 
@@ -25,7 +29,7 @@ Version 0.5 adds reclamation missiles, which salvage a wreck from a distance. Se
 - Six new blueprints build them, 100 charges a run. They are sold wherever the matching Scourge blueprint is sold.
 - Each charge has two Tech II kinds, invented from its blueprint. Fury and Rage warheads take a larger share of the wreck with each hit and waste more of it. Precision and Javelin warheads take a smaller share, work longer and recover more.
 - The wreck of a ship killed in combat remembers its hull, so the wreck of a pilot's Tech II ship holds composite scrap.
-- Lock a wreck and fire. The warhead works the wreck for 10 to 30 seconds, by missile size, and the wreck's damage climbs while it works. Then the salvage is left in a Reclamation Canister beside the wreck. Fly to the canister and loot it.
+- Lock a wreck and fire. The warhead works the wreck for 10 to 30 seconds, by missile size, and the wreck's damage climbs while it works. Then the salvage is left in a Reclamation Canister beside the wreck. Fly to the canister and loot it. An emptied canister disappears, as an emptied Cargo Container does.
 - New setting group "Reclamation missiles", with "Wreck HP per hit (multiplier)" and "Work time (multiplier)".
 - The `salvage` service is version 1.2.
 
@@ -53,7 +57,7 @@ Version 0.3.1 works with EveJS 261115.1 and 261130.2.
 
 - Since 261130 the game save refuses fields it does not know on a wreck record. A wreck's cutting state (the hull left to cut) and a panel's alloys are now kept in their own table, `salvageWreckState`, keyed by wreck ID. A row goes when its wreck is destroyed, finished or gone.
 - At server start the mod moves any cutting state still on a wreck record into that table.
-- **Before updating EveJS from 261115.1 to 261130.2,** update this mod and start the server once. This moves the cutting state out of the old save, so the update's save conversion does not stop on it. If EveJS has already been updated and setup stopped at the save conversion, run `node mods/reverie-salvage/tools/prepareSave261130.js --apply` from the EveJS folder, then run setup again. Without `--apply` it only reports what it would change. It keeps a copy of the save in `_local/backups` first.
+- **Before updating EveJS from 261115.1 to 261130.2,** update this mod and start the server once. This moves the cutting state out of the old save, so the update's save conversion does not stop on it. If EveJS has already been updated and setup stopped at the save conversion, run `node mods/reverie-salvage/tools/prepareSave261130.js --apply` from the EveJS folder, then run setup again. Without `--apply` it only reports what it would change. The tool keeps a copy of the save in `_local/backups` first.
 
 ## Version 0.3
 
@@ -114,6 +118,7 @@ Both need every EVE client closed. A running game server takes the new and chang
 | `server/lib/cutHelpers.js` | what a cutter needs from the mining runtime |
 | `server/lib/reclamationMissiles.js` | the six reclamation charges, their blueprints and the Reclamation Canister |
 | `server/lib/reclamationCaptures.js` | warheads at work: the work time, the damage shown, and the haul delivered |
+| `server/lib/reclamationCanisters.js` | an emptied Reclamation Canister leaves space |
 | `server/lib/game.js` | game modules through the core, the tunables and the player's settings |
 | `edits/*.js` | the text regions put into four game files (see [Game files it changes](#game-files-it-changes)) |
 | `defs/layer.js` | the type layer, built from the family and the catalog |
@@ -149,7 +154,7 @@ The probe checks that every field has a tunable and that every default is the co
 
 **In this repository:** the main tree already has all of this in its own files (`services/salvage/`). The mod checks for those files when it loads, and if they are there it logs one line and stays idle, so it never cuts a wreck twice.
 
-**Testing:** `node mods/reverie-salvage/test/run.js "<a clean EveJS root>"` builds a throwaway install in the temp folder. It copies that EveJS's `server/src` and a few static tables and links its `node_modules`, without changing the source install. It then:
+**Testing:** `node mods/reverie-salvage/test/run.js "<a clean EveJS root>"` builds a throwaway install in the temp folder. The suite copies that EveJS's `server/src` and a few static tables and links its `node_modules`, without changing the source install. The suite then:
 
 - enables the core and the mod with the core's CLI;
 - loads the patched game modules and checks each way in;
@@ -164,7 +169,7 @@ An install where the launcher has already written the core's regions into the ga
 ### Wreck cutting
 
 - **Every wreck can be cut.** NPC kills leave native wrecks that know their ship. Plain wreck items with no ship behind them (salvage contract fields, derelict fleets, mission wrecks, ship kills) get a stand-in hull, a T1 ship of the wreck's race and size read from the wreck type and the item's name. The stand-in and the cutting state live on the item (`customInfo.evejsWreckCut`), so they survive reloads and restarts.
-- **Cutting HP grows with the hull.** A wreck's cutting HP is its hull's mineral volume against a destroyer's (1,010 m³ is 1,000 HP), raised to `EVEJS_CUT_HP_EXPONENT` (0.73 by default, so a Tempest is about 25,000 HP), and never below the wreck's own structure or the frigate and destroyer floors. It is fixed when the first cut lands.
+- **Cutting HP grows with the hull.** A wreck's cutting HP is its hull's mineral volume against a destroyer's (1,010 m³ is 1,000 HP), raised to `EVEJS_CUT_HP_EXPONENT` (0.73 by default, so a Tempest is about 25,000 HP), and never below the wreck's own structure or the frigate and destroyer floors. The cutting HP is fixed when the first cut lands.
 - **Potential.** What a perfect cutter would keep is `EVEJS_CUT_RECOVERY` (0.2 by default) of the hull's minerals, as alloys, less any share already shot away. Each cutter reach gets its own potential on the wreck, rolled at the first cut.
 - **Three bands.** Each cutter has a reach for plating minerals (Tritanium, Pyerite), middle minerals (Mexallon, Isogen, Nocxium) and core minerals (Zydrine, Megacyte, Morphite). Alloys form on the key minerals it freed.
 - **What comes off.** As the HP falls, the wreck sheds panels (Hull Plating, or Core Section when rare-rich, named after the ship) and `EVEJS_CUT_CONTAINERS` cargo containers holding the wreck's other salvage. At 0 HP the wreck goes, and any cargo still in it goes into a loot container.
@@ -183,7 +188,7 @@ The panel types' info window still shows the old types' figures (see Open work).
 
 ### Salvaging
 
-- A salvager on a panel takes it apart chunk by chunk. It keeps its share (Salvager II 95% common and 85% rare, Salvager I 85% and 70%, any other 75% and 50%, plus 2% for each Salvaging level) and fills the hold in whole units, rarest alloy first. What does not fit stays on the panel.
+- A salvager on a panel takes it apart chunk by chunk. The salvager keeps its share (Salvager II 95% common and 85% rare, Salvager I 85% and 70%, any other 75% and 50%, plus 2% for each Salvaging level) and fills the hold in whole units, rarest alloy first. What does not fit stays on the panel.
 - A salvager straight on a wreck still gets the old roll, `EVEJS_SALVAGE_HULL_RECOVERY` of the hull, which is 0 by default (the development server plays at 0 too), so bare salvage gives parts, scrap and the size-based alloy roll, and the hull's metal waits for a cutter. At 0.25 a bare salvage would keep more of the middle metals than the Hull Panel Cutter and Salvager I together (0.6 × 0.45 × 0.85 ≈ 0.23). On a part-cut wreck it gets only the hull share and parts still on the wreck.
 - The salvaging extras on every salvage success: the chance bonus, the empty factor and the extra scrap and salvage rolls by hull size (`SALVAGE_SCRAPS`, `salvageExtras`).
 
@@ -231,6 +236,7 @@ Reclamation missiles salvage a wreck from as far away as the missile flies.
 - **Wrecks only.** Lock a wreck and fire. The launcher refuses any other target and says "Reclamation missiles can only be fired at a wreck."
 - **The warhead works the wreck.** On impact it reserves a share of the wreck's cutting HP, then works for a while. The wreck's damage climbs as it works.
 - **The haul is left in a Reclamation Canister** beside the wreck when the work time is up. Nothing goes to your ship. Every warhead you put into one wreck fills the same canister while that canister is in space.
+- **An emptied canister disappears** the moment you take the last item out, as an emptied Cargo Container does. A warhead that lands afterwards leaves a new canister.
 - **The wreck's cargo stays in the wreck.** Loot it as usual. A wreck worked down to 0 HP goes when its last warhead is done, and its cargo goes into a loot container.
 - **The haul** is alloys from the wreck's hull, plus a share of its salvage parts. A warhead is cruder than a cutter, so it frees less metal than a careful cut.
 - **Grouped launchers** fire one missile that carries the share of every launcher in the group.
@@ -245,7 +251,7 @@ Reclamation missiles salvage a wreck from as far away as the missile flies.
 | Reclamation Torpedo | 8,000 | 30 s |
 
 - Each level of Salvaging adds 5% to the HP per hit. No new skill is needed.
-- The warhead keeps 45% of a perfect cutter's plating minerals, 30% of the middle minerals and 10% of the core minerals as alloys. It brings back 60% of the salvage parts on the share it took.
+- The warhead keeps 45% of a perfect cutter's plating minerals, 30% of the middle minerals and 10% of the core minerals as alloys. The warhead also brings back 60% of the salvage parts on the share it took.
 - "Wreck HP per hit (multiplier)" scales the HP per hit. "Work time (multiplier)" scales the work time. At 0 the haul arrives straight away.
 
 Each charge has two Tech II kinds. The numbers are multiples of the Tech I charge's.
@@ -259,7 +265,7 @@ Each charge has two Tech II kinds. The numbers are multiples of the Tech I charg
 |---|---|
 | Reclamation charges | a blueprint copied from its Scourge blueprint, 100 charges a run |
 | Tech II reclamation charges | a blueprint invented from the Tech I reclamation blueprint, as the Scourge Tech II blueprints are from theirs |
-| Reclamation Canister | Cargo Container. It is never built or sold |
+| Reclamation Canister | Cargo Container, which is never built or sold |
 
 The blueprints cost 1.5 times their Scourge blueprints, and they are stocked wherever those are.
 
@@ -322,14 +328,14 @@ Each alloy is 1.5 times the volume of the minerals it refines into, from 77.82 m
 On the Scarlet server, a share of non-combat pilots (`EVEJS_BOT_SALVAGER_SHARE`, picked by a personality trait so the same pilots salvage every time) buy a cutter and a salvager that fit their ship, cut the wrecks in their system, salvage the panels and bring the metal home for the sell job.
 
 - A run starts when the pilot's system holds at least `EVEJS_BOT_SALVAGE_MIN_WRECKS` wrecks with no pirate within 100 km, no station mission and no other bot's claim, and the pilot can get gear it can fit and use, spending at most `EVEJS_BOT_SALVAGE_GEAR_SHARE` of its wallet.
-- The run's stages are gear, fit, fly, return and restore. It stops at 45 minutes, a full hold or no wrecks left, and leaves the rest of a big wreck for whoever comes next.
+- The run's stages are gear, fit, fly, return and restore. The run stops at 45 minutes, a full hold or no wrecks left, and leaves the rest of a big wreck for whoever comes next.
 - A salvage pilot keeps one cutter and one salvager in its hangar, and bot mining fits never take a cutter.
 
-On Scarlet the bot code calls the salvage run by name in four places. This mod does not carry it. It waits for a published bot mod that provides a `bot-jobs` service (see [Bots](#bots-planned)).
+On Scarlet the bot code calls the salvage run by name in four places. This mod does not carry the run, which waits for a published bot mod that provides a `bot-jobs` service (see [Bots](#bots-planned)).
 
 ### In the client
 
-- **Type layer** (`defs/layer.js`, built 2026-11-25). It holds:
+- **Type layer** (`defs/layer.js`, built 2026-11-25). The layer holds:
   - the Hull Cutter group, cloned from Strip Miner;
   - the five cutter attributes, cloned from mining ones, with names and tooltips;
   - the three CCP cutters under their family names, published in the Salvage Tools market group, with the cutter attributes in place of the mining amount;
@@ -341,7 +347,7 @@ On Scarlet the bot code calls the salvage run by name in four places. This mod d
 
   The core composes it with the other enabled mods' layers into `_local/reverie/typeLayer.json`. The core's type layer then applies it on the server, and the reverie-client package writes it into the client. Messages use the mod's block from 9,710,000.
 - **Icons.** The six cutter icons, 64 by 64, on icon IDs 1063, 1665, 1036, 1459, 1460 and 1461, written over those icons' own files in the client by re-pointing their index lines.
-- **Script** (`client/scripts/salvage.py`, delivered at login through the core). It does three things:
+- **Script** (`client/scripts/salvage.py`, delivered at login through the core). The script does three things:
   - it scales each panel's debris model to the panel's ball radius;
   - it draws a cutter's beam without the mining rock effect;
   - it adds the cutter group to the client's turret groups, so cutters get a turret at all.
@@ -475,7 +481,7 @@ Later versions add these:
 
 `reverie.json` reserves the whole block 992000–992999, group 990050, attributes 7900–7904, the six icons and the message block, so no other mod can take them. The composer refuses a layer whose new IDs fall outside these claims.
 
-It also edits CCP types, each listed under `edits.types` in `reverie.json`. Those are the three cutters 5241, 5243 and 5235, the salvagers 25861 and 30836, the blueprints 28751, 22922 and 28749, the panel wreck types 75781, 80246, 80247 and 90038, and the twelve alloys 11724, 11725 and 11732–11741.
+The mod also edits CCP types, each listed under `edits.types` in `reverie.json`. Those are the three cutters 5241, 5243 and 5235, the salvagers 25861 and 30836, the blueprints 28751, 22922 and 28749, the panel wreck types 75781, 80246, 80247 and 90038, and the twelve alloys 11724, 11725 and 11732–11741.
 
 ## State and reload
 

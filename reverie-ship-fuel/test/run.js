@@ -248,6 +248,55 @@ test("afterSettle measures recharge plus idle load and settles on its interval",
   assert.ok(Math.abs(chamber.burnedGJ - (30 + peak * 0.03 * 0.1)) < 1e-6);
 });
 
+// ---- Thruster colours ----------------------------------------------------------------------
+
+const flame = require(path.join(MOD, "server", "lib", "flame"));
+
+test("every fuel has a flame colour with its largest channel at 1", () => {
+  const colours = flame.colours();
+  for (const typeID of catalog.fuelTable().keys()) {
+    const colour = colours[typeID];
+    assert.ok(Array.isArray(colour) && colour.length === 4, `fuel ${typeID} has no colour`);
+    assert.strictEqual(Math.max(colour[0], colour[1], colour[2]), 1);
+    assert.ok(colour[3] >= 1);
+  }
+  assert.deepStrictEqual(colours[catalog.TYPE.pressurized].slice(0, 3), colours[16274].slice(0, 3), "Pressurized Helium burns in helium's colour");
+});
+
+test("the settle records the fuel type that burns, and it follows the bay", () => {
+  const game = freshBurn();
+  game.add(17888, 10); // nitrogen
+  const entity = ship();
+  entity.__reverieFuelPending = 20;
+  burn.settle(scene, entity, 1000);
+  assert.strictEqual(burn.chamberOf(9001, false).fuelTypeID, 17888);
+  game.add(catalog.TYPE.plasma, 1);
+  entity.__reverieFuelPending = 1;
+  burn.settle(scene, entity, 2000);
+  assert.strictEqual(burn.chamberOf(9001, false).fuelTypeID, catalog.TYPE.plasma, "the best grade in the bay burns next");
+  assert.strictEqual(burn.report(9001).fuelTypeID, catalog.TYPE.plasma);
+});
+
+test("the flame report lists pilots' ships with their fuel, a dry ship with 0, and no NPC", () => {
+  const game = freshBurn();
+  game.add(17887, 10); // oxygen
+  const entity = ship();
+  entity.__reverieFuelPending = 5;
+  burn.settle(scene, entity, 1000);
+  const npc = { ...ship(), itemID: 9002, nativeNpc: true };
+  const flameScene = { dynamicEntities: new Map([[9001, entity], [9002, npc]]) };
+  const answer = flame.report(flameScene);
+  assert.strictEqual(answer.enabled, true);
+  assert.deepStrictEqual(answer.ships, { 9001: 17887 });
+  assert.ok(answer.tint > 0 && answer.tint <= 1);
+  for (const item of [...game.items.values()]) game.items.delete(item.itemID);
+  burn.chamberOf(9001, false).banks = {};
+  entity.__reverieFuelPending = 5;
+  burn.settle(scene, entity, 2000);
+  assert.deepStrictEqual(flame.report(flameScene).ships, { 9001: 0 });
+  assert.deepStrictEqual(flame.report(null).ships, {});
+});
+
 // ---- Loot and the scoop ------------------------------------------------------------------
 
 const loot = require(path.join(MOD, "server", "lib", "loot"));

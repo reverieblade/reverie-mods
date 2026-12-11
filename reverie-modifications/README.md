@@ -29,7 +29,7 @@ Each tier has a limit to how much a module can be improved. Once your module rea
 | IV | 35% | + science skill | + Tier 3 planetary commodities, Sleeper components | 125M ISK |
 | V | 50% | + Sleeper subsystem skill | + Tier 4 planetary commodities | 600M+ ISK |
 
-Each schematic has its own support skill. For example, Gyro Mount needs Motion Prediction. You need the skills both to learn a schematic and to apply it. The costs shown are for one application on a small module. Medium modules need twice as many parts, large modules four times as many, and extra-large modules eight times as many. The parts are taken from your cargo hold, or from your hangar when you're docked.
+Each schematic has its own support skill. For example, Gyro Mount needs Motion Prediction. You need the skills both to learn a schematic and to apply it. To see them, open "Show Info" on a schematic and select the "Requirements" tab. The costs shown are for one application on a small module. Medium modules need twice as many parts, large modules four times as many, and extra-large modules eight times as many. The parts are taken from your cargo hold, or from your hangar when you're docked.
 
 ## Which modules can I modify?
 

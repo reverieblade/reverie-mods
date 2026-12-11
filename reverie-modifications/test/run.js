@@ -519,6 +519,20 @@ test("schematics ask for Jury Rigging, then the family's own skills from tier II
   }
 });
 
+// Show Info lists a type's required skills only for the kinds of item it has a layout for, and a
+// commodity is not one of them, so the client script names the schematics' group a generic item.
+test("the client script gives every schematic the Requirements tab in Show Info", () => {
+  const script = fs.readFileSync(path.join(MOD, "client", "scripts", "modifications.py"), "utf8");
+  assert.ok(/infoConst\.infoTypeByGroupID\[SCHEMATIC_GROUP_ID\] = infoConst\.TYPE_GENERICITEM/.test(script), "the schematics' group has no Show Info layout");
+  assert.ok(/\('infoTabs', mod_patch_info_tabs\)/.test(script), "the Show Info layout is not in the script's patch list");
+  const built = layer.build({ itemType: (id) => (Number(id) === 20114 ? { typeID: 20114, groupID: 333 } : null), typeDogma: () => ({ attributes: { 182: 30788, 277: 1 } }) });
+  assert.strictEqual(built.clientData.groupID, layer.GROUP_ID, "the script is not told the schematics' group");
+  for (const type of built.types) {
+    assert.strictEqual(type.client.groupID, layer.GROUP_ID, `${type.row.name} is outside the schematics' group`);
+    assert.ok(Object.keys(type.skills).length >= 1 && type.dogma.attributes["182"] > 0, `${type.row.name} has no required skill to show`);
+  }
+});
+
 test("a pilot without a schematic's skills cannot learn it, and can once they have them", () => {
   const game = require(path.join(MOD, "server", "lib", "game"));
   const service = require(path.join(MOD, "server", "lib", "service"));

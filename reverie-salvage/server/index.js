@@ -244,6 +244,37 @@ function patchReclamation(api) {
   });
 }
 
+// An emptied Reclamation Canister leaves space like an emptied Cargo Container
+// (lib/reclamationCanisters.js). The first patch covers every place the game
+// runs its own jetcan check. Most of those took the function when they loaded,
+// so that patch acts from a server start. The second sits on a method of the
+// inventory broker that runs after every move out of a container, and a class
+// method is patched for callers that are already loaded, so a live reload
+// reaches a pilot's looting at once.
+function patchCanisters(api) {
+  const expire = (session, containerID) => {
+    try {
+      lib("reclamationCanisters").expireIfEmpty(session, containerID, api.log);
+    } catch (error) {
+      api.log.warn(`empty canister ${containerID}: ${error && error.stack || error}`);
+    }
+  };
+  api.patch("services/ship/jettisonRuntime", "maybeExpireEmptySpaceContainer", {
+    postfix(ctx, result, [session, containerID]) {
+      expire(session, containerID);
+      return undefined;
+    },
+  });
+  // The broker is never loaded here to look at it first: at this point in a
+  // server start it would open the database before its tables exist.
+  api.patch("services/inventory/invBrokerService", "prototype._maybeCompleteMaterializedDungeonSitesForSources", {
+    postfix(ctx, result, [session, sourceContainerIDs]) {
+      for (const containerID of sourceContainerIDs || []) expire(session, containerID);
+      return undefined;
+    },
+  });
+}
+
 function patchHolds(api) {
   api.patch("services/inventory/specialShipHoldRegistry", "isSpecialShipHoldItemAllowed", {
     postfix(ctx, allowed, [itemOrTypeID, flagID]) {
@@ -419,6 +450,7 @@ function patches(api) {
   patchLoot(api);
   patchWrecks(api);
   patchReclamation(api);
+  patchCanisters(api);
   patchHolds(api);
   hookSalvager(api);
   provideService(api);
@@ -435,6 +467,13 @@ function init(api) {
   if (moved > 0) api.log.info(`moved the cutting state of ${moved} wrecks into the salvageWreckState table`);
   // Reclamation warheads still at work through a hot reload carry on.
   lib("reclamationCaptures").ensureTimer();
+  // Canisters emptied before a reload brought the removal rule in.
+  try {
+    const swept = lib("reclamationCanisters").sweep(api.log);
+    if (swept > 0) api.log.info(`removed ${swept} empty Reclamation Canister${swept === 1 ? "" : "s"} from space`);
+  } catch (error) {
+    api.log.warn(`empty canister sweep: ${error && error.message}`);
+  }
 }
 
 function dispose() {

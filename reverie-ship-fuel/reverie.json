@@ -12,7 +12,8 @@
     "categories": [6]
   },
   "client": {
-    "layer": "defs/layer.js"
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/flame.py"]
   },
   "purge": "purge.js"
 }

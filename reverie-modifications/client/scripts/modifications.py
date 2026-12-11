@@ -260,6 +260,15 @@ def mod_patch_info():
     Info.GetAttributeDictForItem = GetAttributeDictForItem
 
 
+def mod_patch_info_tabs():
+    """Show Info gives a schematic the Requirements tab. The schematics are commodities, a
+    category the window has no layout for, so it shows a description and nothing of the type's
+    required skills. Naming the group a generic item (the layout of implants and accessories)
+    makes the window read the skills the type layer wrote and list them with the pilot's levels."""
+    import eve.client.script.ui.shared.info.infoConst as infoConst
+    infoConst.infoTypeByGroupID[SCHEMATIC_GROUP_ID] = infoConst.TYPE_GENERICITEM
+
+
 # ------------------------------------------------------------------ menus
 
 def mod_patch_checkers():
@@ -2241,6 +2250,7 @@ def mod_install_listener():
 MOD_PATCHES = (
     ('dogma', mod_patch_dogma),
     ('info', mod_patch_info),
+    ('infoTabs', mod_patch_info_tabs),
     ('checkers', mod_patch_checkers),
     ('menu', mod_patch_menu),
     ('hud', mod_patch_hud),
