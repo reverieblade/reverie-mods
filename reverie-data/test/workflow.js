@@ -120,7 +120,7 @@ check("the chips, the datacore and the extensions are server types, and the laye
   const extension = registry.resolveItemByTypeID(SMALL_EXTENSION.typeID);
   assert.strictEqual(extension && extension.name, "Small Data Storage Extension I");
   const attributes = liveFitting.getTypeDogmaAttributes(SMALL_EXTENSION.typeID) || {};
-  assert.strictEqual(Number(attributes[family.ATTR.dataStorageAdded]), 6);
+  assert.strictEqual(Number(attributes[family.ATTR.dataStorageAdded]), 12);
   const layer = own("game").layerData();
   assert.ok(layer, "the mod's client data is not in the layer");
   assert.strictEqual(layer.flag, DATA);
@@ -146,7 +146,7 @@ check("what is data: logs, crystals, Sleeper and Triglavian records and blueprin
   assert.strictEqual(data.isData(TRITANIUM), false);
 });
 
-check("a Rifter has 6 m3 of Data Storage and a Heron 25, and the window shows it", () => {
+check("a Rifter has 6 m3 of Data Storage and a Heron 50, and the window shows it", () => {
   const wrote = game("gameStore/index").write("characters", `/${CHARACTER_ID}`, {
     characterID: CHARACTER_ID, characterName: "Data Pilot", stationID: STATION_ID, solarSystemID: SYSTEM_ID,
   });
@@ -162,21 +162,21 @@ check("a Rifter has 6 m3 of Data Storage and a Heron 25, and the window shows it
   broker._boundContexts.set("cargo", { kind: "shipInventory", inventoryID: ship.itemID, flagID: CARGO });
   assert.strictEqual(capacity(), 6);
   assert.strictEqual(windowCapacity(), 6);
-  assert.strictEqual(capacity(spawn(HERON)), 25);
+  assert.strictEqual(capacity(spawn(HERON)), 50);
   assert.strictEqual(data.driveSize(670), 0, "a capsule has Data Storage");
 });
 
-check("a Small Data Storage Extension I in a low slot adds 6 m3 while online", () => {
+check("a Small Data Storage Extension I in a low slot adds 12 m3 while online", () => {
   const module = fit(SMALL_EXTENSION.typeID, LOW_SLOT);
-  assert.strictEqual(capacity(), 12);
-  assert.strictEqual(windowCapacity(), 12);
+  assert.strictEqual(capacity(), 18);
+  assert.strictEqual(windowCapacity(), 18);
   itemStore.updateInventoryItem(module.itemID, (item) => ({ ...item, moduleState: { online: false } }));
   refresh();
   assert.strictEqual(capacity(), 6);
   itemStore.updateInventoryItem(module.itemID, (item) => ({ ...item, moduleState: { online: true } }));
   refresh();
   const high = fit(SMALL_EXTENSION.typeID, HIGH_SLOT);
-  assert.strictEqual(capacity(), 12, "an extension in a high slot counted");
+  assert.strictEqual(capacity(), 18, "an extension in a high slot counted");
   itemStore.removeInventoryItem(high.itemID);
   refresh();
 });

@@ -20,6 +20,7 @@
 const { tryGame, toInt } = require("./game");
 const places = require("./places");
 const traitTable = require("./traits");
+const featureTable = require("./features");
 const surveys = require("./surveys");
 
 const AU = 149_597_870_700;
@@ -115,6 +116,12 @@ function list(characterID) {
 
 const fieldKindOf = (key) => { const kind = String(key).split(":")[0]; return FIELD_WORDS[kind] ? kind : null; };
 
+// The features of a system that the pilot's astrometric survey of it recorded.
+function featuresHeld(systemID, entry) {
+  const held = new Set(((entry && entry.features) || []).map(String));
+  return held.size ? featureTable.featuresOf(systemID).filter((feature) => held.has(feature.key)) : [];
+}
+
 // One system's page, or { error } for a system the pilot has surveyed nothing in.
 function system(characterID, systemID) {
   const id = toInt(systemID);
@@ -151,6 +158,9 @@ function system(characterID, systemID) {
       return { key, kind, look: subject.look, word: FIELD_WORDS[kind], label, survey: surveyView(id, subject, entry) };
     });
   const [fixSubject] = places.subjectsOfKind("system", id, null);
+  const fix = fixSubject ? surveyView(id, fixSubject, surveyed[fixSubject.key]) : null;
+  // The system's features that the astrometric survey recorded, listed as a planet's traits are.
+  if (fix) fix.traits = featuresHeld(id, surveyed[fixSubject.key]).map((feature) => ({ key: feature.key, name: feature.name, reading: feature.reading }));
   const done = complete[String(id)] || null;
   return {
     ...row,
@@ -160,7 +170,7 @@ function system(characterID, systemID) {
     planets: planetViews,
     moons: [],
     fields,
-    fix: fixSubject ? surveyView(id, fixSubject, surveyed[fixSubject.key]) : null,
+    fix,
     surveyList: Object.entries(surveyed)
       .map(([key, entry]) => ({ key, name: key === "fix" ? "Astrometric fix" : String(entry.name || key), units: toInt(entry.units), first: entry.first === true, at: iso(entry.atMs), atMs: Number(entry.atMs) || 0 }))
       .sort((a, b) => a.atMs - b.atMs)
@@ -169,7 +179,7 @@ function system(characterID, systemID) {
   };
 }
 
-// The catalogue: the kinds of planet, star, planet feature and field the pilot has surveyed, and
+// The catalogue: the kinds of planet, star, planet feature, system feature and field the pilot has surveyed, and
 // every planet surveyed, newest first. Only what the pilot has surveyed is sent.
 function catalogue(characterID) {
   const record = recordOf(characterID);
@@ -178,6 +188,7 @@ function catalogue(characterID) {
   const stars = new Map();
   const features = new Map();
   const fields = new Map();
+  const systemFeatures = new Map();
   const planetRows = [];
   // The first of a kind is the earliest survey of it.
   const earliest = (held, first) => (!held.first || first.atMs < held.first.atMs ? first : held.first);
@@ -223,6 +234,14 @@ function catalogue(characterID) {
       if (cell.first === where) { cell.typeID = star.typeID; cell.name = places.typeName(star.typeID); }
       stars.set(star.look, cell);
     }
+    for (const feature of featuresHeld(systemID, surveyed.fix)) {
+      const atMs = Number(surveyed.fix.atMs) || 0;
+      const where = { systemID, system: systemName, region, at: iso(atMs), atMs };
+      const cell = systemFeatures.get(feature.key) || { key: feature.key, name: feature.name, known: true, count: 0, first: null };
+      cell.count += 1;
+      cell.first = earliest(cell, where);
+      systemFeatures.set(feature.key, cell);
+    }
     for (const [key, entry] of Object.entries(surveyed)) {
       const kind = fieldKindOf(key);
       if (!kind || !entry) continue;
@@ -250,11 +269,13 @@ function catalogue(characterID) {
       stars: { have: stars.size },
       traits: { have: features.size },
       fields: { have: fields.size },
+      systemFeatures: { have: systemFeatures.size },
     },
     types: byFirst([...types.values()]),
     stars: byFirst([...stars.values()]),
     traits: byFirst([...features.values()]),
     fields: byFirst([...fields.values()]),
+    systemFeatures: byFirst([...systemFeatures.values()]),
     planets: planetRows.map(({ atMs, ...rest }) => rest),
   };
 }

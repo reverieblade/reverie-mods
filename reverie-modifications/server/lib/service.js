@@ -81,6 +81,8 @@ for (const [groupIDs, many, one, ones] of [
   [[1988], "entropic radiation sinks", "entropic radiation sink", "entropic radiation sinks"],
   [[645], "drone damage amplifiers", "drone damage amplifier", "drone damage amplifiers"],
   [[1122], "salvagers", "salvager", "salvagers"],
+  // Reverie's Salvage gives its hull cutters a group of their own.
+  [[990050], "hull cutters", "hull cutter", "hull cutters"],
   [[650], "tractor beams", "tractor beam", "tractor beams"],
   [[41, 1697], "remote shield boosters", "remote shield booster", "remote shield boosters"],
   [[325, 1698, 2018], "remote armor repairers", "remote armor repairer", "remote armor repairers"],
@@ -200,6 +202,8 @@ function refusalText(result, family, tier, moduleName) {
       return `The ${moduleName} has none of the systems the ${family.name} schematic works on.`;
     case "ceiling":
       return `The ${statName(result.attr)} of this ${moduleName} is already as far as a tier ${catalogue().ROMAN[tier]} schematic can take it, a change of ${percent(result.ceiling)} from standard.`;
+    case "maximum":
+      return `The ${statName(result.attr)} of this ${moduleName} is already as high as it can go.`;
     case "cost-limit":
       return `Another application would change the ${statName(result.attr)} of this ${moduleName} by more than ${percent(result.costLimit)} from standard, which is as far as it can safely go.`;
     default:
@@ -563,7 +567,8 @@ function book(session) {
   const where = g().sessionInfo(session);
   const known = pilots().known(where.characterID);
   const cat = catalogue().current();
-  const families = cat.families.map((family) => {
+  // A family for another mod's modules is left out where the server has none of them.
+  const families = cat.families.filter((family) => family.active !== false).map((family) => {
     const tiers = Array.isArray(known[family.key]) ? known[family.key] : [];
     return {
       family: family.key, name: family.name, kind: family.kind, tiers,

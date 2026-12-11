@@ -8,6 +8,15 @@ This is the first mod built for Reverie's Module Manager. It is written as a des
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.5.1
+
+Version 0.5.1 lets Reverie's Field Modifications change hull cutters. See [Works with](#works-with).
+
+- A hull cutter that carries values of its own cuts with those values. This covers "Hull Cut per Cycle", "Plating Metal Kept", "Middle Metal Kept", "Core Metal Kept" and "Salvage Parts Found".
+- Show Info on a modified cutter shows the same numbers the cutter cuts with.
+- A cutter can't keep more than 99% of a metal.
+- You need Field Modifications 0.2.0 or later for the cutter schematics.
+
 ## Version 0.5
 
 Version 0.5 adds reclamation missiles, which salvage a wreck from a distance. See [Reclamation missiles](#reclamation-missiles).
@@ -390,6 +399,7 @@ Salvage needs nothing from a partner mod. The partners below reach salvage, not 
 | Reverie's Holds and Bays (`reverie-holds`) | Each salvager carries a Salvage Hold of its own, and each Field Reclaimer a Mineral Hold that its minerals fill first. Salvage Hold Extensions grow the hold the salvagers fill, and Loot All sends salvage to the Salvage Hold. Without Holds, salvage still fills a Salvage Hold the hull was built with, and goes to the cargo hold on any other ship. |
 | Reverie's Wingmen (`reverie-wingmen`) | Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them. |
 | Reverie's Field Assemblers and Deployables (`reverie-field-assemblers`) | The Field Reprocessor and the Mobile Field Refinery refine salvage's alloys and composite scrap in space. |
+| Reverie's Field Modifications (`reverie-modifications`) | Schematics change hull cutters. Broad Beam cuts more hull each cycle, Fine Seam keeps more metal, and Light Touch finds more salvage parts. Long Arm, Efficient Coupling and Lean Housing work on cutters too. Salvage reads each cutter's own values from the game's per-item attributes, so it never calls Field Modifications. |
 
 ### Provides
 

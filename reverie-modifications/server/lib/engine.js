@@ -19,6 +19,10 @@
 // distance from 1 (a gyrostabilizer's 1.07 damage modifier, its 0.92 rate of fire), so the
 // delta scales that distance: 1 + (base - 1) * (1 + delta). The record lists those attributes
 // in `around`, so its values never depend on the catalogue.
+//
+// An attribute with a `max` in the catalogue is a share that cannot pass that value (the metal a
+// hull cutter keeps, at most 0.99). A benefit on it stops at the ceiling or at the change that
+// takes the module's own value to the maximum, whichever comes first.
 
 const EPSILON = 1e-9;
 const round6 = (value) => Math.round(Number(value) * 1e6) / 1e6;
@@ -111,6 +115,14 @@ function ceilingOf(cat, tier) {
   return Number((cat.tiers.ceilings || [])[tier - 1]) || 0;
 }
 
+// How far a benefit can take this stat: the tier's ceiling, or less when the attribute has a
+// maximum the module's own value is already close to.
+function limitOf(cat, stat, ceiling) {
+  const max = Number((cat.attributes[String(stat.attr)] || {}).max);
+  if (!Number.isFinite(max) || stat.around || !(stat.base > 0) || stat.good < 0) return ceiling;
+  return Math.max(0, Math.min(ceiling, round6(max / stat.base - 1)));
+}
+
 // What one application would do. `record` is the module's current modification (or null).
 function preview({ family, tier, groupID, baseAttrs, record, cat }) {
   const resolved = resolveStats(family, groupID, baseAttrs, tier, cat);
@@ -120,8 +132,13 @@ function preview({ family, tier, groupID, baseAttrs, record, cat }) {
   const costLimit = Number(cat.tiers.costLimit) || 0.6;
   const primary = resolved.stats.find((entry) => entry.benefit);
   const primaryNow = (Number(deltas[String(primary.attr)]) || 0) * primary.good;
-  const room = ceiling - primaryNow;
-  if (room <= 0.001) return { ok: false, reason: "ceiling", attr: primary.attr, ceiling };
+  const primaryLimit = limitOf(cat, primary, ceiling);
+  const room = primaryLimit - primaryNow;
+  if (room <= 0.001) {
+    return primaryLimit < ceiling
+      ? { ok: false, reason: "maximum", attr: primary.attr, ceiling }
+      : { ok: false, reason: "ceiling", attr: primary.attr, ceiling };
+  }
   const fraction = Math.min(1, room / Math.abs(primary.step));
   const changes = [];
   for (const stat of resolved.stats) {
@@ -130,7 +147,8 @@ function preview({ family, tier, groupID, baseAttrs, record, cat }) {
     if (stat.benefit) {
       // A secondary benefit already past the ceiling (from a higher tier) stays where it is.
       const measure = after * stat.good;
-      if (measure > ceiling) after = Math.max(before * stat.good, ceiling) * stat.good;
+      const limit = limitOf(cat, stat, ceiling);
+      if (measure > limit) after = Math.max(before * stat.good, limit) * stat.good;
     } else if (-after * stat.good > costLimit + EPSILON) {
       return { ok: false, reason: "cost-limit", attr: stat.attr, costLimit };
     }

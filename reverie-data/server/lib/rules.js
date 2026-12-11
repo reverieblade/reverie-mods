@@ -25,8 +25,8 @@ const DRIVE_M3_BY_GROUP = Object.freeze(new Map([
   // Frigates and destroyers.
   [25, 6], [31, 6], [237, 6], [324, 6], [831, 6], [834, 6], [893, 6], [1283, 6], [1527, 6],
   [5087, 6], [420, 6], [541, 6], [1305, 6], [1534, 6],
-  [1022, 25], // Prototype Exploration Ship (Zephyr), counted with the exploration frigates
-  [830, 40], // Covert Ops: Buzzard, Helios, Cheetah, Anathema
+  [1022, 50], // Prototype Exploration Ship (Zephyr), counted with the exploration frigates
+  [830, 80], // Covert Ops: Buzzard, Helios, Cheetah, Anathema
   // Cruisers and battlecruisers.
   [26, 10], [358, 10], [832, 10], [833, 10], [894, 10], [906, 10], [963, 10], [1972, 10],
   [419, 10], [540, 10], [1201, 10],
@@ -38,12 +38,14 @@ const DRIVE_M3_BY_GROUP = Object.freeze(new Map([
   [4594, 30], [5120, 30],
   [29, 0], // Capsule
 ]));
-// Exploration hulls, ahead of their group.
+// Exploration hulls, ahead of their group. A tech 1 scanning frigate holds about what a first
+// survey of a whole null security system records (some 500 units of survey data at 0.1 m3 each;
+// PF-346 recorded 553 on 2026-12-10), and the hulls above it hold more in the same proportion.
 const DRIVE_M3_BY_TYPE = Object.freeze(new Map([
-  [605, 25], [586, 25], [607, 25], [29248, 25], // Heron, Probe, Imicus, Magnate
-  [33468, 50], // Astero
-  [33472, 75], // Nestor
-  [33470, 100], // Stratios
+  [605, 50], [586, 50], [607, 50], [29248, 50], // Heron, Probe, Imicus, Magnate
+  [33468, 100], // Astero
+  [33472, 150], // Nestor
+  [33470, 200], // Stratios
 ]));
 // A hull in none of those groups goes by its rig size.
 const DRIVE_M3_BY_RIG_SIZE = Object.freeze({ 1: 6, 2: 10, 3: 15, 4: 30 });

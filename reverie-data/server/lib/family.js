@@ -168,12 +168,13 @@ const CHIP_RECIPES = Object.freeze([
 const REMOVE_EFFECTS = Object.freeze([59, 3046, 3047]); // cargo bonus, structure and velocity penalties
 const ELECTRONICS_UPGRADES_SKILL = 3432;
 
-// A tech 1 extension adds about what the drive of the hull it is meant for holds, so fitting one
-// roughly doubles the ship's Data Storage.
+// A tech 1 extension adds about twice what the drive of the hull it is meant for holds, so one
+// triples an ordinary hull's Data Storage, and three small ones bring a scanning frigate from 50
+// to 86 m3 (the user on 2026-12-10: "Data modules should let you grow that by quite a bit").
 const SIZES = Object.freeze([
-  { key: "small", name: "Small", m3: 6, power: 1, cpu: 15, price: 20_000, buildScale: 1, time: 600 },
-  { key: "medium", name: "Medium", m3: 12, power: 4, cpu: 25, price: 60_000, buildScale: 3, time: 1200 },
-  { key: "large", name: "Large", m3: 24, power: 15, cpu: 40, price: 180_000, buildScale: 8, time: 2400 },
+  { key: "small", name: "Small", m3: 12, power: 1, cpu: 15, price: 20_000, buildScale: 1, time: 600 },
+  { key: "medium", name: "Medium", m3: 24, power: 4, cpu: 25, price: 60_000, buildScale: 3, time: 1200 },
+  { key: "large", name: "Large", m3: 48, power: 15, cpu: 40, price: 180_000, buildScale: 8, time: 2400 },
 ]);
 const TIERS = Object.freeze([
   { key: "t1", metaGroupID: 1, metaLevel: 0, techLevel: 1, m3: 1, cpu: 1, power: 1, skill: 1, price: 1 },

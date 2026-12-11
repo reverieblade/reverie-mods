@@ -5,13 +5,13 @@
 // and the server alike, built from server/lib/family.js.
 //
 //   marketGroups  Survey Data under Trade Goods (990126)
-//   types         6 probes, 6 kinds of data, the launcher and 7 blueprints
+//   types         6 probes, 11 kinds of data, the launcher and 7 blueprints
 //   blueprints    their recipes
 //   icons         a 64 px icon each for the probes and the data
 //   messages      names and descriptions in 9_742_000-9_742_999
 //   marketStock   the blueprints, each sold wherever the blueprint it was copied from is sold,
 //                 and the launcher with four of the probes at every school station
-//   contributes   the six kinds of data to Reverie's Data, with the price NPC stations bid
+//   contributes   every kind of data to Reverie's Data, with the price NPC stations bid
 //   clientData    what the login script needs: which types are our probes
 //
 // Message IDs (two per item, the description one after the name):

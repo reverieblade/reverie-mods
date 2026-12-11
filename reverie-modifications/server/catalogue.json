@@ -54,7 +54,10 @@
       "strongFlow": { "upgrade": 16069, "science": 11442, "sleeper": 30324 },
       "fineCalibration": { "upgrade": 3394, "science": 11442, "sleeper": 30324 },
       "hotCore": { "upgrade": 3421, "science": 11451, "sleeper": 30327 },
-      "bracedFrame": { "upgrade": 32797, "science": 11529, "sleeper": 30324 }
+      "bracedFrame": { "upgrade": 32797, "science": 11529, "sleeper": 30324 },
+      "broadBeam": { "upgrade": 25863, "science": 11447, "sleeper": 30325 },
+      "fineSeam": { "upgrade": 25863, "science": 11452, "sleeper": 30325 },
+      "lightTouch": { "upgrade": 25863, "science": 11452, "sleeper": 30325 }
     }
   },
   "attributes": {
@@ -123,7 +126,12 @@
     "2044": { "name": "Effectiveness Falloff", "good": 1 },
     "1255": { "name": "Drone Damage Bonus", "good": 1 },
     "1795": { "name": "Reload Time", "good": -1 },
-    "3154": { "name": "Residue Probability", "good": -1 }
+    "3154": { "name": "Residue Probability", "good": -1 },
+    "7900": { "name": "Hull Cut per Cycle", "good": 1, "_comment": "7900 to 7904 are the cutting numbers Reverie's Salvage gives its hull cutters. A kept share has a `max`, so a benefit never takes it past what a cutter can keep." },
+    "7901": { "name": "Plating Metal Kept", "good": 1, "max": 0.99 },
+    "7902": { "name": "Core Metal Kept", "good": 1, "max": 0.99 },
+    "7903": { "name": "Salvage Parts Found", "good": 1 },
+    "7904": { "name": "Middle Metal Kept", "good": 1, "max": 0.99 }
   },
   "groupSets": {
     "turrets": [53, 55, 74, 1986, 4060],
@@ -150,6 +158,7 @@
     "damageMods": [59, 205, 302, 367, 1988],
     "droneDamage": [645],
     "salvagers": [1122],
+    "cutters": [990050],
     "tractors": [650],
     "remoteReps": [41, 325, 1697, 1698, 2018]
   },
@@ -161,7 +170,7 @@
     "46": 20, "40": 68, "1156": 68, "62": 84, "1199": 84,
     "65": 20, "52": 54, "71": 97, "68": 90, "54": 77, "464": 77, "483": 77,
     "76": 73, "212": 309, "209": 767, "211": 767, "213": 767, "1395": 847, "1396": 847,
-    "201": 54, "208": 54, "291": 54, "379": 54, "1122": 902, "650": 1045,
+    "201": 54, "208": 54, "291": 54, "379": 54, "1122": 902, "650": 1045, "990050": 7900,
     "41": 68, "1697": 68, "325": 84, "1698": 84,
     "1986": 64, "4060": 64, "862": 51, "1672": 20, "737": 77, "4138": 77, "2018": 84
   },
@@ -238,7 +247,7 @@
       "key": "efficientCoupling", "index": 9, "name": "Efficient Coupling", "kind": "capacitor",
       "works": "most active modules that draw from the capacitor",
       "groups": ["turrets", "propulsion", "shieldBoosters", "armorRepairers", "webs", "scramblers", "neutralizers", "miners",
-        "sensorBoosters", 209, 213, 1396, "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps"],
+        "sensorBoosters", 209, 213, 1396, "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps", "cutters"],
       "stats": [{ "attr": 6, "step": -0.04 }, { "main": true, "step": -0.015 }, { "attr": 50, "step": -0.02, "fromTier": 4 }],
       "salvage": [25603, 25622]
     },
@@ -280,7 +289,7 @@
       "key": "leanHousing", "index": 15, "name": "Lean Housing", "kind": "fitting",
       "works": "almost every module, from weapons and propulsion to shield extenders and armor plates",
       "groups": ["turrets", "launchers", "propulsion", "shieldBoosters", "armorRepairers", "webs", "scramblers", "neutralizers", "nosferatu", "miners",
-        "capBoosters", "sensorBoosters", "trackingMods", "guidanceMods", "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps"],
+        "capBoosters", "sensorBoosters", "trackingMods", "guidanceMods", "ecm", "dampeners", "disruptors", "painters", "salvagers", "tractors", "remoteReps", "cutters"],
       "stats": [{ "attr": 50, "step": -0.04 }, { "attr": 30, "step": -0.04 }, { "main": true, "step": -0.02 }, { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }],
       "salvage": [25595, 25614]
     },
@@ -417,7 +426,7 @@
     },
     {
       "key": "longArm", "index": 30, "name": "Long Arm", "kind": "salvage",
-      "groups": ["salvagers", "tractors"],
+      "groups": ["salvagers", "tractors", "cutters"],
       "match": { "needsAny": [902, 1045] },
       "stats": [{ "attr": 54, "step": 0.04 }, { "attr": 1045, "step": 0.02, "optional": true }, { "attr": 6, "step": 0.05 }, { "attr": 73, "step": -0.02, "fromTier": 4 }],
       "salvage": [25594, 25613]
@@ -468,6 +477,37 @@
         { "attr": 1849, "step": 0.05, "optional": true, "fromTier": 4 }
       ],
       "salvage": [25606, 25625]
+    },
+    {
+      "_comment": "Indices 35 to 37 are for the hull cutters of Reverie's Salvage (group 990050), which reads a cutter's own cutting numbers each cycle. On a server without that mod these families are inactive: they never drop and stay out of the book.",
+      "key": "broadBeam", "index": 35, "name": "Broad Beam", "kind": "salvage",
+      "groups": ["cutters"],
+      "match": false,
+      "stats": [
+        { "attr": 7900, "step": 0.025 },
+        { "attr": 7901, "step": -0.02, "optional": true }, { "attr": 7904, "step": -0.02, "optional": true }, { "attr": 7902, "step": -0.02, "optional": true },
+        { "attr": 6, "step": -0.03, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25596, 25614]
+    },
+    {
+      "key": "fineSeam", "index": 36, "name": "Fine Seam", "kind": "salvage",
+      "groups": ["cutters"],
+      "match": false,
+      "stats": [
+        { "attr": 7901, "step": 0.025, "optional": true }, { "attr": 7904, "step": 0.025, "optional": true }, { "attr": 7902, "step": 0.025, "optional": true },
+        { "attr": 7900, "step": -0.02 },
+        { "attr": 7903, "step": 0.015, "optional": true, "fromTier": 4 }
+      ],
+      "salvage": [25597, 25619]
+    },
+    {
+      "key": "lightTouch", "index": 37, "name": "Light Touch", "kind": "salvage",
+      "works": "hull cutters that recover salvage parts at a rate of their own",
+      "groups": ["cutters"],
+      "match": false,
+      "stats": [{ "attr": 7903, "step": 0.025 }, { "attr": 73, "step": 0.02 }, { "attr": 54, "step": 0.02, "fromTier": 4 }],
+      "salvage": [25605, 25616]
     }
   ],
   "components": {

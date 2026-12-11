@@ -17,8 +17,8 @@ try {
   const { layer, errors } = compose.compose();
   assert.deepStrictEqual(errors, []);
   const types = layer.types.filter((type) => type.mod === MOD_ID);
-  assert.deepStrictEqual([family.probes().length, family.dataTypes().length, family.launchers().length, family.blueprints().length], [6, 6, 1, 7]);
-  assert.strictEqual(types.length, 20, `${types.length} types, not 20`);
+  assert.deepStrictEqual([family.probes().length, family.dataTypes().length, family.launchers().length, family.blueprints().length], [6, 11, 1, 7]);
+  assert.strictEqual(types.length, 25, `${types.length} types, not 25`);
   const icons = new Map(layer.icons.filter((icon) => icon.mod === MOD_ID).map((icon) => [Number(icon.iconID), icon]));
   for (const icon of icons.values()) assert.ok(fs.existsSync(path.join(core.paths.repoRoot, ...icon.file.split("/"))), `${icon.file} is missing`);
   for (const type of types) {

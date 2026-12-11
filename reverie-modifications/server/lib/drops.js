@@ -68,6 +68,8 @@ function pickSchematic({ tiers, theme = null, familyKeys = null, random = Math.r
   if (index < 0) return null;
   const tier = index + 1;
   const ready = (family) => {
+    // A family for another mod's modules stays out where the server has none of them.
+    if (family.active === false) return false;
     try { return typeKnown(family.schematics[0].typeID) !== false; } catch (_) { return false; }
   };
   const themed = Array.isArray(familyKeys) ? familyKeys : theme && ((cat.raw.drops || {}).themes || {})[theme];

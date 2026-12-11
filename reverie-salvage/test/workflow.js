@@ -209,6 +209,55 @@ check("5. cutting: a Hull Panel Cutter I cuts a Rifter wreck to nothing and leav
   console.log(`      ${cycles} cycles, ${panels.length} panels`);
 });
 
+check("5b. modified cutter: a cutter whose item carries its own numbers cuts with them", () => {
+  const catalog = own("cuttingLaserCatalog");
+  const base = catalog.profileForType(CUTTER);
+  const moduleID = SHIP_ID + 1;
+  // An unmodified cutter, and a cycle with no module item, cut with the type's profile.
+  assert.strictEqual(catalog.profileForModule({ itemID: moduleID, typeID: CUTTER }, CUTTER), base);
+  assert.strictEqual(catalog.profileForModule(null, CUTTER), base);
+  // The game keeps an item's own values in its customInfo, as a schematic writes them.
+  const modified = {
+    itemID: moduleID, typeID: CUTTER,
+    customInfo: JSON.stringify({ evejsDynamicItem: {
+      itemID: moduleID, resultTypeID: CUTTER, sourceTypeID: CUTTER,
+      attributes: { 7900: base.hpPerCycle * 1.5, 7901: 1.4, 7903: 2 },
+      baseAttributes: { 7900: base.hpPerCycle, 7901: base.commonReach, 7903: base.partsFactor },
+    } }),
+  };
+  const profile = catalog.profileForModule(modified, CUTTER);
+  assert.strictEqual(profile.hpPerCycle, base.hpPerCycle * 1.5);
+  assert.strictEqual(profile.commonReach, 0.99, "a kept share above 0.99 is not held to it");
+  assert.strictEqual(profile.partsFactor, 2);
+  assert.strictEqual(profile.rareReach, base.rareReach, "a number the item does not change moved");
+  assert.strictEqual(profile.key, base.key);
+
+  // One cycle on a fresh wreck takes half as much hull again as the plain cutter's cycle.
+  const cutting = own("wreckCutting");
+  const helpers = { getTargetsForEntity: () => [...entities.keys()].filter((id) => id !== SHIP_ID) };
+  const cutOnce = (moduleItem) => {
+    const id = Number(npcStore.allocateWreckID({ transient: true }).data);
+    const now = Date.now();
+    npcStore.upsertNativeWreck({
+      wreckID: id, typeID: 26557, groupID: 186, categoryID: 2, itemName: "Rifter Wreck", sourceTypeID: RIFTER, ownerID: 1000127,
+      systemID: SYSTEM_ID, position: { x: 2000, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, createdAtMs: now, expiresAtMs: now + 3600000,
+      conditionState: { damage: 0, charge: 1, armorDamage: 0, shieldCharge: 0, incapacitated: false },
+    }, { transient: true });
+    entities.set(id, { itemID: id, typeID: 26557, nativeNpcWreck: true, position: { x: 2000, y: 0, z: 0 }, radius: 30 });
+    const result = cutting.executeCutCycle(scene, ship, { typeID: CUTTER, targetID: id, moduleID }, now,
+      { efficiency: 1, preparedCycle: { snapshot, moduleItem } }, helpers);
+    assert.ok(result && result.success, `the cycle stopped: ${result && result.stopReason}`);
+    const state = cutting.withCuttingState(npcStore.getNativeWreck(id));
+    const cut = state && state.cutting ? state.cutting.hpStart - state.cutting.hpLeft : NaN;
+    wreckService.destroyNativeWreck(id);
+    return cut;
+  };
+  const plainCut = cutOnce({ itemID: moduleID, typeID: CUTTER });
+  const modifiedCut = cutOnce(modified);
+  assert.ok(plainCut > 0, `the plain cutter cut ${plainCut}`);
+  assert.ok(Math.abs(modifiedCut / plainCut - 1.5) < 1e-6, `the modified cutter cut ${modifiedCut} against ${plainCut}`);
+});
+
 const itemStore = game("services/inventory/itemStore");
 check("6. salvaging: a Salvager I takes every panel apart into the Salvage Hold", () => {
   // The pilot, in the throwaway store: the item store grants only to a character it knows.

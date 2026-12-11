@@ -75,14 +75,20 @@ const ICONS = Object.freeze({
   gas: Object.freeze({ probe: icon(1463, "25_64_9", "probe_gas.png"), data: icon(3949, "95_64_7", "survey_gas.png") }),
   stellar: Object.freeze({ probe: icon(1464, "25_64_10", "probe_stellar.png"), data: icon(3954, "95_64_15", "survey_stellar.png") }),
   astrometric: Object.freeze({ probe: icon(2562, "12_64_3", "probe_astrometric.png"), data: icon(10152, "100_64_7", "survey_astrometric.png") }),
+  // The rarer kinds of data have no probe of their own (checked the same way on 2026-12-10).
+  xenobiological: Object.freeze({ data: icon(93, "3_64_15", "survey_xenobiological.png") }),
+  archaeological: Object.freeze({ data: icon(95, "3_64_14", "survey_archaeological.png") }),
+  anomaly: Object.freeze({ data: icon(1667, "4_64_5", "survey_anomaly.png") }),
+  sleeper: Object.freeze({ data: icon(10154, "100_64_12", "survey_sleeper.png") }),
+  conduit: Object.freeze({ data: icon(21600, "127_64_6", "survey_conduit.png") }),
 });
-const icons = () => Object.values(ICONS).flatMap((pair) => [pair.probe, pair.data]);
+const icons = () => Object.values(ICONS).flatMap((pair) => [pair.probe, pair.data]).filter(Boolean);
 
 // What each probe surveys and how. `subject`: planet, star, system (the astrometric fix), or a
 // field of `fieldKind` (belt, ice, gas). `delayMs` is the flight and `rangeM` the reach; both
 // are the probe's attributes, which the game's launch reads.
 const ORIGIN = "Sanctuary, the research arm of the Sisters of EVE, designed the probe for its own survey expeditions and later licensed the design to independent capsuleers. The survey it returns is written to the launching ship's Data Storage.";
-const PROBE_RULE = "Can be launched from Survey Probe Launchers.";
+const PROBE_RULE = "Can be launched from Survey Probe Launchers.\nThe probe is lost if the ship leaves the system before the survey is finished.";
 const once = (what) => `Each pilot can survey a given ${what} only once.`;
 const PROBES = Object.freeze([
   {
@@ -173,7 +179,33 @@ const DATA = Object.freeze([
     key: "astrometric", name: "Astrometric Survey Data", bid: 10_000,
     description: "An astrometric fix taken by a probe along a long baseline, recording where a system lies among the stars around it. Stargate engineers and the navigation bureaus of the empires depend on fixes like this to keep their charts true, and they are especially eager for fixes taken in wormhole space, where almost nothing has been charted at all.",
   },
+  // The rarer kinds, which no probe records by itself. A planetary survey writes the first three
+  // when the planet has the feature (traits.js), and any survey in wormhole space or in Pochven
+  // may write one of the last two (space.js).
+  {
+    key: "xenobiological", name: "Xenobiological Survey Data", bid: 20_000,
+    description: "A survey of life that owes nothing to human settlement, recorded by a probe above a world with a native biosphere or with an ocean sealed beneath its crust. Very few planets in the cluster carry life that arrived before the colonists did, and the biotechnology firms and university faculties that study such worlds compete with one another for every new record of one.",
+  },
+  {
+    key: "archaeological", name: "Archaeological Survey Data", bid: 40_000,
+    description: "A survey of ruins on a planet's surface or of wreckage left in its orbit, recorded in enough detail for an expedition to know where to begin digging. The remains of the civilisations that came before the empires are scattered thinly across the cluster, and the archaeological societies and private collectors who search for them will pay a great deal to learn of a site before their rivals do.",
+  },
+  {
+    key: "anomaly", name: "Anomaly Survey Data", bid: 75_000,
+    description: "A record of something a survey probe found on a planet and could not explain, such as a signal that falls silent when it is approached or a structure made of no material the probe could name. The Sisters of EVE and the intelligence services of every empire buy records like this one at whatever price is asked, and none of them has ever said what becomes of the worlds that the records describe.",
+  },
+  {
+    key: "sleeper", name: "Sleeper Survey Data", bid: 30_000,
+    description: "A record of Sleeper construction that a survey probe passed on its way through a wormhole system, with the position, the size and the power readings of whatever it found there. The Sleepers left their enclaves throughout Anoikis and their drones still guard most of them, so the researchers who study that lost civilisation depend on passing probes for their first sight of a site, and they pay accordingly.",
+  },
+  {
+    key: "conduit", name: "Conduit Survey Data", bid: 45_000,
+    description: "A record of Triglavian structures that a survey probe passed in Pochven, taken while the probe was still able to transmit. The Triglavian Collective tolerates few visitors in the systems it took from the empires, and what little is known of the conduits and stellar works it has built there comes from records like this one, which EDENCOM's analysts and the Sisters of EVE both buy.",
+  },
 ]);
+
+// The kinds of data that are worth a pilot's journey: [key, ...].
+const RARE_DATA = Object.freeze(["xenobiological", "archaeological", "anomaly", "sleeper", "conduit"]);
 
 // The stock Survey Probe Launcher I needs 220 tf, which no frigate can spare. Ours is a copy in
 // the same group, so the game's launch code and the one-launcher-per-ship rule apply unchanged.
@@ -306,6 +338,6 @@ module.exports = {
   FIRST_PROBE_TYPE_ID, FIRST_DATA_TYPE_ID, FIRST_LAUNCHER_TYPE_ID, FIRST_BLUEPRINT_TYPE_ID, FIRST_LAUNCHER_BLUEPRINT_TYPE_ID, TYPE_RANGE,
   PROBE_CLONE_SOURCE, DATA_CLONE_SOURCE, PROBE_CLONE_BLUEPRINT, LAUNCHER_CLONE_SOURCE, LAUNCHER_CLONE_BLUEPRINT,
   AU, GROUP, ATTR, SKILL, CORE_SCANNER_PROBE_MAX_VOLUME, MARKET_GROUPS, ICONS, icons,
-  probes, dataTypes, launchers, blueprints, manufacturingActivity, SCHOOL_PROBES,
+  probes, dataTypes, launchers, blueprints, manufacturingActivity, SCHOOL_PROBES, RARE_DATA,
   probeOf, probeByKey, dataFor, launcherOf, isModType,
 };

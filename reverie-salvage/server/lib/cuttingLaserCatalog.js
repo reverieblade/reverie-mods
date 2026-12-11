@@ -216,6 +216,38 @@ function profileForType(typeID) {
   return cutter ? PROFILES[cutter.profile] || null : null;
 }
 
+// One cutter's own profile. A module whose numbers were changed on the item itself (the game's
+// per-item attributes, which Reverie's Field Modifications writes when a schematic is applied)
+// cuts with those numbers; any other cutter cuts with its type's profile. The game keeps the
+// item's values under `evejsDynamicItem` in its customInfo and reads them back through
+// liveFittingState, the same way it does for fitting, range and cycle time.
+const KEPT_SHARE_LIMIT = 0.99;
+function profileForModule(moduleItem, typeID = 0) {
+  const base = profileForType(Number(typeID) || (moduleItem && moduleItem.typeID));
+  if (!base || !moduleItem || !String(moduleItem.customInfo || "").includes("evejsDynamicItem")) return base;
+  let attrs = null;
+  try {
+    attrs = require("./game").game("services/fitting/liveFittingState").buildEffectiveItemAttributeMap(moduleItem);
+  } catch (_) {
+    attrs = null;
+  }
+  if (!attrs) return base;
+  const { CUTTER_ATTR } = require("./salvageModuleFamily");
+  const own = (attributeID, fallback, limit = Infinity) => {
+    const value = Number(attrs[attributeID]);
+    return Number.isFinite(value) && value >= 0 ? Math.min(limit, value) : fallback;
+  };
+  const profile = {
+    ...base,
+    hpPerCycle: own(CUTTER_ATTR.hullCut, base.hpPerCycle),
+    commonReach: own(CUTTER_ATTR.commonKept, base.commonReach, KEPT_SHARE_LIMIT),
+    rareReach: own(CUTTER_ATTR.rareKept, base.rareReach, KEPT_SHARE_LIMIT),
+  };
+  if (base.midReach !== undefined) profile.midReach = own(CUTTER_ATTR.midKept, base.midReach, KEPT_SHARE_LIMIT);
+  if (base.partsFactor !== undefined) profile.partsFactor = own(CUTTER_ATTR.partsFactor, base.partsFactor);
+  return profile;
+}
+
 function isCutterType(typeID) {
   return Boolean(CUTTER_TYPES[Number(typeID)] || familyVariant(typeID));
 }
@@ -279,6 +311,7 @@ module.exports = {
   panelRadius,
   panelTypesOfKind,
   profileForType,
+  profileForModule,
   isCutterType,
   isRareAlloy,
   MINERAL_BAND,

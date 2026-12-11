@@ -47,9 +47,14 @@ fs.cpSync(path.join(source, "server", "src"), path.join(root, "server", "src"), 
 for (const file of ["package.json", "index.js", "bootstrap.js"]) {
   if (fs.existsSync(path.join(source, "server", file))) fs.copyFileSync(path.join(source, "server", file), path.join(root, "server", file));
 }
-for (const dir of ["server/node_modules", "node_modules"]) {
+// The site templates are a large table that the game only reads, so they are linked when the
+// EveJS has them, and the checks of found sites are skipped when it has not.
+const LINKS = ["server/node_modules", "node_modules", "_local/gameStore/data/dungeonAuthority", "_local/gameStore/data/dungeonClientContent"];
+for (const dir of LINKS) {
   const from = path.join(source, ...dir.split("/"));
-  if (fs.existsSync(from)) fs.symlinkSync(fs.realpathSync(from), path.join(root, ...dir.split("/")), "junction");
+  if (!fs.existsSync(from)) continue;
+  fs.mkdirSync(path.dirname(path.join(root, ...dir.split("/"))), { recursive: true });
+  fs.symlinkSync(fs.realpathSync(from), path.join(root, ...dir.split("/")), "junction");
 }
 if (fs.existsSync(path.join(source, "package.json"))) fs.copyFileSync(path.join(source, "package.json"), path.join(root, "package.json"));
 for (const rel of ["tools/DatabaseCreator", "tools/ClientDungeonCompiler"]) {
@@ -185,12 +190,12 @@ check("removal takes the mod's own items out and moves loaded scanner probes to 
   db.close();
 });
 
-// The node_modules links go first, as links, so the clean removal never reaches into the source.
+// The links go first, as links, so the clean removal never reaches into the source.
 // REVERIE_TEST_KEEP=1 leaves the install for a look.
 let linksGone = process.env.REVERIE_TEST_KEEP !== "1";
 if (!linksGone) console.log(`--    kept ${root}`);
 else {
-  for (const dir of ["server/node_modules", "node_modules"]) {
+  for (const dir of LINKS) {
     const link = path.join(root, ...dir.split("/"));
     try {
       if (!fs.lstatSync(link).isSymbolicLink()) continue;

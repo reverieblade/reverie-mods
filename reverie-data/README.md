@@ -9,7 +9,7 @@ Reverie's Data adds Data Storage to every ship, a bay which holds blueprints, na
 - **Data chips.** A chip is a small container for data which is carried in the cargo hold. Assemble it, then drag data onto it. Chips take data and nothing else.
 - **Data Storage Extensions.** A low-slot module which makes Data Storage larger while it is online.
 - **Ship loss.** When a ship is destroyed, one roll decides everything in its Data Storage. Half of the time it is left in a Starship Datacore beside the wreck. Otherwise it is destroyed.
-- **Starship Datacores.** Open one like any container in space and take the data. A datacore cannot be scooped or moved, and nothing can be put into it. It leaves space once it is empty.
+- **Starship Datacores.** Open one like any container in space and take the data. A datacore cannot be scooped or moved, and nothing can be put into it. The datacore leaves space once it is empty.
 - **Buy orders.** Every kind of data which no NPC station bids for gets a buy order at one station in each solar system. The orders cover their whole region.
 - **Selling data.** Move the data to your item hangar, then use "Sell This Item". Communications Logs, Encrypted Data Crystals and Recovered Data Cores are listed on the market under "Industrial Goods".
 
@@ -30,11 +30,11 @@ Reverie's Data adds Data Storage to every ship, a bay which holds blueprints, na
 | Cruisers and battlecruisers | 10 m³ |
 | Battleships, industrials and barges | 15 m³ |
 | Capitals and freighters | 30 m³ |
-| Heron, Probe, Imicus, Magnate, Zephyr | 25 m³ |
-| Covert Ops frigates | 40 m³ |
-| Astero | 50 m³ |
-| Nestor | 75 m³ |
-| Stratios | 100 m³ |
+| Heron, Probe, Imicus, Magnate, Zephyr | 50 m³ |
+| Covert Ops frigates | 80 m³ |
+| Astero | 100 m³ |
+| Nestor | 150 m³ |
+| Stratios | 200 m³ |
 
 A capsule has none.
 
@@ -56,9 +56,9 @@ Chips are sold on the market under "Data Chips", and their blueprints are sold w
 
 | Size | T1 | Best meta | T2 |
 |---|---|---|---|
-| Small | 6 m³ | 7.2 m³ | 9 m³ |
-| Medium | 12 m³ | 14.4 m³ | 18 m³ |
-| Large | 24 m³ | 28.8 m³ | 36 m³ |
+| Small | 12 m³ | 14.4 m³ | 18 m³ |
+| Medium | 24 m³ | 28.8 m³ | 36 m³ |
+| Large | 48 m³ | 57.6 m³ | 72 m³ |
 
 - T1 extensions are built from blueprints sold on the market.
 - Meta extensions are found in NPC wrecks. Sleepers, Drifters and Triglavians drop them more often.
@@ -108,7 +108,7 @@ The first three apply without a restart. The blueprint setting applies at the ne
 
 The mod needs Reverie Core, Reverie Client Data and Reverie's Holds and Bays 0.2.4 or later. Enable them in the EveJS Launcher, then enable this mod. Client Data writes the new items into your EVE client when it launches.
 
-Data which is already in a cargo hold when the mod is installed stays there. It can be moved to Data Storage or sold, and it cannot be moved to another hold.
+Data which is already in a cargo hold when the mod is installed stays there. You can move that data to Data Storage or sell it, but you cannot move it to another hold.
 
 The mod runs on the Native and Docker backends.
 

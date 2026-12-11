@@ -60,35 +60,44 @@ const PLANETS = Object.freeze({
 });
 const UNKNOWN_PLANET = Object.freeze({ look: "barren", units: 3, noun: "a barren world" });
 
-// A star's look is the word in its type's name ("Sun K5 (Red Giant)"). The common ones are
-// listed; any other (the stars changed by the Triglavian invasions among them) is rare.
+// A star's look is the word in its type's name ("Sun K5 (Red Giant)"). A star pays by how rare
+// its kind is on the game's map of 8,089 stars: the count of each kind is beside it. Any kind
+// that is not listed pays as a rare star.
 const STARS = Object.freeze({
-  "yellow": { look: "yellow", units: 3 },
-  "orange": { look: "orange", units: 3 },
-  "red giant": { look: "red giant", units: 5 },
-  "blue": { look: "blue", units: 5 },
-  "white": { look: "white", units: 4 },
-  "bright blue": { look: "bright blue", units: 5 },
-  "pink": { look: "pink", units: 4 },
-  "orange bright": { look: "bright orange", units: 3 },
-  "pink small": { look: "small pink", units: 3 },
-  "orange radiant": { look: "radiant orange", units: 4 },
-  "blue small": { look: "small blue", units: 4 },
-  "yellow small": { look: "small yellow", units: 2 },
-  "white dwarf": { look: "white dwarf", units: 5 },
+  "orange radiant": { look: "radiant orange", units: 2 },            // 1,282
+  "yellow small": { look: "small yellow", units: 2 },                // 1,026
+  "orange": { look: "orange", units: 3 },                            // 885
+  "yellow": { look: "yellow", units: 3 },                            // 870
+  "orange bright": { look: "bright orange", units: 3 },              // 761
+  "red giant": { look: "red giant", units: 3 },                      // 713
+  "pink small": { look: "small pink", units: 4 },                    // 642
+  "pink": { look: "pink", units: 4 },                                // 637
+  "white dwarf": { look: "white dwarf", units: 7 },                  // 247
+  "blue small": { look: "small blue", units: 7 },                    // 245
+  "blue": { look: "blue", units: 7 },                                // 232
+  "bright blue": { look: "bright blue", units: 8 },                  // 220
+  "white": { look: "white", units: 8 },                              // 194
+  "turbulent blue subgiant": { look: "turbulent blue subgiant", units: 12 }, // 106
+  "gold immanence": { look: "gold immanence", units: 20 },           // 11, Pochven
+  "divine immanence": { look: "divine immanence", units: 20 },       // 6, Pochven
+  "fruitful immanence": { look: "fruitful immanence", units: 20 },   // 5, Pochven
+  "glory immanence": { look: "glory immanence", units: 20 },         // 5, Pochven
+  "disrupted blue small": { look: "disrupted small blue", units: 30 }, // 1
+  "captured blue small": { look: "captured small blue", units: 30 },   // 1
 });
-const RARE_STAR_UNITS = 8;
+const RARE_STAR_UNITS = 12;
 function starOf(typeName) {
   const match = /\(([^)]+)\)/.exec(String(typeName || ""));
   const words = match ? match[1].trim().toLowerCase() : "";
   const known = STARS[words] || (words ? { look: words, units: RARE_STAR_UNITS } : { look: "yellow", units: 3 });
-  const noun = /(giant|dwarf)$/.test(known.look) ? `${article(known.look)} ${known.look}` : `${article(known.look)} ${known.look} star`;
+  const noun = /(giant|dwarf|subgiant)$/.test(known.look) ? `${article(known.look)} ${known.look}` : `${article(known.look)} ${known.look} star`;
   return { ...known, noun };
 }
 
+// Ice fields stand in few systems, so a survey of one pays three times a gas cloud's.
 const FIELDS = Object.freeze({
   belt: { look: "rock", units: 4, noun: "an asteroid belt" },
-  ice: { look: "ice", units: 5, noun: "an ice field" },
+  ice: { look: "ice", units: 15, noun: "an ice field" },
   gas: { look: "gas", units: 5, noun: "a gas cloud" },
 });
 const SYSTEM_UNITS = 6;

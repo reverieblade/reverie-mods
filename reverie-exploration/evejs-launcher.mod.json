@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-exploration",
   "displayName": "Reverie's Exploration",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Survey probes for planets, asteroid belts, ice fields, gas clouds, stars and whole systems, in known space and wormhole space. Each survey writes data you can sell into your ship's Data Storage and a report into your Survey Log. A pilot is paid for each place once, and the overview shows what that pilot has already surveyed in green.",
   "kind": "loader",
   "supportedBackends": [
@@ -119,6 +119,189 @@
         "file": "prefs",
         "key": [
           "planetTraits"
+        ]
+      },
+      {
+        "id": "systemFeatures",
+        "group": "Surveys",
+        "label": "Systems have features",
+        "description": "An astrometric survey records what sets a system apart, such as a black hole or a pulsar in a wormhole system, and is paid for each feature.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "systemFeatures"
+        ]
+      },
+      {
+        "id": "spaceClasses",
+        "group": "Dangerous space",
+        "label": "Surveys record more outside high security space",
+        "description": "A survey in low security, null security, wormhole space or Pochven records more units, and a survey in wormhole space or Pochven may also record Sleeper or Conduit Survey Data.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "spaceClasses"
+        ]
+      },
+      {
+        "id": "lowSecPercent",
+        "group": "Dangerous space",
+        "label": "Low security space, in percent",
+        "description": "What a survey in low security space records, as a percentage of the same survey in high security space.",
+        "type": "integer",
+        "default": 150,
+        "minimum": 100,
+        "maximum": 10000,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "lowSecPercent"
+        ]
+      },
+      {
+        "id": "nullSecPercent",
+        "group": "Dangerous space",
+        "label": "Null security space, in percent",
+        "description": "What a survey in null security space records, as a percentage of the same survey in high security space.",
+        "type": "integer",
+        "default": 200,
+        "minimum": 100,
+        "maximum": 10000,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "nullSecPercent"
+        ]
+      },
+      {
+        "id": "wormholePercent",
+        "group": "Dangerous space",
+        "label": "Wormhole space, in percent",
+        "description": "What a survey in a wormhole system records, as a percentage of the same survey in high security space.",
+        "type": "integer",
+        "default": 250,
+        "minimum": 100,
+        "maximum": 10000,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "wormholePercent"
+        ]
+      },
+      {
+        "id": "shatteredPercent",
+        "group": "Dangerous space",
+        "label": "Shattered wormhole systems, in percent",
+        "description": "What a survey in a shattered wormhole system records, as a percentage of the same survey in high security space.",
+        "type": "integer",
+        "default": 300,
+        "minimum": 100,
+        "maximum": 10000,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "shatteredPercent"
+        ]
+      },
+      {
+        "id": "pochvenPercent",
+        "group": "Dangerous space",
+        "label": "Pochven, in percent",
+        "description": "What a survey in a Pochven system records, as a percentage of the same survey in high security space.",
+        "type": "integer",
+        "default": 300,
+        "minimum": 100,
+        "maximum": 10000,
+        "step": 10,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "pochvenPercent"
+        ]
+      },
+      {
+        "id": "rareDataPercent",
+        "group": "Dangerous space",
+        "label": "Sleeper or Conduit Survey Data from a survey, in percent",
+        "description": "The chance that a survey in wormhole space also records Sleeper Survey Data, or that one in Pochven also records Conduit Survey Data. The chance is doubled in a shattered wormhole system. 0 turns it off.",
+        "type": "number",
+        "default": 15,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "rareDataPercent"
+        ]
+      },
+      {
+        "id": "oreFindPercent",
+        "group": "Survey finds",
+        "label": "Ore deposit from a geological survey, in percent",
+        "description": "The chance that a geological survey of an asteroid belt turns up an ore deposit elsewhere in the system, one or two tiers above the system's usual ore. 0 turns these finds off.",
+        "type": "number",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "oreFindPercent"
+        ]
+      },
+      {
+        "id": "gasFindPercent",
+        "group": "Survey finds",
+        "label": "Second gas site from a gas survey, in percent",
+        "description": "The chance that a gas survey of a gas cloud turns up another gas site in the same system. 0 turns these finds off.",
+        "type": "number",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 0.5,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "gasFindPercent"
+        ]
+      },
+      {
+        "id": "findHours",
+        "group": "Survey finds",
+        "label": "Hours a find stays",
+        "description": "A deposit or gas site found by a survey is removed after this many hours.",
+        "type": "integer",
+        "default": 12,
+        "minimum": 1,
+        "maximum": 720,
+        "step": 1,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "findHours"
+        ]
+      },
+      {
+        "id": "findMoonOre",
+        "group": "Survey finds",
+        "label": "Found deposits hold moon ore",
+        "description": "An ore deposit found by a survey holds a few asteroids of moon ore beside its ordinary ore.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": [
+          "findMoonOre"
         ]
       },
       {
@@ -286,6 +469,86 @@
         "file": "prefs",
         "key": [
           "bidAstrometric"
+        ]
+      },
+      {
+        "id": "bidXenobiological",
+        "group": "Market",
+        "label": "NPC bid for Xenobiological Survey Data (ISK a unit)",
+        "description": "What NPC stations pay for one unit of Xenobiological Survey Data through Reverie's Data.",
+        "type": "integer",
+        "default": 20000,
+        "minimum": 1,
+        "maximum": 10000000,
+        "step": 500,
+        "restart": "client",
+        "file": "prefs",
+        "key": [
+          "bidXenobiological"
+        ]
+      },
+      {
+        "id": "bidArchaeological",
+        "group": "Market",
+        "label": "NPC bid for Archaeological Survey Data (ISK a unit)",
+        "description": "What NPC stations pay for one unit of Archaeological Survey Data through Reverie's Data.",
+        "type": "integer",
+        "default": 40000,
+        "minimum": 1,
+        "maximum": 10000000,
+        "step": 500,
+        "restart": "client",
+        "file": "prefs",
+        "key": [
+          "bidArchaeological"
+        ]
+      },
+      {
+        "id": "bidAnomaly",
+        "group": "Market",
+        "label": "NPC bid for Anomaly Survey Data (ISK a unit)",
+        "description": "What NPC stations pay for one unit of Anomaly Survey Data through Reverie's Data.",
+        "type": "integer",
+        "default": 75000,
+        "minimum": 1,
+        "maximum": 10000000,
+        "step": 500,
+        "restart": "client",
+        "file": "prefs",
+        "key": [
+          "bidAnomaly"
+        ]
+      },
+      {
+        "id": "bidSleeper",
+        "group": "Market",
+        "label": "NPC bid for Sleeper Survey Data (ISK a unit)",
+        "description": "What NPC stations pay for one unit of Sleeper Survey Data through Reverie's Data.",
+        "type": "integer",
+        "default": 30000,
+        "minimum": 1,
+        "maximum": 10000000,
+        "step": 500,
+        "restart": "client",
+        "file": "prefs",
+        "key": [
+          "bidSleeper"
+        ]
+      },
+      {
+        "id": "bidConduit",
+        "group": "Market",
+        "label": "NPC bid for Conduit Survey Data (ISK a unit)",
+        "description": "What NPC stations pay for one unit of Conduit Survey Data through Reverie's Data.",
+        "type": "integer",
+        "default": 45000,
+        "minimum": 1,
+        "maximum": 10000000,
+        "step": 500,
+        "restart": "client",
+        "file": "prefs",
+        "key": [
+          "bidConduit"
         ]
       }
     ]

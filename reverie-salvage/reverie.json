@@ -18,6 +18,7 @@
     "scripts": ["client/scripts/salvage.py"]
   },
   "worksWith": [
+    { "mod": "reverie-modifications", "adds": "A hull cutter that has been modified with a schematic cuts with its own numbers for hull cut, metal kept and salvage parts found." },
     { "mod": "reverie-holds", "service": "holds", "version": "1", "adds": "Salvagers that carry a Salvage Hold of their own, and a Mineral Hold on the Field Reclaimer. Without it, salvage fills the Salvage Hold a hull already has." },
     { "mod": "reverie-field-assemblers", "service": "field-modules", "version": "1", "adds": "The Field Reprocessor and the Mobile Field Refinery refine salvage's alloys and composite scrap in space." }
   ],

@@ -915,10 +915,26 @@ function reclaimToHold(scene, entity, wreckEntity, record, cutting, characterID,
 // ---------------------------------------------------------------------------
 // One cycle (from miningRuntime.executeMiningCycle).
 
+// The module item behind a cycle: the one the mining runtime prepared for this
+// cycle, else the item the effect names. null for a cycle with no module (the
+// debug command's), which cuts with the type's profile.
+function cutterItemOf(effectState, options = {}) {
+  const prepared = options.preparedCycle && options.preparedCycle.moduleItem;
+  const moduleID = toInt(effectState && effectState.moduleID, 0);
+  if (prepared && toInt(prepared.itemID, 0) === moduleID) return prepared;
+  if (moduleID <= 0) return null;
+  try {
+    return src("services/inventory/itemStore").findItemById(moduleID) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function executeCutCycle(scene, entity, effectState, cycleBoundaryMs, options = {}, helpers = {}) {
   const efficiency = Math.min(1, Math.max(0, Number(options.efficiency ?? 1)));
   if (!(efficiency > 0)) return { success: false, stopReason: "cycle" };
-  const profile = catalog.profileForType(effectState.typeID);
+  // The cutter's own numbers when a schematic has changed them, else its type's.
+  const profile = catalog.profileForModule(cutterItemOf(effectState, options), effectState.typeID);
   if (!profile) return { success: false, stopReason: "module" };
   const targetID = toInt(effectState.targetID, 0);
   const targetEntity = scene.getEntityByID(targetID);

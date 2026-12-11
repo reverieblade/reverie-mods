@@ -151,9 +151,10 @@ check("a system's subjects come from the game's map: its planets, its star, its 
   assert.strictEqual(places.requiredOf(SYSTEM_ID).length, planets.length + 2);
   // Wormhole space is on the same map.
   assert.ok(places.subjectsOfKind("planet", 31000005, null).length > 0, "no planets in a wormhole system");
-  assert.deepStrictEqual(places.starOf("Sun K5 (Red Giant)"), { look: "red giant", units: 5, noun: "a red giant" });
-  assert.deepStrictEqual(places.starOf("Sun G5 (Pink Small)"), { look: "small pink", units: 3, noun: "a small pink star" });
-  assert.strictEqual(places.starOf("Sun A0 (Disrupted Blue Small)").units, 8);
+  assert.deepStrictEqual(places.starOf("Sun K5 (Red Giant)"), { look: "red giant", units: 3, noun: "a red giant" });
+  assert.deepStrictEqual(places.starOf("Sun G5 (Pink Small)"), { look: "small pink", units: 4, noun: "a small pink star" });
+  assert.deepStrictEqual(places.starOf("Sun A0 (Disrupted Blue Small)"), { look: "disrupted small blue", units: 30, noun: "a disrupted small blue star" });
+  assert.deepStrictEqual(places.starOf("Sun B5 (Turbulent Blue Subgiant)"), { look: "turbulent blue subgiant", units: 12, noun: "a turbulent blue subgiant" });
 });
 
 check("a probe's course decides its subject: the planet ahead, the belt nearest the heading, the star in range", () => {
@@ -387,7 +388,9 @@ check("the Stellar Log gathers the pilot's systems, a system's page and the cata
   assert.strictEqual(catalogue.planets.length, planets.length);
   assert.ok(catalogue.planets.every((planet) => planet.systemID === SYSTEM_ID && planet.survey.units > 0 && planet.atMs === undefined));
   assert.deepStrictEqual(catalogue.totals, { planets: planets.length, surveyed: planets.length, firsts: catalogue.planets.filter((planet) => planet.survey.first).length,
-    fullySurveyed: 1, types: { have: looks.length }, stars: { have: 1 }, traits: { have: held.size }, fields: { have: belt ? 1 : 0 } });
+    fullySurveyed: 1, types: { have: looks.length }, stars: { have: 1 }, traits: { have: held.size }, fields: { have: belt ? 1 : 0 },
+    systemFeatures: { have: 0 } });
+  assert.deepStrictEqual([catalogue.systemFeatures, page.fix.traits], [[], []], "Jita has a feature");
   assert.deepStrictEqual(stellarLog.catalogue(999).planets, []);
 
   // The same three answers through the client's calls.
@@ -401,6 +404,166 @@ check("the Stellar Log gathers the pilot's systems, a system's page and the cata
   // The survey log's list takes a limit for the window's poll, and counts the reports.
   const newest = call("Handle_ReverieExplorationLog", [1]);
   assert.deepStrictEqual([newest.entries.length, newest.total], [1, surveyLog.list(CHARACTER_ID).entries.length]);});
+
+check("rare stars and ice fields record more, and an astrometric survey is paid for a system's features", () => {
+  const features = own("features");
+  const stellarLog = own("stellarLog");
+  // Units follow how many of each star the map holds.
+  const units = (name) => places.STARS[name].units;
+  assert.ok(units("orange radiant") < units("pink") && units("pink") < units("white dwarf") && units("white dwarf") < units("turbulent blue subgiant"));
+  assert.ok(units("turbulent blue subgiant") < units("gold immanence") && units("gold immanence") < units("captured blue small"));
+  assert.deepStrictEqual([places.FIELDS.ice.units, places.FIELDS.belt.units < places.FIELDS.ice.units], [15, true]);
+  // Known space has none, a wormhole system has its effect, and the special systems their own.
+  assert.deepStrictEqual(features.featuresOf(SYSTEM_ID), []);
+  const HOLE = 31000019;
+  const held = features.featuresOf(HOLE);
+  assert.deepStrictEqual(held.map((feature) => [feature.key, feature.name, feature.units, feature.class]), [["blackHole", "Black Hole", 14, 1]]);
+  assert.ok(features.FEATURES.blackHole.readings.includes(held[0].reading));
+  assert.deepStrictEqual(features.featuresOf(HOLE), held, "a system's features changed between two looks");
+  const worldData = game("space/worldData");
+  const effects = {};
+  const TURNUR = 30002086;
+  for (const row of worldData.getSolarSystems()) if (row.visualEffect && Number(row.solarSystemID) !== TURNUR) effects[row.visualEffect] = effects[row.visualEffect] || Number(row.solarSystemID);
+  // Turnur carries the shattered mark in known space, and is not a shattered system.
+  assert.deepStrictEqual(features.featuresOf(TURNUR), []);
+  for (const [effect, key] of Object.entries(features.VISUAL_EFFECTS)) {
+    assert.ok(effects[effect], `no system with ${effect}`);
+    assert.ok(features.featuresOf(effects[effect]).some((feature) => feature.key === key), `${effects[effect]} has no ${key}`);
+  }
+  // The astrometric survey of the black hole system records the feature and a new kind for it.
+  surveys.forget(CHARACTER_ID);
+  emptyFlag(DATA_FLAG);
+  const [fix] = places.subjectsOfKind("system", HOLE, null);
+  const quality = surveys.qualityOf(RIFTER);
+  const result = surveys.survey(job("astrometric", { subject: fix, systemID: HOLE, random: () => 0.999 }));
+  assert.deepStrictEqual(result.features, ["blackHole"]);
+  assert.deepStrictEqual([result.space, result.rare], ["wormhole", []]);
+  assert.ok(result.kinds.includes("feature:blackHole"), result.kinds.join(","));
+  assert.strictEqual(result.kindUnits, 5 * result.kinds.length);
+  assert.strictEqual(result.units, Math.round((fix.units + 14) * quality * 2.5 * (result.first ? 2 : 1)) + result.kindUnits);
+  const report = surveyLog.entry(CHARACTER_ID, surveyLog.list(CHARACTER_ID).newest);
+  assert.ok(report.body.includes(held[0].reading), "the report does not carry the black hole's reading");
+  const page = stellarLog.system(CHARACTER_ID, HOLE);
+  assert.deepStrictEqual(page.fix.traits, [{ key: "blackHole", name: "Black Hole", reading: held[0].reading }]);
+  const catalogue = stellarLog.catalogue(CHARACTER_ID);
+  assert.deepStrictEqual(catalogue.systemFeatures.map((cell) => [cell.key, cell.name, cell.count, cell.first.system]), [["blackHole", "Black Hole", 1, page.name]]);
+  assert.deepStrictEqual(catalogue.totals.systemFeatures, { have: 1 });
+});
+
+check("a survey outside high security space records more, and rarer kinds of data are written beside the probe's own", () => {
+  const space = own("space");
+  const family = own("family");
+  const worldData = game("space/worldData");
+  const systems = worldData.getSolarSystems();
+  const idOf = (row) => Number(row.solarSystemID);
+  const high = systems.find((row) => Number(row.security) >= 0.5 && !row.visualEffect);
+  const low = systems.find((row) => Number(row.security) > 0 && Number(row.security) < 0.45 && !row.visualEffect);
+  const nul = systems.find((row) => Number(row.security) <= 0 && idOf(row) < 31000000 && !row.visualEffect);
+  const hole = systems.find((row) => idOf(row) >= 31000000 && idOf(row) < 32000000 && !row.visualEffect);
+  const shattered = systems.find((row) => row.visualEffect === "SHATTEREDWORMHOLE_OVERLAY" && idOf(row) >= 31000000);
+  assert.strictEqual(space.classOf(30002086).key, "low", "Turnur is paid as a shattered wormhole system");
+  const pochven = systems.find((row) => row.visualEffect === "TRIGLAVIAN_HOME");
+  const thera = systems.find((row) => row.visualEffect === "THERA");
+  const classes = [high, low, nul, hole, shattered, pochven, thera].map((row) => space.classOf(idOf(row)));
+  assert.deepStrictEqual(classes.map((entry) => [entry.key, entry.percent, entry.rare, entry.rareChance]), [
+    ["high", 100, null, 0], ["low", 150, null, 0], ["null", 200, null, 0], ["wormhole", 250, "sleeper", 0.15],
+    ["shattered", 300, "sleeper", 0.3], ["pochven", 300, "conduit", 0.15], ["wormhole", 250, "sleeper", 0.15]]);
+  // The roll: nothing in known space, and 1 to 3 units of the space's own data elsewhere.
+  assert.strictEqual(space.rareOf(idOf(nul), () => 0), null);
+  assert.strictEqual(space.rareOf(idOf(hole), () => 0.5), null);
+  const passed = space.rareOf(idOf(hole), () => 0);
+  assert.deepStrictEqual([passed.key, passed.units, typeof passed.line], ["sleeper", 1, "string"]);
+  assert.strictEqual(space.rareOf(idOf(pochven), () => 0.1).key, "conduit");
+  // Every rare kind of data is a type of the mod's own with a bid above the probes' data.
+  const plainBids = Math.max(...family.dataTypes().filter((data) => !family.RARE_DATA.includes(data.key)).map((data) => data.bid));
+  for (const key of family.RARE_DATA) assert.ok(family.dataFor(key).bid > plainBids, `${key} is bid no more than plain data`);
+  // A belt in null security records twice what it does in high security, and says why.
+  const belt = { key: "belt:test-space", kind: "belt", kindKey: "field:belt", noun: "an asteroid belt", name: "a test belt", title: "Test Belt", units: 4, itemIDs: [] };
+  const quality = surveys.qualityOf(RIFTER);
+  surveys.forget(CHARACTER_ID);
+  emptyFlag(DATA_FLAG);
+  const plain = surveys.survey(job("geological", { subject: belt, systemID: idOf(high), random: () => 0.999 }));
+  const far = surveys.survey(job("geological", { subject: belt, systemID: idOf(nul), random: () => 0.999 }));
+  assert.deepStrictEqual([plain.space, plain.spaceUnits], ["high", 0]);
+  assert.strictEqual(far.space, "null");
+  assert.strictEqual(far.spaceUnits, Math.round(4 * quality * 2) - Math.round(4 * quality));
+  assert.strictEqual(far.units - far.kindUnits, Math.round(4 * quality * 2 * (far.first ? 2 : 1)));
+  const farReport = surveyLog.entry(CHARACTER_ID, surveyLog.list(CHARACTER_ID).newest);
+  assert.ok(farReport.rewards.some((reward) => reward.label === "Null Security Space" && reward.quantity === far.spaceUnits), JSON.stringify(farReport.rewards));
+  // A survey in wormhole space that passes Sleeper construction writes it as Sleeper Survey Data.
+  const lucky = surveys.survey(job("geological", { subject: belt, systemID: idOf(hole), random: () => 0 }));
+  assert.deepStrictEqual(lucky.rare, [{ key: "sleeper", label: "Sleeper Structure", units: 1 }]);
+  assert.deepStrictEqual([lucky.rareStored, lucky.rareLeft], [1, 0]);
+  const sleeper = family.dataFor("sleeper");
+  const luckyReport = surveyLog.entry(CHARACTER_ID, surveyLog.list(CHARACTER_ID).newest);
+  assert.ok(luckyReport.rewards.some((reward) => reward.typeID === sleeper.typeID && reward.quantity === 1 && reward.name === "Sleeper Survey Data"));
+  assert.ok(space._testing && luckyReport.body.some((line) => /Sleeper/.test(line)), "the report does not mention what the probe passed");
+  // A planet's life, remains and unexplained things are written as data of their own.
+  const planetTraits = own("traits");
+  const byData = {};
+  for (const [key, trait] of Object.entries(planetTraits.TRAITS)) if (trait.data) (byData[trait.data] || (byData[trait.data] = [])).push(key);
+  assert.deepStrictEqual(byData, { xenobiological: ["subsurface", "biosphere"], archaeological: ["wreckage", "ruins"], anomaly: ["signal", "monolith"] });
+  for (const trait of Object.values(planetTraits.TRAITS)) assert.ok(trait.data ? trait.units === 0 && trait.dataUnits > 0 : trait.units > 0);
+  let target = null;
+  for (const row of systems) {
+    if (Number(row.security) < 0.5 || row.visualEffect) continue;
+    for (const planet of places.subjectsOfKind("planet", idOf(row), null)) {
+      const found = planetTraits.readingsOf(idOf(row), planet);
+      if (found.some((trait) => trait.data)) { target = { systemID: idOf(row), planet, found }; break; }
+    }
+    if (target) break;
+  }
+  assert.ok(target, "no planet in high security space has a trait written as rare data");
+  const world = surveys.survey(job("planetary", { subject: target.planet, systemID: target.systemID, random: () => 0.999 }));
+  const expected = target.found.filter((trait) => trait.data).map((trait) => ({ key: trait.data, label: trait.name, units: trait.dataUnits * (world.first ? 2 : 1) }));
+  assert.deepStrictEqual(world.rare, expected);
+  const plainTraitUnits = target.found.reduce((sum, trait) => sum + trait.units, 0);
+  assert.strictEqual(world.units - world.kindUnits, Math.round((target.planet.units + plainTraitUnits) * quality * (world.first ? 2 : 1)));
+  // A full Data Storage keeps the rare data owed, and the next probe recovers it.
+  assert.strictEqual(typeof surveys.surveyOf(CHARACTER_ID, target.systemID, target.planet.key).rare, "object");
+});
+
+check("a geological or gas survey may turn up a site of the game's own, above the system's usual ore", () => {
+  const finds = own("finds");
+  const worldData = game("space/worldData");
+  const systems = worldData.getSolarSystems();
+  const high = systems.find((row) => Number(row.security) >= 0.5);
+  const low = systems.find((row) => Number(row.security) > 0 && Number(row.security) < 0.45);
+  const nul = systems.find((row) => Number(row.security) < 0 && Number(row.solarSystemID) < 31000000);
+  assert.deepStrictEqual([finds.usualTier(high.solarSystemID), finds.usualTier(low.solarSystemID), finds.usualTier(nul.solarSystemID)], [1, 3, 4]);
+  assert.deepStrictEqual(Object.keys(finds.TIERS), ["2", "3", "4", "5", "6"]);
+  const authority = game("services/dungeon/dungeonAuthority");
+  let haveTemplates = false;
+  try { haveTemplates = Boolean(authority.getTemplateByID(finds.TIERS[2].templateID)); } catch (_) { haveTemplates = false; }
+  if (!haveTemplates) console.log("   --    this EveJS has no site templates, so the deposits' contents are not checked");
+  for (const [tier, spec] of haveTemplates ? Object.entries(finds.TIERS) : []) {
+    const template = authority.getTemplateByID(spec.templateID);
+    assert.ok(template && String(template.siteFamily).toLowerCase() === "ore", `tier ${tier}: ${spec.templateID} is not an ore site`);
+    const contents = finds._testing.oreHints(Number(tier), () => 0.5);
+    assert.ok(contents.ores.length >= 1 && contents.moon.length === 2, JSON.stringify(contents));
+    assert.strictEqual(contents.hints.miningRocks.length, template.populationHints.miningRocks.length + 2);
+    // The game seats no more rocks than the deposit's cap, so the cap grows by the six added.
+    const cap = (hints) => Number((hints.exactContentCaps || {}).miningRocks) || 0;
+    if (cap(template.populationHints)) assert.strictEqual(cap(contents.hints), cap(template.populationHints) + 6, `tier ${tier}: the cap leaves the moon ore out`);
+    for (const name of contents.moon) {
+      assert.ok(spec.moon.includes(name), `${name} is not tier ${tier} moon ore`);
+      const type = registry.resolveItemByName(name);
+      assert.ok(type && type.match && contents.hints.miningRocks.some((rock) => Number(rock.typeID) === Number(type.match.typeID) && rock.count === 3 && rock.quantity >= 2000), name);
+    }
+  }
+  // A find stands on about the belt's own orbit, away from the belt.
+  const belt = places.subjectsOfKind("belt", SYSTEM_ID, null)[0] || { kind: "belt", key: "belt:1", position: { x: 200_000_000_000, y: 1_000_000_000, z: 100_000_000_000 } };
+  const spot = finds._testing.placeFor(belt.position, () => 0.5);
+  const flat = (point) => Math.hypot(point.x, point.z);
+  assert.ok(flat(spot) > flat(belt.position) * 0.8 && flat(spot) < flat(belt.position) * 1.2);
+  assert.ok(Math.hypot(spot.x - belt.position.x, spot.z - belt.position.z) > 1_000_000_000, "the find stands in the belt");
+  // No roll for a planet, none on a miss, and none with no scene to stand in.
+  assert.strictEqual(finds.roll({ systemID: SYSTEM_ID, random: () => 0 }, planets[0], "Jita"), null);
+  assert.strictEqual(finds.roll({ systemID: SYSTEM_ID, random: () => 0.99, scene: { systemID: SYSTEM_ID } }, belt, "Jita"), null);
+  assert.strictEqual(finds.roll({ systemID: SYSTEM_ID, random: () => 0 }, belt, "Jita"), null);
+  assert.strictEqual(finds._testing.gasTemplateOf(SYSTEM_ID, { key: "gas:site1" }), null, "Jita has a gas site in an empty game");
+  assert.strictEqual(finds._testing.sentenceList(["Kernite", "Omber", "Zeolites"]), "Kernite, Omber and Zeolites");
+});
 
 check("a finished probe in a scene is surveyed and removed by the tick, and other probes go on to the game", () => {
   const upstream = game("services/exploration/probes/surveyProbeRuntime");
@@ -431,6 +594,20 @@ check("a finished probe in a scene is surveyed and removed by the tick, and othe
   assert.deepStrictEqual(surveys.destinationOf(CHARACTER_ID, flying.itemID), { ours: true, destination: target.title, kind: "planet" });
   assert.deepStrictEqual(surveys.destinationOf(CHARACTER_ID, ship.itemID), { ours: false });
   itemStore.removeInventoryItem(flying.itemID);
+  // A probe whose system stood still while it flew (nobody was there, its pilot included) is
+  // removed without a survey, even when its flight is over by then.
+  const other = planets[2];
+  const otherOrigin = { x: other.position.x + other.radius + 20_000_000, y: other.position.y, z: other.position.z };
+  const left = { itemID: 9003, typeID: probeType, categoryID: 8, groupID: 492,
+    customInfo: upstream._testing.buildCustomInfoWithState("", { ...state(9003, 30_000), origin: otherOrigin, direction: places.unit(toward(otherOrigin, other.position)) }) };
+  scene.dynamicEntities = new Map([[9003, left]]);
+  const pass = () => ({ completed: 0, rolledBack: 0, results: [] });
+  probes.tick(pass, scene, 10_000);
+  probes.tick(pass, scene, 20_000);
+  assert.deepStrictEqual(removed, [9001], "a probe in flight was removed");
+  probes.tick(pass, scene, 60_000);
+  assert.deepStrictEqual(removed, [9001, 9003], "the probe left behind was not removed");
+  assert.strictEqual(surveys.surveyOf(CHARACTER_ID, SYSTEM_ID, other.key), null, "a probe left behind recorded its survey");
 });
 
 check("the launcher lets Core Scanner Probes through, and refuses combat probes and a second kind while probes are out", () => {

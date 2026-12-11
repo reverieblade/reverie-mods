@@ -140,7 +140,10 @@ def _reverie_stellar_log():
         'blue': (0.45, 0.70, 1.0), 'white': (0.90, 0.95, 1.0), 'bright blue': (0.50, 0.80, 1.0),
         'pink': (1.0, 0.55, 0.75), 'bright orange': (1.0, 0.70, 0.30), 'small pink': (1.0, 0.60, 0.80),
         'radiant orange': (1.0, 0.55, 0.20), 'small blue': (0.55, 0.75, 1.0), 'small yellow': (1.0, 0.86, 0.45),
-        'white dwarf': (0.90, 0.95, 1.0),
+        'white dwarf': (0.90, 0.95, 1.0), 'turbulent blue subgiant': (0.40, 0.62, 1.0),
+        'gold immanence': (1.0, 0.80, 0.35), 'divine immanence': (1.0, 0.92, 0.70),
+        'fruitful immanence': (0.95, 0.55, 0.30), 'glory immanence': (1.0, 0.45, 0.35),
+        'disrupted small blue': (0.55, 0.75, 1.0), 'captured small blue': (0.55, 0.75, 1.0),
     }
     PLANET_COLORS = {
         'temperate': (0.45, 0.82, 0.52), 'ice': (0.75, 0.90, 1.0), 'gas': (0.95, 0.75, 0.45),
@@ -1000,6 +1003,15 @@ def _reverie_stellar_log():
                          padBottom=8)
                     self.FeatureGrid(section, trait_rows, COLOR_WARM, 'planet')
 
+                # System features: what an astrometric survey records besides the system's position.
+                system_rows = data.get('systemFeatures') or []
+                if system_rows:
+                    section = self.Section(u'System Features', COLOR_COOL)
+                    para(section, u'An astrometric survey records what sets a system apart from its neighbours, and each '
+                                  u'feature your probes have recorded is entered here.', color=COLOR_DIM, small=True,
+                         padBottom=8)
+                    self.FeatureGrid(section, system_rows, COLOR_COOL, 'system')
+
                 # Fields: asteroid belts, ice fields and gas clouds.
                 field_rows = data.get('fields') or []
                 if field_rows:
@@ -1625,6 +1637,8 @@ def _reverie_stellar_log():
                            for trait in catalogue.get('traits') or []],
                 'fields': [{'key': field.get('key'), 'name': field.get('name'), 'count': field.get('count')}
                            for field in catalogue.get('fields') or []],
+                'systemFeatures': [{'key': feature.get('key'), 'name': feature.get('name'), 'count': feature.get('count')}
+                                   for feature in catalogue.get('systemFeatures') or []],
                 'planets': [planet.get('name') for planet in (catalogue.get('planets') or [])
                             if not window.catFilter or planet.get('key') == window.catFilter][:200],
             }

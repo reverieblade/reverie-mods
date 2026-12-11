@@ -20,8 +20,10 @@ const GIANT = new Set(["gas", "storm"]);
 const ROCKY = new Set(["temperate", "oceanic", "ice", "lava", "barren", "plasma"]);
 
 // key: { name, noun (as it reads inside a sentence), odds: { [look]: chance } or one chance for
-// every look, inner: only within 1 AU of the star, units: survey units, readings: what the
-// survey report says (one is drawn per planet) }.
+// every look, inner: only within 1 AU of the star, units: units of planetary survey data,
+// data and dataUnits: a rarer kind of data the trait is written as in place of those units
+// (family.js: life as xenobiological, remains as archaeological, the unexplained as anomaly),
+// readings: what the survey report says (one is drawn per planet) }.
 const TRAITS = Object.freeze({
   tidal: {
     name: "Tidally Locked", noun: "a tidally locked world", odds: { temperate: 0.3, oceanic: 0.3, ice: 0.3, lava: 0.3, barren: 0.3, plasma: 0.3 }, inner: true, units: 2,
@@ -52,7 +54,7 @@ const TRAITS = Object.freeze({
     ],
   },
   subsurface: {
-    name: "Subsurface Ocean", noun: "a subsurface ocean", odds: { ice: 0.3, barren: 0.05 }, units: 4,
+    name: "Subsurface Ocean", noun: "a subsurface ocean", odds: { ice: 0.3, barren: 0.05 }, units: 0, data: "xenobiological", dataUnits: 2,
     readings: [
       "Seismic readings show a global ocean of liquid water beneath the crust, kept warm by the planet's own heat and by the pull of its star.",
       "The probe detected salt water venting through cracks in the surface, which confirms that an ocean lies under the crust and reaches the surface in places.",
@@ -66,7 +68,7 @@ const TRAITS = Object.freeze({
     ],
   },
   biosphere: {
-    name: "Native Biosphere", noun: "a native biosphere", odds: { temperate: 0.35, oceanic: 0.3 }, units: 5,
+    name: "Native Biosphere", noun: "a native biosphere", odds: { temperate: 0.35, oceanic: 0.3 }, units: 0, data: "xenobiological", dataUnits: 3,
     readings: [
       "The probe found complex native life on land and in the seas, and the readings show a food chain that evolved without any help from human settlers.",
       "The atmosphere carries the chemical traces of a living world, and the probe's cameras recorded forests of an unfamiliar kind along the coastlines.",
@@ -80,28 +82,28 @@ const TRAITS = Object.freeze({
     ],
   },
   wreckage: {
-    name: "Orbital Wreckage", noun: "wreckage in orbit", odds: 0.03, units: 6,
+    name: "Orbital Wreckage", noun: "wreckage in orbit", odds: 0.03, units: 0, data: "archaeological", dataUnits: 2,
     readings: [
       "The probe found the remains of ships in a low orbit around the planet, and their hulls are of a design that matches nothing in the public registries.",
       "A field of debris circles the planet, and among the rock the probe identified hull plating and structural members from vessels of unknown origin.",
     ],
   },
   ruins: {
-    name: "Ancient Ruins", noun: "ancient ruins", odds: { temperate: 0.025, oceanic: 0.015, barren: 0.025, ice: 0.015, lava: 0.01 }, units: 8,
+    name: "Ancient Ruins", noun: "ancient ruins", odds: { temperate: 0.025, oceanic: 0.015, barren: 0.025, ice: 0.015, lava: 0.01 }, units: 0, data: "archaeological", dataUnits: 3,
     readings: [
       "The probe mapped the outlines of buildings and roads beneath the dust, and the layout suggests a city that was abandoned many thousands of years ago.",
       "Structures of worked stone stand on several of the planet's highlands, and archaeologists will want to know who built them and why they left.",
     ],
   },
   signal: {
-    name: "Surface Signal", noun: "a signal from a planet's surface", odds: 0.012, units: 10,
+    name: "Surface Signal", noun: "a signal from a planet's surface", odds: 0.012, units: 0, data: "anomaly", dataUnits: 2,
     readings: [
       "A faint signal is transmitting from somewhere on the surface, and it repeats a pattern that the probe could record but not decode.",
       "The probe picked up a weak broadcast from the planet on a frequency no known empire uses, and it stopped transmitting when the probe came within range.",
     ],
   },
   monolith: {
-    name: "Monolithic Structure", noun: "a monolithic structure", odds: 0.006, units: 12,
+    name: "Monolithic Structure", noun: "a monolithic structure", odds: 0.006, units: 0, data: "anomaly", dataUnits: 3,
     readings: [
       "A single smooth structure several kilometres tall stands on the surface, and the probe could not determine what it is made of or how long it has been there.",
       "The probe found a dark monolith in the middle of a barren plain, and its instruments registered a steady flow of energy coming from inside it.",
@@ -134,7 +136,8 @@ function readingsOf(systemID, planet) {
   return traitsOf(systemID, planet).map((key) => {
     const trait = TRAITS[key];
     const random = seeded(`${systemID}:trait-reading:${planet.itemID}:${key}`);
-    return { key, name: trait.name, noun: trait.noun, units: trait.units, reading: trait.readings[Math.floor(random() * trait.readings.length)] };
+    return { key, name: trait.name, noun: trait.noun, units: trait.units, reading: trait.readings[Math.floor(random() * trait.readings.length)],
+      ...(trait.data ? { data: trait.data, dataUnits: trait.dataUnits } : {}) };
   });
 }
 

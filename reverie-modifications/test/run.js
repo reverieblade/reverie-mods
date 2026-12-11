@@ -79,6 +79,25 @@ function attrsOf(typeID) {
 
 const inRanges = (id, ranges) => (ranges || []).some((range) => (Array.isArray(range) ? id >= range[0] && id <= range[1] : id === range));
 
+// The hull cutters of Reverie's Salvage, which some families are made for: their group, their
+// cutting attributes and every cutter with the values its type has (its source's dogma with the
+// mod's own on top). null when that mod is not beside this one.
+function salvageCutters() {
+  const file = path.join(MOD, "..", "reverie-salvage", "server", "lib", "salvageModuleFamily.js");
+  if (!fs.existsSync(file)) return null;
+  const family = require(file);
+  const cutters = family.variants().filter((variant) => variant.kind === "cutter").map((variant) => {
+    const attrs = SDE ? attrsOf(variant.cloneFrom) : {};
+    for (const [id, value] of Object.entries(variant.attributes)) {
+      if (value === null) delete attrs[String(id)];
+      else attrs[String(id)] = Number(value);
+    }
+    return { name: variant.name, family: variant.family, tier: variant.tier, groupID: family.CUTTER_GROUP.groupID, attrs };
+  });
+  return { groupID: family.CUTTER_GROUP.groupID, attributeIDs: Object.values(family.CUTTER_ATTR).map(Number), cutters };
+}
+const CUTTERS = salvageCutters();
+
 // ---------------------------------------------------------------------------
 test("every schematic has a type ID inside the mod's claim and a unique name", () => {
   const cat = catalogue.current();
@@ -129,14 +148,17 @@ test("the families' groups, stats and salvage are real", () => {
   const groups = sde("groups.jsonl");
   const attributes = sde("dogmaAttributes.jsonl");
   const types = sde("types.jsonl");
-  for (const id of Object.keys(cat.attributes)) assert.ok(attributes.get(Number(id)), `attribute ${id} is not in the SDE`);
+  // The hull cutters' group and attributes come from Reverie's Salvage, not from the SDE.
+  const partnerAttr = (id) => Boolean(CUTTERS) && CUTTERS.attributeIDs.includes(Number(id));
+  const partnerGroup = (id) => Boolean(CUTTERS) && CUTTERS.groupID === Number(id);
+  for (const id of Object.keys(cat.attributes)) assert.ok(attributes.get(Number(id)) || partnerAttr(id), `attribute ${id} is not in the SDE`);
   for (const [groupID, attr] of Object.entries(cat.mainStat || {})) {
-    assert.ok(groups.get(Number(groupID)), `main stat group ${groupID}`);
+    assert.ok(groups.get(Number(groupID)) || partnerGroup(groupID), `main stat group ${groupID}`);
     assert.ok(cat.attributes[String(attr)], `main stat ${attr} of group ${groupID} has no entry in attributes`);
   }
   for (const family of cat.families) {
     assert.ok(family.groupIDs.length > 0, `${family.key} works on no group`);
-    for (const groupID of family.groupIDs) assert.ok(groups.get(groupID), `${family.key}: group ${groupID}`);
+    for (const groupID of family.groupIDs) assert.ok(groups.get(groupID) || partnerGroup(groupID), `${family.key}: group ${groupID}`);
     for (const stat of family.stats) {
       if (!stat.main && !stat.penalty) assert.ok(cat.attributes[String(stat.attr)], `${family.key}: attribute ${stat.attr} has no entry`);
     }
@@ -169,9 +191,81 @@ test("every family can be applied to published modules in its groups", () => {
     && engine.preview({ family, tier: 1, groupID: Number(row.groupID), baseAttrs: attrsOf(row._key), record: null, cat }).ok);
   const t1 = types.filter((row) => Number(row.metaGroupID || 1) === 1);
   for (const family of cat.families) {
+    // A family made only for the hull cutters is checked against them in its own test below.
+    if (CUTTERS && family.groupIDs.every((groupID) => groupID === CUTTERS.groupID)) continue;
     assert.ok(fitsWith(family, types), `${family.key} applies to no published module`);
     if (family.key !== "cleanCut") assert.ok(fitsWith(family, t1), `${family.key} applies to no T1 module`);
   }
+});
+
+test("hull cutters take six families, and a kept share never passes what a cutter can keep", () => {
+  if (!SDE || !CUTTERS) return SKIP;
+  const cat = catalogue.current();
+  const works = (key, cutter, tier = 1) => engine.preview({ family: catalogue.family(key), tier, groupID: cutter.groupID, baseAttrs: cutter.attrs, record: null, cat });
+  const cutter = (family, tier) => CUTTERS.cutters.find((entry) => entry.family === family && entry.tier === tier);
+  for (const entry of CUTTERS.cutters) {
+    for (const key of ["broadBeam", "fineSeam", "longArm", "efficientCoupling", "leanHousing"]) {
+      const result = works(key, entry);
+      assert.ok(result.ok, `${key} on ${entry.name}: ${result.reason} ${result.attr || ""}`);
+    }
+  }
+  // Light Touch needs a cutter that finds salvage parts at a rate of its own.
+  assert.ok(works("lightTouch", cutter("careful", "t1")).ok);
+  assert.ok(works("lightTouch", cutter("breaker", "t1")).ok);
+  assert.strictEqual(works("lightTouch", cutter("precision", "t1")).reason, "missing-stat");
+
+  // Broad Beam cuts faster and keeps less; Fine Seam keeps more and cuts slower.
+  const careful = cutter("careful", "t1");
+  const broad = works("broadBeam", careful).changes;
+  assert.ok(broad.find((change) => change.attr === 7900).valueAfter > careful.attrs["7900"]);
+  assert.ok(broad.find((change) => change.attr === 7901).valueAfter < careful.attrs["7901"]);
+  const fine = works("fineSeam", careful).changes;
+  assert.ok(fine.find((change) => change.attr === 7901).valueAfter > careful.attrs["7901"]);
+  assert.ok(fine.find((change) => change.attr === 7900).valueAfter < careful.attrs["7900"]);
+  // A Wreck Breaker keeps no middle or core metal, and Fine Seam does not give it any.
+  assert.deepStrictEqual(works("fineSeam", cutter("breaker", "t1")).changes.filter((change) => change.benefit).map((change) => change.attr), [7901]);
+
+  // A Precision Hull Cutter's core share starts at 0.95. Fine Seam at tier V raises the plating
+  // share by half and stops the core share at 0.99.
+  const precision = cutter("precision", "t1");
+  let record = null;
+  for (let step = 0; step < 40; step += 1) {
+    const result = engine.preview({ family: catalogue.family("fineSeam"), tier: 5, groupID: precision.groupID, baseAttrs: precision.attrs, record, cat });
+    if (!result.ok) break;
+    record = engine.applyRecord(record, result, { family: catalogue.family("fineSeam"), tier: 5, characterID: 1, now: 1 });
+  }
+  const values = engine.attributesOf(record, precision.attrs);
+  assert.ok(Math.abs(values["7901"] - precision.attrs["7901"] * 1.5) < 1e-6, `plating ${values["7901"]}`);
+  assert.ok(values["7902"] <= 0.99 + 1e-6 && values["7902"] > 0.98, `core ${values["7902"]}`);
+  // An officer's panel cutter keeps 0.8 of the plating, so its room ends at the maximum, not at the ceiling.
+  const officer = cutter("careful", "officer");
+  let officerRecord = null;
+  let last = null;
+  for (let step = 0; step < 40; step += 1) {
+    last = engine.preview({ family: catalogue.family("fineSeam"), tier: 5, groupID: officer.groupID, baseAttrs: officer.attrs, record: officerRecord, cat });
+    if (!last.ok) break;
+    officerRecord = engine.applyRecord(officerRecord, last, { family: catalogue.family("fineSeam"), tier: 5, characterID: 1, now: 1 });
+  }
+  assert.strictEqual(last.reason, "maximum");
+  assert.ok(engine.attributesOf(officerRecord, officer.attrs)["7901"] <= 0.99 + 1e-6);
+});
+
+test("a family for another mod's modules is inactive on a server without them, and never drops", () => {
+  const raw = JSON.parse(fs.readFileSync(catalogue.FILE, "utf8"));
+  const world = (groupIDs) => ({
+    moduleTypes: () => groupIDs.map((groupID, index) => ({ typeID: 1000 + index, groupID })),
+    attrs: () => ({}), slot: () => "high", outputs: () => [], attribute: () => null,
+  });
+  const without = catalogue.build(raw, world([53, 1122, 650]));
+  for (const key of ["broadBeam", "fineSeam", "lightTouch"]) {
+    assert.strictEqual(without.byKey.get(key).active, false, key);
+    assert.deepStrictEqual(without.byKey.get(key).groupIDs, []);
+  }
+  assert.ok(!without.byKey.get("longArm").groupIDs.includes(990050));
+  assert.strictEqual(without.byKey.get("longArm").active, true);
+  const withCutters = catalogue.build(raw, world([53, 1122, 650, 990050]));
+  assert.strictEqual(withCutters.byKey.get("broadBeam").active, true);
+  assert.ok(withCutters.byKey.get("longArm").groupIDs.includes(990050));
 });
 
 test("a turret gains damage until the tier's ceiling and is then refused", () => {
@@ -656,6 +750,8 @@ test("the generic matcher covers the module groups the families are made for", (
     const notGroups = new Set();
     for (const entry of family.notGroups || []) for (const id of typeof entry === "number" ? [entry] : raw.groupSets[entry] || []) notGroups.add(Number(id));
     for (const groupID of catalogue.handGroups(family, raw)) {
+      // Another mod's group (the hull cutters) is kept only where the world has its modules.
+      if (groupID >= raw.match.customFrom) continue;
       if (!notGroups.has(groupID)) assert.ok(family.groupIDs.includes(groupID), `${family.key} lost hand group ${groupID}`);
     }
     for (const groupID of family.groupIDs) assert.ok(!rigGroups.has(groupID), `${family.key} matched rig group ${groupID}`);

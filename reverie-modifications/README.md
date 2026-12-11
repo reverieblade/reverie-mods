@@ -67,10 +67,29 @@ Each schematic has its own support skill. For example, Gyro Mount needs Motion P
 | Mining lasers, strip miners and gas harvesters | Deep Cut, Clean Cut, Efficient Coupling, Lean Housing |
 | Salvagers | Keen Edge, Long Arm, Efficient Coupling, Lean Housing |
 | Tractor beams | Long Arm, Efficient Coupling, Lean Housing |
+| Hull cutters (with Reverie's Salvage and Reclamation) | Broad Beam, Fine Seam, Light Touch, Long Arm, Efficient Coupling, Lean Housing |
 | Shield extenders, shield rechargers, shield boost amplifiers, armor plates, reinforced bulkheads, capacitor rechargers, capacitor batteries, signal distortion amplifiers, mining survey chipsets, mining upgrades, scanning arrays, drone navigation computers, drone link augmentors and fighter support units | Fine Calibration, Lean Housing |
 | Co-processors, micro auxiliary power cores, power diagnostic systems, reactor control units, capacitor power relays, capacitor flux coils, shield flux coils, inertial stabilizers, nanofiber internal structures, overdrive injector systems and expanded cargoholds | Fine Calibration |
 
 The server works out which modules each schematic can be used on from the game's own data, so this table shows what it finds in the current static data. A schematic can't be used on a module that has nothing for it to change. For example, Long Focus can't be used on a vorton projector, because vorton projectors have no tracking. Quiet Plume only works on microwarpdrives, and Clean Cut only works on mining lasers that leave residue.
+
+### Hull cutters
+
+Version 0.2 adds three schematics for the hull cutters of Reverie's Salvage and Reclamation. You need Salvage 0.5.1 or later for a modified cutter to cut with its new numbers.
+
+| Schematic | Improves | Costs |
+|---|---|---|
+| Broad Beam | "Hull Cut per Cycle" | "Plating Metal Kept", "Middle Metal Kept" and "Core Metal Kept" |
+| Fine Seam | "Plating Metal Kept", "Middle Metal Kept" and "Core Metal Kept" | "Hull Cut per Cycle" |
+| Light Touch | "Salvage Parts Found" | "Activation time / duration" |
+
+- Each schematic has tiers I to V, like every other schematic.
+- Tier IV and V of Broad Beam also lower the activation cost. Tier IV and V of Fine Seam also raise "Salvage Parts Found". Tier IV and V of Light Touch also lengthen the optimal range.
+- A cutter can't keep more than 99% of a metal, so Fine Seam stops there on a cutter that already keeps nearly all of it.
+- Light Touch works on cutters that find salvage parts at a rate of their own.
+- Long Arm, Efficient Coupling and Lean Housing work on hull cutters too.
+- Broad Beam uses Broken Drone Transceivers and Single-crystal Superalloy I-beams. Fine Seam uses Damaged Artificial Neural Networks and Logic Circuits. Light Touch uses Armor Plates and Artificial Neural Networks.
+- Without Salvage installed, the three schematics are not in the Modification Schematics window and never drop.
 
 ## How to find schematics
 

@@ -57,9 +57,22 @@ function build(raw, world) {
       lastMatchError = error;
     }
   }
+  // The module groups this server has. A family made for another mod's modules (the hull cutters
+  // of Reverie's Salvage) is `active` only where those modules exist, so its schematics never
+  // drop and never show in the book on a server without them.
+  let present = null;
+  if (world) {
+    try {
+      present = new Set(world.moduleTypes().map((type) => Number(type.groupID)));
+    } catch (_) {
+      present = null;
+    }
+  }
   for (const family of valid) {
-    const groupIDs = matched ? matched.groups.get(family.key) : handGroups(family, raw).sort((a, b) => a - b);
-    const record = { ...family, groupIDs, schematics: [] };
+    const customFrom = Number((raw.match || {}).customFrom) || Infinity;
+    const groupIDs = (matched ? matched.groups.get(family.key) : handGroups(family, raw).sort((a, b) => a - b))
+      .filter((groupID) => !present || groupID < customFrom || present.has(groupID));
+    const record = { ...family, groupIDs, active: groupIDs.length > 0, schematics: [] };
     for (let tier = 1; tier <= MAX_TIER; tier += 1) {
       const typeID = firstTypeID + family.index * 10 + tier;
       const schematic = { typeID, tier, family: family.key, name: schematicName(family, tier), skills: requiredSkills(raw, family.key, tier) };

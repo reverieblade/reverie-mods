@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "reverie-data",
   "displayName": "Reverie's Data",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Every ship has Data Storage, a bay that holds blueprints, navigation logs, Sleeper and Triglavian data and anything else that is data. Data moved aboard goes there and cannot be carried in the cargo hold. Data chips carry more of it in the hold, Data Storage Extensions make the bay larger, and a lost ship may leave a Starship Datacore with its data beside the wreck. NPC stations bid for every kind of data.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],
