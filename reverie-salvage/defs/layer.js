@@ -27,9 +27,16 @@
 //               blueprints and the Reclamation Canister
 //               (server/lib/reclamationMissiles.js)
 //   icons       also the reclamation missile's icon, on every charge and blueprint
+//   groups      also Hull Cutter Upgrade (990055), a copy of Mining Upgrade
+//   attributes  also the upgrades' two bonuses (7905, 7906)
+//   effects     the one effect an upgrade carries (13920), which changes every cutter on the ship
+//   types       also the nine hull cutter upgrades and their two blueprints, in the module family
+//   materials   what an upgrade and a composite scrap reprocess into
+//   marketStock also the tech 1 cutters, sold wherever the market sells Salvager I, and the
+//               tech 1 upgrade wherever it sells Mining Laser Upgrade I
 //
 // Message IDs (two per item, the description one after the name):
-//   9_710_000            the Hull Cutter group
+//   9_710_000            the Hull Cutter group, 9_710_001 the Hull Cutter Upgrade group
 //   9_710_010 + i        attribute names, 9_710_020 + i their tooltips
 //   9_710_040 + 2i       the three tech 1 cutters
 //   9_710_060 + 2i       the four panels
@@ -49,6 +56,7 @@ const lib = (name) => require(path.join(__dirname, "..", "server", "lib", name))
 
 const MESSAGE = Object.freeze({
   group: 9_710_000,
+  upgradeGroup: 9_710_001,
   attributeName: 9_710_010,
   attributeTooltip: 9_710_020,
   cutter: 9_710_040,
@@ -88,18 +96,26 @@ const ICONS = Object.freeze({
   breacher: { iconID: 1461, resource: "res:/ui/texture/icons/25_64_7.png", file: "client/assets/cutter_breacher.png" },
   // Every reclamation missile, Tech I and II, and its blueprint (tools/ClientMods/make_reclamation_icons.py).
   reclamation: { iconID: 1158, resource: "res:/ui/texture/icons/27_64_7.png", file: "client/assets/reclamation_missile.png" },
+  // Every hull cutter upgrade and its blueprint (tools/ClientMods/make_cutter_upgrade_icon.py).
+  upgrade: { iconID: 1445, resource: "res:/ui/texture/icons/3_64_7.png", file: "client/assets/cutter_upgrade.png" },
 });
+
+const SALVAGER_TYPE_ID = 25861; // Salvager I, which the tech 1 cutters are stocked like
+const MINING_LASER_UPGRADE_TYPE_ID = 22542;
+const MINING_LASER_UPGRADE_BLUEPRINT_TYPE_ID = 22543; // what the tech 1 upgrade is stocked like
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-// A server dogma record with the variant's attributes on top (null removes one).
-function dogmaWith(base, typeID, typeName, changes) {
+// A server dogma record with the variant's attributes on top (null removes one), and with the
+// effects it drops and gains.
+function dogmaWith(base, typeID, typeName, changes, { addEffects = [], removeEffects = [] } = {}) {
   const attributes = { ...(base.attributes || {}) };
   for (const [id, value] of Object.entries(changes || {})) {
     if (value === null) delete attributes[id];
     else attributes[id] = value;
   }
-  const effects = [...(base.effects || [])].map(Number);
+  const effects = [...(base.effects || [])].map(Number).filter((id) => !removeEffects.includes(id));
+  for (const id of addEffects) if (!effects.includes(id)) effects.push(id);
   return { typeID, typeName, attributeCount: Object.keys(attributes).length, effectCount: effects.length, attributes, effects };
 }
 
@@ -134,6 +150,9 @@ function build(ctx) {
   };
   const messages = {};
   const named = (id, name, description) => {
+    for (const taken of description ? [id, id + 1] : [id]) {
+      if (messages[String(taken)] !== undefined) throw new Error(`message ${taken} (${name}) is already "${messages[String(taken)]}"`);
+    }
     messages[String(id)] = name;
     if (description) messages[String(id + 1)] = description;
     return { typeNameID: id, ...(description ? { descriptionID: id + 1 } : {}) };
@@ -146,7 +165,16 @@ function build(ctx) {
     groupID: cutterGroup.groupID, cloneFrom: cutterGroup.templateGroupID, name: cutterGroup.name,
     nameMessageID: MESSAGE.group, categoryID: cutterGroup.categoryID,
   }];
-  const attributes = family.CUTTER_ATTRIBUTES.map((def, index) => {
+  // The hull cutter upgrades' group, a copy of Mining Upgrade, and the effect they carry.
+  const upgradeGroup = family.UPGRADE_GROUP;
+  messages[String(MESSAGE.upgradeGroup)] = upgradeGroup.name;
+  groups.push({
+    groupID: upgradeGroup.groupID, cloneFrom: upgradeGroup.templateGroupID, name: upgradeGroup.name,
+    nameMessageID: MESSAGE.upgradeGroup, categoryID: upgradeGroup.categoryID,
+  });
+  const groupOf = (groupID) => (groupID === upgradeGroup.groupID ? upgradeGroup : cutterGroup);
+  const effects = [{ effectID: family.UPGRADE_EFFECT_ID, server: family.upgradeEffect() }];
+  const attributes = [...family.CUTTER_ATTRIBUTES, ...family.UPGRADE_ATTRIBUTES].map((def, index) => {
     const template = ctx.attributeType(def.templateID);
     if (!template) throw new Error(`cutter attribute ${def.attributeID} has no template attribute ${def.templateID}`);
     const nameMessageID = MESSAGE.attributeName + index;
@@ -212,9 +240,9 @@ function build(ctx) {
     const iconID = icon ? icon.iconID : Number(source.iconID) || 0;
     iconByType.set(variant.typeID, iconID);
     const basePrice = Math.round(t1Price.get(variant.family) * variant.priceFactor);
-    // Cutters move to the cutter group; salvagers stay in their source's.
+    // Cutters and upgrades move to their own groups; salvagers stay in their source's.
     const groupID = variant.groupID || Number(source.groupID);
-    const groupName = variant.groupID ? cutterGroup.name : source.groupName;
+    const groupName = variant.groupID ? groupOf(variant.groupID).name : source.groupName;
     types.push({
       typeID: variant.typeID,
       cloneFrom: variant.cloneFrom,
@@ -226,10 +254,22 @@ function build(ctx) {
         ...source, typeID: variant.typeID, name: variant.name, published: true, marketGroupID: CUTTER_MARKET_GROUP_ID,
         iconID, basePrice, groupID, groupName,
       },
-      dogma: dogmaWith(dogmaOf(variant.cloneFrom), variant.typeID, variant.name, variant.attributes),
+      dogma: dogmaWith(dogmaOf(variant.cloneFrom), variant.typeID, variant.name, variant.attributes,
+        { addEffects: variant.addEffects || [], removeEffects: variant.removeEffects || [] }),
       skills: skillsOf(variant.skills),
     });
   }
+  // The tech 1 cutters are sold wherever the market sells Salvager I, and the tech 1 upgrade
+  // wherever it sells Mining Laser Upgrade I, so a new pilot can buy the tools as well as build
+  // them. Salvager I itself is CCP's and on the market already. Better models come from loot,
+  // invention and manufacturing.
+  const moduleStock = family.variants()
+    .filter((variant) => variant.tier === "t1" && variant.kind !== "salvager")
+    .map((variant) => ({
+      typeID: variant.typeID,
+      like: variant.kind === "upgrade" ? MINING_LASER_UPGRADE_TYPE_ID : SALVAGER_TYPE_ID,
+      basePrice: Math.round(t1Price.get(variant.family) * variant.priceFactor),
+    }));
 
   // ---------------------------------------------------------------- alloys and panels
   for (const typeID of [...catalog.ALLOY_TYPE_IDS].sort((a, b) => a - b)) {
@@ -249,6 +289,15 @@ function build(ctx) {
   const scrapRow = rowOf(METAL_SCRAPS_TYPE_ID);
   const scrapDogma = ctx.typeDogma(METAL_SCRAPS_TYPE_ID);
   const materials = [];
+  // What a hull cutter upgrade gives when it is reprocessed.
+  for (const entry of family.upgradeReprocessing()) {
+    for (const [materialTypeID] of entry.materials) rowOf(materialTypeID);
+    materials.push({
+      typeID: entry.typeID,
+      materials: entry.materials.map(([materialTypeID, quantity]) => ({ materialTypeID, quantity })),
+      recyclable: true,
+    });
+  }
   for (const scrap of composite.SCRAPS) {
     for (const [materialTypeID] of scrap.contents) rowOf(materialTypeID);
     const fields = { volume: scrap.volume, basePrice: scrap.basePrice, iconID: scrap.iconID, portionSize: 1, published: true };
@@ -288,7 +337,7 @@ function build(ctx) {
   const salvagerBlueprintPrice = Number(rowOf(SALVAGER_BLUEPRINT_TYPE_ID).basePrice) || 0;
   // Every tech 1 blueprint is sold where the market sells Salvager I Blueprint, so each cutter
   // can be built from the start; tech 2 ones come only from invention.
-  const marketStock = [];
+  const marketStock = [...moduleStock];
   cutterBlueprintIDs.forEach((typeID, index) => {
     const row = rowOf(typeID);
     if (Number(row.categoryID) !== BLUEPRINT_CATEGORY_ID) throw new Error(`type ${typeID} (${row.name}) is not a blueprint`);
@@ -330,7 +379,12 @@ function build(ctx) {
   for (const blueprint of family.blueprints()) {
     const product = family.variantOf(blueprint.productTypeID);
     const iconID = iconByType.get(blueprint.productTypeID) || Number(template.iconID) || 0;
-    const basePrice = Math.round((Number(template.basePrice) || 0) * (blueprint.techLevel === 2 ? 10 : 1.5));
+    // The upgrade's tech 1 blueprint costs what Mining Laser Upgrade I Blueprint does, as the
+    // upgrade costs what that module does. A cutter's costs one and a half times the salvager's.
+    const t1BlueprintPrice = product.kind === "upgrade"
+      ? Number(rowOf(MINING_LASER_UPGRADE_BLUEPRINT_TYPE_ID).basePrice) || 0
+      : (Number(template.basePrice) || 0) * 1.5;
+    const basePrice = Math.round(t1BlueprintPrice * (blueprint.techLevel === 2 ? 10 / 1.5 : 1));
     const description = `This blueprint is used to manufacture the ${product.name}. ${product.description.split("\n")[0]}`;
     const marketGroupID = catalog.CUTTER_BLUEPRINT_MARKET_GROUP_ID;
     types.push({
@@ -349,6 +403,7 @@ function build(ctx) {
     delete activities.invention;
     activities.manufacturing = family.manufacturingActivity(blueprint);
     if (blueprint.invention) activities.invention = family.inventionActivity(blueprint.invention);
+    const productGroup = groupOf(product.groupID);
     blueprints.push({
       blueprintTypeID: blueprint.typeID,
       cloneFrom: SALVAGER_BLUEPRINT_TYPE_ID,
@@ -356,7 +411,7 @@ function build(ctx) {
         ...clone(templateDefinition),
         blueprintTypeID: blueprint.typeID, blueprintName: blueprint.name,
         productTypeID: blueprint.productTypeID, productName: product.name,
-        productGroupID: cutterGroup.groupID, productGroupName: cutterGroup.name, productCategoryID: MODULE_CATEGORY_ID,
+        productGroupID: productGroup.groupID, productGroupName: productGroup.name, productCategoryID: MODULE_CATEGORY_ID,
         published: true, activities,
       },
       client: { activities, maxProductionLimit: templateDefinition.maxProductionLimit },
@@ -463,6 +518,7 @@ function build(ctx) {
   return {
     groups,
     attributes,
+    effects,
     types,
     typeEdits,
     blueprints,

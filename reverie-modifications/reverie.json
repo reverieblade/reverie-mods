@@ -14,7 +14,7 @@
     "scripts": ["client/scripts/modifications.py"]
   },
   "worksWith": [
-    { "mod": "reverie-salvage", "adds": "Hull cutters take schematics. Broad Beam, Fine Seam and Light Touch are made for them, and Long Arm, Efficient Coupling and Lean Housing work on them as well." },
+    { "mod": "reverie-salvage", "adds": "Hull cutters take schematics. Broad Beam, Fine Seam and Light Touch are made for them, and Long Arm, Efficient Coupling and Lean Housing work on them as well. Driven Relay and Quick Relay are made for Hull Cutter Upgrades." },
     { "mod": "reverie-missile-rework", "adds": "A modified launcher keeps its modification when the rework changes its rate of fire, and it takes the rework's change as well." }
   ]
 }

@@ -5,7 +5,8 @@
 // (defs/layer.js) agree on each one.
 //
 // Families: the three original cutters (careful, precision, breaker), three
-// new cutter kinds (torch, reclaimer, breacher) and the salvager. Tiers follow
+// new cutter kinds (torch, reclaimer, breacher), the salvager and the low slot
+// Hull Cutter Upgrade. Tiers follow
 // EVE's ladder: tech 1, meta 1-4 (Upgraded, Limited, Experimental, Prototype),
 // tech 2, two factions (Thukker Tribe and the Angel Cartel's Domination), Angel
 // deadspace C/B/A/X-Type (Gistum), one Angel officer each, and a civilian
@@ -87,6 +88,69 @@ const CUTTER_ATTRIBUTES = Object.freeze([
 ]);
 // CCP's mining numbers on the mining laser frames the cutters are built from.
 const MINING_ATTRIBUTE_IDS = Object.freeze([77, 3153, 3154, 5967, 5969]);
+
+// Hull cutter upgrades: low slot modules built on CCP's Mining Laser Upgrade I
+// (22542), in a group of their own. One dogma effect carries what an upgrade
+// does, so the server's fit and the client's agree on it: every hull cutter on
+// the ship (the cutter group) cuts more hull each cycle, cycles faster and
+// needs more CPU. All three attributes it changes are stackable in CCP's data,
+// so several upgrades are never stacking penalised, as Mining Laser Upgrades
+// are not. The cutting cycle reads the hull cut from the fit
+// (wreckCutting.executeCutCycle), and the cycle time and CPU already come from it.
+const UPGRADE_GROUP = Object.freeze({ groupID: 990_055, name: "Hull Cutter Upgrade", templateGroupID: 546, categoryID: 7 });
+const UPGRADE_ATTR = Object.freeze({ hullCutBonus: 7905, cycleBonus: 7906, cpuPenalty: 1082 });
+const UPGRADE_EFFECT_ID = 13_920;
+const UPGRADE_SOURCE_TYPE_ID = 22542; // Mining Laser Upgrade I
+// What the copy of Mining Laser Upgrade I loses: its mining bonus (434) and the
+// two effects that give mining lasers their yield and CPU penalty.
+const UPGRADE_SOURCE_ATTRIBUTE_IDS = Object.freeze([434]);
+const UPGRADE_SOURCE_EFFECT_IDS = Object.freeze([1882, 2444]);
+const UPGRADE_ATTRIBUTES = Object.freeze([
+  { attributeID: UPGRADE_ATTR.hullCutBonus, name: "cutterUpgradeHullCutBonus", templateID: 434, unitID: 105, highIsGood: true,
+    displayText: "Hull Cut Bonus",
+    tooltip: "The increase in the hull hitpoints that every hull cutter fitted to the ship cuts from a wreck each cycle." },
+  { attributeID: UPGRADE_ATTR.cycleBonus, name: "cutterUpgradeCycleBonus", templateID: 780, unitID: 105, highIsGood: false,
+    displayText: "Hull Cutter Cycle Time Bonus",
+    tooltip: "The change in the cycle time of every hull cutter fitted to the ship." },
+]);
+
+// percent: hull cut bonus, cycle time bonus (negative is faster) and the CPU
+// penalty on every cutter; cpu is the upgrade's own; skill is the Salvaging
+// level it asks for. Mining Laser Upgrades run 5% (tech 1) to 11% (officer).
+const UPGRADE_TIERS = Object.freeze({
+  t1: { cut: 5, cycle: -3, cpu: 30, penalty: 10, skill: 1 },
+  m1: { cut: 6, cycle: -3.5, cpu: 30, penalty: 8, skill: 1 },
+  m2: { cut: 7, cycle: -4, cpu: 29, penalty: 9, skill: 1 },
+  m3: { cut: 7.5, cycle: -4.5, cpu: 28, penalty: 9, skill: 1 },
+  m4: { cut: 8, cycle: -5, cpu: 27, penalty: 8.5, skill: 1 },
+  t2: { cut: 9, cycle: -5.5, cpu: 40, penalty: 12.5, skill: 4 },
+  thukker: { cut: 9.5, cycle: -6, cpu: 24, penalty: 6, skill: 1 },
+  domination: { cut: 10.5, cycle: -7, cpu: 30, penalty: 8, skill: 1 },
+  officer: { cut: 12, cycle: -9, cpu: 30, penalty: 10, skill: 5 },
+});
+const UPGRADE_TEXT = "Increases the amount of hull that hull cutters remove from a wreck each cycle and shortens their cycle time, but causes them to use up more CPU.";
+
+// The effect an upgrade carries, in the server's effect shape (the client's
+// too). effectCategoryID 4 (online), as CCP's miningYieldMultiplyPercent (1882).
+function upgradeEffect() {
+  const row = (modifiedAttributeID, modifyingAttributeID) => ({
+    domain: "shipID", func: "LocationGroupModifier", groupID: CUTTER_GROUP.groupID,
+    modifiedAttributeID, modifyingAttributeID, operation: 6,
+  });
+  return {
+    effectID: UPGRADE_EFFECT_ID, name: "hullCutterUpgrade", displayName: "", description: "", guid: "",
+    effectCategoryID: 4, iconID: null, dischargeAttributeID: null, durationAttributeID: null, distribution: null,
+    rangeAttributeID: null, falloffAttributeID: null, trackingSpeedAttributeID: null, resistanceAttributeID: null,
+    fittingUsageChanceAttributeID: null, npcUsageChanceAttributeID: null, npcActivationChanceAttributeID: null,
+    published: false, isOffensive: false, isAssistance: false, isWarpSafe: false, disallowAutoRepeat: false,
+    electronicChance: false, propulsionChance: false, rangeChance: false,
+    modifierInfo: [
+      row(CUTTER_ATTR.hullCut, UPGRADE_ATTR.hullCutBonus),
+      row(ATTR.duration, UPGRADE_ATTR.cycleBonus),
+      row(ATTR.cpu, UPGRADE_ATTR.cpuPenalty),
+    ],
+  };
+}
 
 // metaGroupID: 1 Tech I, 2 Tech II, 4 Faction, 5 Officer, 6 Deadspace.
 const TIERS = Object.freeze([
@@ -180,12 +244,21 @@ const FAMILIES = Object.freeze([
     shares: { t1: { common: 0.85, rare: 0.7 }, t2: { common: 0.95, rare: 0.85 } },
     icon: null,
   },
+  {
+    // The low slot upgrade for every cutter (UPGRADE_TIERS above). Its meta 1
+    // is "Restrained", since "Upgraded Hull Cutter Upgrade" reads badly.
+    key: "upgrade", kind: "upgrade", name: "Hull Cutter Upgrade", t1Name: "Hull Cutter Upgrade I", t2Name: "Hull Cutter Upgrade II",
+    officer: "Tobias' Modified Hull Cutter Upgrade", tierNames: { m1: "Restrained Hull Cutter Upgrade" },
+    tiers: ["t1", "m1", "m2", "m3", "m4", "t2", "thukker", "domination", "officer"],
+    stats: { power: 1 },
+    icon: "upgrade",
+  },
 ]);
 const FAMILY_INDEX = Object.freeze(Object.fromEntries(FAMILIES.map((family, index) => [family.key, index])));
 
 // New kinds are cloned from this cutter (a mining laser frame with a 60 s
-// cycle); salvager variants from Salvager I.
-const CLONE_SOURCE = Object.freeze({ cutter: 5241, salvager: 25861 });
+// cycle); salvager variants from Salvager I, upgrades from Mining Laser Upgrade I.
+const CLONE_SOURCE = Object.freeze({ cutter: 5241, salvager: 25861, upgrade: UPGRADE_SOURCE_TYPE_ID });
 
 const TEXT = Object.freeze({
   careful: "A low-power cutting beam built on a mining laser frame. It dismantles a wreck slowly, lifting the hull away one plate at a time, which preserves more of the salvageable parts and recovers more metal from each wreck than any other cutter. It yields a large number of panels, most of them hull plating and mid-hull sections.",
@@ -233,6 +306,7 @@ function baseProfile(family) {
 }
 
 function variantName(family, tier) {
+  if (family.tierNames && family.tierNames[tier.key]) return family.tierNames[tier.key];
   if (tier.key === "t1") return family.t1Name || `${family.name} I`;
   if (tier.key === "t2") return family.t2Name || `${family.name} II`;
   if (tier.key === "officer") return family.officer;
@@ -254,7 +328,54 @@ function skillsFor(family, tier) {
   return newKind ? [mining, [SALVAGING_SKILL, 1]] : [mining];
 }
 
+// A hull cutter upgrade: Mining Laser Upgrade I's frame with the cutting
+// bonuses in place of the mining one. Every tier is a new type.
+function buildUpgradeVariant(family, tier) {
+  const numbers = UPGRADE_TIERS[tier.key];
+  if (!numbers) throw new Error(`salvage module family: no upgrade numbers for tier ${tier.key}`);
+  const typeID = typeIDOf(family, tier);
+  const t1TypeID = typeIDOf(family, TIERS[TIER_INDEX.t1]);
+  const attributes = {
+    [ATTR.power]: family.stats.power,
+    [ATTR.cpu]: numbers.cpu,
+    [ATTR.requiredSkill1]: SALVAGING_SKILL,
+    [ATTR.requiredSkill1Level]: numbers.skill,
+    [ATTR.techLevel]: tier.techLevel,
+    [ATTR.metaLevel]: tier.metaLevel,
+    [ATTR.metaGroupID]: tier.metaGroupID,
+    [UPGRADE_ATTR.hullCutBonus]: numbers.cut,
+    [UPGRADE_ATTR.cycleBonus]: numbers.cycle,
+    [UPGRADE_ATTR.cpuPenalty]: numbers.penalty,
+  };
+  for (const id of UPGRADE_SOURCE_ATTRIBUTE_IDS) attributes[id] = null;
+  if (tier.key === "t2") attributes[1768] = 11347;
+  return {
+    typeID,
+    family: family.key,
+    kind: family.kind,
+    tier: tier.key,
+    name: variantName(family, tier),
+    description: UPGRADE_TEXT,
+    existing: false,
+    cloneFrom: CLONE_SOURCE.upgrade,
+    variationParentTypeID: typeID === t1TypeID ? 0 : t1TypeID,
+    metaGroupID: tier.metaGroupID,
+    metaLevel: tier.metaLevel,
+    techLevel: tier.techLevel,
+    priceFactor: PRICE_FACTOR[tier.key],
+    skills: [[SALVAGING_SKILL, numbers.skill]],
+    icon: family.icon,
+    groupID: UPGRADE_GROUP.groupID,
+    attributes,
+    addEffects: [UPGRADE_EFFECT_ID],
+    removeEffects: [...UPGRADE_SOURCE_EFFECT_IDS],
+    // What the upgrade does, in percent, for tests and other mods.
+    upgrade: { hullCutBonus: numbers.cut, cycleBonus: numbers.cycle, cpuPenalty: numbers.penalty },
+  };
+}
+
 function buildVariant(family, tier) {
+  if (family.kind === "upgrade") return buildUpgradeVariant(family, tier);
   const s = family.stats;
   const typeID = typeIDOf(family, tier);
   const t1TypeID = typeIDOf(family, TIERS[TIER_INDEX.t1]);
@@ -382,6 +503,9 @@ const T1_BLUEPRINT_RECIPES = Object.freeze({
   torch: { time: 1200, materials: [[34, 2600], [35, 900], [36, 240], [37, 80], [38, 10]] },
   reclaimer: { time: 1200, materials: [[34, 1800], [35, 700], [36, 200], [37, 120], [39, 8]] },
   breacher: { time: 900, materials: [[34, 1500], [35, 520], [36, 140], [37, 70]] },
+  // Close to Mining Laser Upgrade I's own recipe (676 Tritanium, 318 Mexallon,
+  // 2 Isogen, 6 Zydrine, 2 Megacyte).
+  upgrade: { time: 900, materials: [[34, 700], [36, 320], [37, 20], [39, 6], [40, 2]] },
 });
 // Rare alloys: 11724 Glossy, 11736 Lustering, 11734 Opulent, 11735 Dark, 11733 Motley.
 const T2_EXTRA = Object.freeze([[11724, 6], [11736, 6], [11735, 4], [11733, 3], [11734, 1], [38, 40], [39, 12]]);
@@ -402,7 +526,8 @@ function blueprints() {
   if (blueprintList) return blueprintList;
   const list = [];
   for (const family of FAMILIES) {
-    if (family.kind !== "cutter") continue;
+    // Salvager I and II have CCP's blueprints.
+    if (family.kind === "salvager") continue;
     const t1 = variantOf(typeIDOf(family, TIERS[TIER_INDEX.t1]));
     const t2 = variantOf(typeIDOf(family, TIERS[TIER_INDEX.t2]));
     const t2BlueprintTypeID = blueprintTypeIDOf(family.key, "t2");
@@ -431,6 +556,29 @@ function blueprints() {
   }
   blueprintList = Object.freeze(list);
   return blueprintList;
+}
+
+// What a hull cutter upgrade gives when it is reprocessed, by type:
+// [{ typeID, materials: [[materialTypeID, quantity]] }]. A tech 1 gives its
+// blueprint's materials, a tech 2 those and what its own blueprint adds, as
+// CCP's modules do. A meta model gives nine tenths of the tech 1's, as the
+// meta Mining Laser Upgrades do, and a faction or officer model the tech 1's.
+function upgradeReprocessing() {
+  const t1Materials = T1_BLUEPRINT_RECIPES.upgrade.materials;
+  const out = [];
+  for (const variant of variants()) {
+    if (variant.kind !== "upgrade") continue;
+    let materials = t1Materials;
+    if (variant.tier === "t2") {
+      const total = new Map(t1Materials);
+      for (const [typeID, quantity] of T2_EXTRA) total.set(typeID, (total.get(typeID) || 0) + quantity);
+      materials = [...total];
+    } else if (/^m\d$/.test(variant.tier)) {
+      materials = t1Materials.map(([typeID, quantity]) => [typeID, Math.max(1, Math.round(quantity * 0.9))]);
+    }
+    out.push({ typeID: variant.typeID, materials: materials.map(([typeID, quantity]) => [typeID, quantity]) });
+  }
+  return out;
 }
 
 // Invention onto the original cutters' tech 1 blueprints (cuttingLaserCatalog):
@@ -477,6 +625,13 @@ module.exports = {
   CUTTER_ATTR,
   CUTTER_ATTRIBUTES,
   MINING_ATTRIBUTE_IDS,
+  UPGRADE_GROUP,
+  UPGRADE_ATTR,
+  UPGRADE_ATTRIBUTES,
+  UPGRADE_EFFECT_ID,
+  UPGRADE_TIERS,
+  upgradeEffect,
+  upgradeReprocessing,
   TIERS,
   PRICE_FACTOR,
   FAMILIES,

@@ -1,5 +1,5 @@
 {
-  "_comment": "Reverie's Field Modifications catalogue (doc/REVERIE_MODIFICATIONS.md). Read again whenever this file changes. A family's `index` fixes its schematic type IDs (988000 + index * 10 + tier), so never renumber one. `step` is the change per application as a fraction of the module's own value; the sign is the direction the value moves. Whether a change is a benefit or a cost comes from `attributes[id].good` (+1 when a larger value is better). Benefits stop at the tier's ceiling, costs at `costLimit`.",
+  "_comment": "Reverie's Field Modifications catalogue (doc/REVERIE_MODIFICATIONS.md). Read again whenever this file changes. A family's `index` fixes its schematic type IDs (988000 + index * 10 + tier), so never renumber one. `step` is the change per application as a fraction of the module's own value; the sign is the direction the value moves. Whether a change is a benefit or a cost comes from `attributes[id].good` (+1 when a larger value is better). Benefits stop at the tier's ceiling, costs at `costLimit`. A stat's `label` is the name its line carries in the schematic's description (defs/layer.js effectLines), so stats with one label and one step share a line; the engine does not read it.",
   "version": 1,
   "firstTypeID": 988000,
   "tiers": {
@@ -57,7 +57,9 @@
       "bracedFrame": { "upgrade": 32797, "science": 11529, "sleeper": 30324 },
       "broadBeam": { "upgrade": 25863, "science": 11447, "sleeper": 30325 },
       "fineSeam": { "upgrade": 25863, "science": 11452, "sleeper": 30325 },
-      "lightTouch": { "upgrade": 25863, "science": 11452, "sleeper": 30325 }
+      "lightTouch": { "upgrade": 25863, "science": 11452, "sleeper": 30325 },
+      "drivenRelay": { "upgrade": 25863, "science": 11447, "sleeper": 30325 },
+      "quickRelay": { "upgrade": 25863, "science": 11453, "sleeper": 30325 }
     }
   },
   "attributes": {
@@ -131,7 +133,10 @@
     "7901": { "name": "Plating Metal Kept", "good": 1, "max": 0.99 },
     "7902": { "name": "Core Metal Kept", "good": 1, "max": 0.99 },
     "7903": { "name": "Salvage Parts Found", "good": 1 },
-    "7904": { "name": "Middle Metal Kept", "good": 1, "max": 0.99 }
+    "7904": { "name": "Middle Metal Kept", "good": 1, "max": 0.99 },
+    "7905": { "name": "Hull Cut Bonus", "good": 1, "_comment": "7905, 7906 and 1082 are what a Hull Cutter Upgrade of Reverie's Salvage gives the ship's hull cutters. The cycle time bonus is held as a negative number, so a growing change makes it a bigger bonus." },
+    "7906": { "name": "Hull Cutter Cycle Time Bonus", "good": 1 },
+    "1082": { "name": "CPU Penalty", "good": -1 }
   },
   "groupSets": {
     "turrets": [53, 55, 74, 1986, 4060],
@@ -159,6 +164,7 @@
     "droneDamage": [645],
     "salvagers": [1122],
     "cutters": [990050],
+    "cutterUpgrades": [990055],
     "tractors": [650],
     "remoteReps": [41, 325, 1697, 1698, 2018]
   },
@@ -170,7 +176,7 @@
     "46": 20, "40": 68, "1156": 68, "62": 84, "1199": 84,
     "65": 20, "52": 54, "71": 97, "68": 90, "54": 77, "464": 77, "483": 77,
     "76": 73, "212": 309, "209": 767, "211": 767, "213": 767, "1395": 847, "1396": 847,
-    "201": 54, "208": 54, "291": 54, "379": 54, "1122": 902, "650": 1045, "990050": 7900,
+    "201": 54, "208": 54, "291": 54, "379": 54, "1122": 902, "650": 1045, "990050": 7900, "990055": 7905,
     "41": 68, "1697": 68, "325": 84, "1698": 84,
     "1986": 64, "4060": 64, "862": 51, "1672": 20, "737": 77, "4138": 77, "2018": 84
   },
@@ -297,8 +303,8 @@
       "key": "tunedLattice", "index": 16, "name": "Tuned Lattice", "kind": "hardener",
       "groups": ["shieldHardeners", "armorHardeners", "resistAmps"],
       "stats": [
-        { "attr": 984, "step": 0.03, "optional": true }, { "attr": 985, "step": 0.03, "optional": true },
-        { "attr": 986, "step": 0.03, "optional": true }, { "attr": 987, "step": 0.03, "optional": true },
+        { "attr": 984, "step": 0.03, "optional": true, "label": "Damage Resistance Bonus" }, { "attr": 985, "step": 0.03, "optional": true, "label": "Damage Resistance Bonus" },
+        { "attr": 986, "step": 0.03, "optional": true, "label": "Damage Resistance Bonus" }, { "attr": 987, "step": 0.03, "optional": true, "label": "Damage Resistance Bonus" },
         { "attr": 6, "step": 0.05, "optional": true }, { "attr": 50, "step": 0.03, "optional": true }, { "attr": 30, "step": 0.03, "optional": true },
         { "attr": 1208, "step": 0.1, "optional": true, "fromTier": 4 }
       ],
@@ -309,8 +315,8 @@
       "groups": ["shieldHardeners", "armorHardeners"],
       "stats": [
         { "attr": 6, "step": -0.05 },
-        { "attr": 984, "step": -0.015, "optional": true }, { "attr": 985, "step": -0.015, "optional": true },
-        { "attr": 986, "step": -0.015, "optional": true }, { "attr": 987, "step": -0.015, "optional": true },
+        { "attr": 984, "step": -0.015, "optional": true, "label": "Damage Resistance Bonus" }, { "attr": 985, "step": -0.015, "optional": true, "label": "Damage Resistance Bonus" },
+        { "attr": 986, "step": -0.015, "optional": true, "label": "Damage Resistance Bonus" }, { "attr": 987, "step": -0.015, "optional": true, "label": "Damage Resistance Bonus" },
         { "attr": 50, "step": -0.03, "optional": true, "fromTier": 4 }
       ],
       "salvage": [25606, 25622]
@@ -376,8 +382,8 @@
       "match": { "projected": true },
       "notGroups": [209, 290],
       "stats": [
-        { "attr": 238, "step": 0.03, "optional": true }, { "attr": 239, "step": 0.03, "optional": true },
-        { "attr": 240, "step": 0.03, "optional": true }, { "attr": 241, "step": 0.03, "optional": true },
+        { "attr": 238, "step": 0.03, "optional": true, "label": "ECM Jammer Strength" }, { "attr": 239, "step": 0.03, "optional": true, "label": "ECM Jammer Strength" },
+        { "attr": 240, "step": 0.03, "optional": true, "label": "ECM Jammer Strength" }, { "attr": 241, "step": 0.03, "optional": true, "label": "ECM Jammer Strength" },
         { "attr": 309, "step": 0.03, "optional": true }, { "attr": 566, "step": 0.03, "optional": true },
         { "attr": 767, "step": 0.03, "optional": true }, { "attr": 351, "step": 0.03, "optional": true },
         { "attr": 349, "step": 0.03, "optional": true }, { "attr": 847, "step": 0.03, "optional": true },
@@ -455,8 +461,8 @@
       "groups": [72],
       "match": { "active": true, "needsAny": [114, 116, 117, 118] },
       "stats": [
-        { "attr": 114, "step": 0.025, "optional": true }, { "attr": 116, "step": 0.025, "optional": true },
-        { "attr": 117, "step": 0.025, "optional": true }, { "attr": 118, "step": 0.025, "optional": true },
+        { "attr": 114, "step": 0.025, "optional": true, "label": "Smart Bomb Damage" }, { "attr": 116, "step": 0.025, "optional": true, "label": "Smart Bomb Damage" },
+        { "attr": 117, "step": 0.025, "optional": true, "label": "Smart Bomb Damage" }, { "attr": 118, "step": 0.025, "optional": true, "label": "Smart Bomb Damage" },
         { "attr": 6, "step": 0.05 }, { "attr": 99, "step": 0.03, "optional": true, "fromTier": 4 }
       ],
       "salvage": [25596, 25615]
@@ -467,12 +473,12 @@
       "groups": [60, 1150],
       "match": { "needsAny": [267, 271, 974] },
       "stats": [
-        { "attr": 267, "step": 0.03, "optional": true }, { "attr": 268, "step": 0.03, "optional": true },
-        { "attr": 269, "step": 0.03, "optional": true }, { "attr": 270, "step": 0.03, "optional": true },
-        { "attr": 271, "step": 0.03, "optional": true }, { "attr": 272, "step": 0.03, "optional": true },
-        { "attr": 273, "step": 0.03, "optional": true }, { "attr": 274, "step": 0.03, "optional": true },
-        { "attr": 974, "step": 0.03, "optional": true }, { "attr": 975, "step": 0.03, "optional": true },
-        { "attr": 976, "step": 0.03, "optional": true }, { "attr": 977, "step": 0.03, "optional": true },
+        { "attr": 267, "step": 0.03, "optional": true, "label": "Armor Damage Resistance" }, { "attr": 268, "step": 0.03, "optional": true, "label": "Armor Damage Resistance" },
+        { "attr": 269, "step": 0.03, "optional": true, "label": "Armor Damage Resistance" }, { "attr": 270, "step": 0.03, "optional": true, "label": "Armor Damage Resistance" },
+        { "attr": 271, "step": 0.03, "optional": true, "label": "Shield Damage Resistance" }, { "attr": 272, "step": 0.03, "optional": true, "label": "Shield Damage Resistance" },
+        { "attr": 273, "step": 0.03, "optional": true, "label": "Shield Damage Resistance" }, { "attr": 274, "step": 0.03, "optional": true, "label": "Shield Damage Resistance" },
+        { "attr": 974, "step": 0.03, "optional": true, "label": "Structure Damage Resistance" }, { "attr": 975, "step": 0.03, "optional": true, "label": "Structure Damage Resistance" },
+        { "attr": 976, "step": 0.03, "optional": true, "label": "Structure Damage Resistance" }, { "attr": 977, "step": 0.03, "optional": true, "label": "Structure Damage Resistance" },
         { "attr": 50, "step": 0.05 }, { "attr": 6, "step": 0.04, "optional": true },
         { "attr": 1849, "step": 0.05, "optional": true, "fromTier": 4 }
       ],
@@ -508,6 +514,21 @@
       "match": false,
       "stats": [{ "attr": 7903, "step": 0.025 }, { "attr": 73, "step": 0.02 }, { "attr": 54, "step": 0.02, "fromTier": 4 }],
       "salvage": [25605, 25616]
+    },
+    {
+      "_comment": "Indices 38 and 39 are for the Hull Cutter Upgrades of Reverie's Salvage (group 990055), the low slot modules whose bonuses the ship's hull cutters take. Like the cutters' own families, they are inactive on a server without that mod.",
+      "key": "drivenRelay", "index": 38, "name": "Driven Relay", "kind": "salvage",
+      "groups": ["cutterUpgrades"],
+      "match": false,
+      "stats": [{ "attr": 7905, "step": 0.03 }, { "attr": 1082, "step": 0.05 }, { "attr": 7906, "step": 0.02, "fromTier": 4 }],
+      "salvage": [25600, 25615]
+    },
+    {
+      "key": "quickRelay", "index": 39, "name": "Quick Relay", "kind": "salvage",
+      "groups": ["cutterUpgrades"],
+      "match": false,
+      "stats": [{ "attr": 7906, "step": 0.03 }, { "attr": 7905, "step": -0.02 }, { "attr": 1082, "step": -0.03, "fromTier": 4 }],
+      "salvage": [25594, 25617]
     }
   ],
   "components": {

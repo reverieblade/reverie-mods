@@ -8,6 +8,20 @@ This is the first mod built for Reverie's Module Manager. This page is written a
 
 The full numbers, balance passes and history are kept in the design notes of the Scarlet server the mod was first built on, which are not part of this repository. This document is the mod's boundary: what it owns, what it leaves to other mods, and how it attaches to them.
 
+## Version 0.6
+
+Version 0.6 adds the Hull Cutter Upgrade, a low slot module that makes every hull cutter on your ship cut more hull each cycle and cycle faster. See [Hull cutter upgrades](#hull-cutter-upgrades).
+
+- There are nine upgrades: Tech I, four meta models, Tech II, a Thukker make, a Domination make and an officer's piece.
+- Each online upgrade raises the CPU that your cutters use.
+- "Hull Cutter Upgrade I Blueprint" builds the Tech I upgrade and invents the Tech II blueprint.
+- The Tech I cutters are now sold wherever the market sells "Salvager I", and "Hull Cutter Upgrade I" is sold wherever the market sells "Mining Laser Upgrade I".
+- NPCs drop the upgrades from the same loot tables that give the cutters.
+- With Field Modifications 0.3.0 or later, the Driven Relay and Quick Relay schematics change an upgrade.
+- The `salvage` service is version 1.3.
+
+Close the EVE client before you update, so Client Data can add the new items to it.
+
 ## Version 0.5.2
 
 An emptied Reclamation Canister now disappears the moment you take the last item out, as an emptied Cargo Container does. Before this version an empty canister stayed in space for two hours.
@@ -289,29 +303,52 @@ The cutters sit in their own group, Hull Cutter (990050), with five attributes o
 
 The code is in `server/lib/salvageModuleFamily.js`. The salvagers' holds come from Holds and Bays.
 
+### Hull cutter upgrades
+
+A Hull Cutter Upgrade fits in a low slot and works on every hull cutter on the ship while the upgrade is online. Each upgrade raises the hull that a cutter removes each cycle, shortens the cutter's cycle and raises the CPU the cutter uses. Several upgrades multiply together with no stacking penalty, as Mining Laser Upgrades do. Salvagers, mining lasers and reclamation missiles are not affected.
+
+| Upgrade | Type | Hull cut | Cycle time | Cutter CPU | Needs Salvaging |
+|---|---|---|---|---|---|
+| Hull Cutter Upgrade I | 992140 | +5% | -3% | +10% | I |
+| Restrained Hull Cutter Upgrade | 992141 | +6% | -3.5% | +8% | I |
+| Meta models 2 to 4 | 992142–992144 | +7% to +8% | -4% to -5% | +9% to +8.5% | I |
+| Hull Cutter Upgrade II | 992145 | +9% | -5.5% | +12.5% | IV |
+| Thukker make | 992146 | +9.5% | -6% | +6% | I |
+| Domination make | 992147 | +10.5% | -7% | +8% | I |
+| Tobias' Modified Hull Cutter Upgrade | 992152 | +12% | -9% | +10% | V |
+
+- The upgrades sit in their own group, Hull Cutter Upgrade (990055), with two attributes of their own: Hull Cut Bonus (7905) and Hull Cutter Cycle Time Bonus (7906). The CPU penalty is CCP's attribute 1082.
+- One dogma effect (13920) carries the three bonuses to the cutters' group, so the fitting window and the server work out the same numbers.
+- The cutting cycle reads a cutter's hull cut from the fit, so the bonus reaches the wreck. The cycle time and the CPU come from the fit already.
+- Every upgrade reprocesses into minerals. The Tech I and faction models give the Tech I recipe, meta models give nine tenths of that recipe, and the Tech II model gives the Tech I recipe and the Tech II parts.
+- The icon is CCP's Mining Laser Upgrade icon in the cutters' teal, with a cut hull plate in the middle. `tools/ClientMods/make_cutter_upgrade_icon.py` in the main tree draws the icon.
+
 ### Blueprints and invention
 
 - Three unused CCP mining laser blueprints are taken over for the T1 cutters: 28751, 22922 and 28749.
 - Nine new blueprints from 992500: T1 for the three new kinds, and T2 for all six cutter families. The T2 recipes use the alloys salvage gives, so salvage feeds better salvage gear.
 - Every T1 cutter blueprint, the three taken over and the three new, researches material and time efficiency, copies, and invents its T2 blueprint. Invention follows Miner I's: 34%, 10 runs, two Mechanical Engineering and two Laser Physics datacores, with Laser Physics, Mechanical Engineering and Minmatar Encryption Methods. The new blueprints take their research and copying times from Salvager I Blueprint.
+- Hull Cutter Upgrade I Blueprint (992640) builds the Tech I upgrade from minerals, in the amounts Mining Laser Upgrade I takes, and invents Hull Cutter Upgrade II Blueprint (992645). The Tech II recipe takes a Hull Cutter Upgrade I and the same Tech II parts as the Tech II cutters.
 - Meta, faction, deadspace and officer variants have no blueprint and come from loot.
 
 The T1 blueprints are seeded at the Scarlet hub.
 
-**On the market (v0.1, 2026-11-25).** The six T1 blueprints are sold wherever the server's market sells Salvager I Blueprint, in the same quantity, at that station's Salvager I Blueprint price times the ratio of base prices. Hull Panel Cutter I and Wreck Breaker I Blueprints cost what Salvager I Blueprint does (332,640 ISK base), Precision Hull Cutter I Blueprint 1.25 times that, and the three new kinds' blueprints 1.5 times. The base prices CCP left on the three taken-over blueprints belong to the mining lasers they were, so the layer replaces them. The layer lists the six as `marketStock`, and Reverie Core writes the stock into the market. The stock appears while this mod runs and the client has the layer, and it goes again when the mod is disabled. T2 blueprints come only from invention, and the cutters themselves come from building and loot.
+**On the market (v0.1, 2026-11-25).** The six T1 blueprints are sold wherever the server's market sells Salvager I Blueprint, in the same quantity, at that station's Salvager I Blueprint price times the ratio of base prices. Hull Panel Cutter I and Wreck Breaker I Blueprints cost what Salvager I Blueprint does (332,640 ISK base), Precision Hull Cutter I Blueprint 1.25 times that, and the three new kinds' blueprints 1.5 times. The base prices CCP left on the three taken-over blueprints belong to the mining lasers they were, so the layer replaces them. The layer lists the six as `marketStock`, and Reverie Core writes the stock into the market. The stock appears while this mod runs and the client has the layer, and it goes again when the mod is disabled. T2 blueprints come only from invention.
+
+**Modules on the market (version 0.6).** The six Tech I cutters are sold wherever the market sells Salvager I, at that station's Salvager I price times the ratio of base prices. Hull Cutter Upgrade I is sold wherever the market sells Mining Laser Upgrade I, at the same price, and Hull Cutter Upgrade I Blueprint is sold with the other Tech I blueprints. Salvager I is CCP's own module and is on the market already. Meta, Tech II, faction and officer models are never seeded, and they come from loot, invention and building.
 
 ### Loot tables
 
 The mod owns every salvage-related roll on NPC wrecks:
 
 - **Salvage gear** (hook `loot.selectorKind`, `EVEJS_SALVAGE_GEAR_LOOT`, in the mod since 0.2.0). There is no roll of the mod's own. EveJS's loot tables draw modules from pools that its selectors build (weapons, launchers, tank, capacitor and propulsion groups), and the mod's text region in `npcLoot.js` lets every family variant count as a module there, in every size band, since a cutter fits any hull. The tables' own rules then decide which models a table can give:
-  - the low-tier pools of belt and mission NPCs take the T1 and meta models (23 types: the six T1 cutters, Salvager I and the four meta tiers of the four laddered families);
+  - the low-tier pools of belt and mission NPCs take the T1 and meta models (28 types: the six T1 cutters, Salvager I, Hull Cutter Upgrade I and the four meta tiers of the five laddered families);
   - T2 never drops, as nothing T2 does from these tables;
   - Angel deadspace tables take the Domination makes (selector `Domination`) and the Gistum C to X models (selector `Gist`);
   - Angel officer tables take the officer pieces through their officers' names (Gotan, Hakim, Tobias and Mizuro);
   - belt commanders' faction pools and overseers' special pools take every special make, Thukker and Civilian included.
 
-  Each model is one more entry in its pool, so it is exactly as likely as any other module there. With clean EveJS 261115.1's tables (workflow step 8 prints the pools), the gear is 23 of 132 types in the small module pool, 23 of 131 medium and 23 of 114 large, 4 of 68 Domination modules, 16 of 81 Gist modules and 4 of 54 Angel officer modules. Worked through the tables' empty chances, entry counts and selector weights, one given model drops from about 0.2% of belt frigate kills, and some piece of salvage gear from about 5% of belt frigates, 7% of belt cruisers and 12% of belt battleships, 2% of mission frigates, 4% of belt commanders, 8% of Angel deadspace NPCs and 15% of Angel officers (an officer piece). Only types the server knows can be in a pool, so with the type layer off the hook leaves every type to the tables' own rules and CCP's three mining lasers stay out. The setting clears npcLoot's pool cache when it changes, so turning it off or on takes effect at the next roll. In the main tree the loot overhaul's `rollSalvageGear` gives the gear instead, and the mod stays idle there.
+  Each model is one more entry in its pool, so it is exactly as likely as any other module there. With clean EveJS 261130.2's tables (workflow step 8 prints the pools), the gear is 28 of 137 types in the small module pool, 28 of 136 medium and 28 of 119 large, 5 of 69 Domination modules, 16 of 81 Gist modules and 5 of 55 Angel officer modules. Worked through the tables' empty chances, entry counts and selector weights, one given model drops from about 0.2% of belt frigate kills, and some piece of salvage gear from about 5% of belt frigates, 7% of belt cruisers and 12% of belt battleships, 2% of mission frigates, 4% of belt commanders, 8% of Angel deadspace NPCs and 15% of Angel officers (an officer piece). Only types the server knows can be in a pool, so with the type layer off the hook leaves every type to the tables' own rules and CCP's three mining lasers stay out. The setting clears npcLoot's pool cache when it changes, so turning it off or on takes effect at the next roll. In the main tree the loot overhaul's `rollSalvageGear` gives the gear instead, and the mod stays idle there.
 - **Alloys in wreck cargo** (`npcAlloyLoot.rollAlloyDrops`, `EVEJS_NPC_ALLOY_LOOT`). Only scavenger-named ships and some haulers carry alloys, salvaged parts and scrap as cargo. A warship's wreck has none until it is cut or salvaged.
 - **Hull alloys** (`npcAlloyLoot.hullMinerals`, `hullAlloys`, `salvageHullAlloys`). The metal a hull holds, which cutting and salvaging draw on.
 - **Scrap** (`carriesSalvage`, `rollScrap`). Metal Scraps on the wrecks of ships that would carry them.
@@ -405,11 +442,11 @@ Salvage needs nothing from a partner mod. The partners below reach salvage, not 
 | Reverie's Holds and Bays (`reverie-holds`) | Each salvager carries a Salvage Hold of its own, and each Field Reclaimer a Mineral Hold that its minerals fill first. Salvage Hold Extensions grow the hold the salvagers fill, and Loot All sends salvage to the Salvage Hold. Without Holds, salvage still fills a Salvage Hold the hull was built with, and goes to the cargo hold on any other ship. |
 | Reverie's Wingmen (`reverie-wingmen`) | Pilots on salvage work cut wrecks with hull cutters and salvage the panels that come off them. |
 | Reverie's Field Assemblers and Deployables (`reverie-field-assemblers`) | The Field Reprocessor and the Mobile Field Refinery refine salvage's alloys and composite scrap in space. |
-| Reverie's Field Modifications (`reverie-modifications`) | Schematics change hull cutters. Broad Beam cuts more hull each cycle, Fine Seam keeps more metal, and Light Touch finds more salvage parts. Long Arm, Efficient Coupling and Lean Housing work on cutters too. Salvage reads each cutter's own values from the game's per-item attributes, so it never calls Field Modifications. |
+| Reverie's Field Modifications (`reverie-modifications`) | Schematics change hull cutters. Broad Beam cuts more hull each cycle, Fine Seam keeps more metal, and Light Touch finds more salvage parts. Long Arm, Efficient Coupling and Lean Housing work on cutters too. Driven Relay and Quick Relay change a Hull Cutter Upgrade (Field Modifications 0.3.0 or later). Salvage reads each module's own values from the game's per-item attributes, so it never calls Field Modifications. |
 
 ### Provides
 
-Salvage provides the `salvage` 1.2 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
+Salvage provides the `salvage` 1.3 service for mods that read its data. Another mod gets it with `api.when("salvage", "1", (salvage) => ...)`, or with `globalThis[Symbol.for("reverie.services")].use("salvage", "1")` at the moment it needs it, as Wingmen does. These are the calls:
 
 | Call | Returns |
 |---|---|
@@ -423,6 +460,7 @@ Salvage provides the `salvage` 1.2 service for mods that read its data. Another 
 | `hullAlloys(minerals, share, random, scale)` | the alloys a share of those minerals forms |
 | `salvageHoldAccepts(typeID)`, `salvageHoldFree(characterID, shipItem)` | the Salvage Hold's rules and its free room |
 | `salvagerTypes()` | the salvager types in the family |
+| `upgradeTypes()` | the Hull Cutter Upgrade types (1.3) |
 | `reclamationChargeTypes()`, `isReclamationCharge(typeID)` | the reclamation charges, and whether a type is one (1.2) |
 | `moduleVariant(typeID)` | a family variant's place on the ladder (family, kind, tier, meta, shares and stats), or null |
 | `gm(body, context)` | the GM actions `wrecks`, `cut`, `salvage`, `debris` and `respawn` |
@@ -466,20 +504,21 @@ Later versions add these:
 
 | Kind | IDs |
 |---|---|
-| Types | 992000–992139 (seven families of 20) |
-| Blueprints | 992500–992639 |
+| Types | 992000–992159 (eight families of 20) |
+| Blueprints | 992500–992659 |
 | Reclamation charges | 992800–992805 |
 | Reclamation blueprints | 992810–992815 |
 | Tech II reclamation charges | 992830–992841 |
 | Tech II reclamation blueprints | 992850–992861 |
 | Reclamation Canister | 992820 |
 | Composite scrap | 992900–992905 |
-| Group | 990050 Hull Cutter |
-| Attributes | 7900–7904 |
-| Icons | 1063, 1665, 1036, 1459, 1460, 1461 |
+| Groups | 990050 Hull Cutter, 990055 Hull Cutter Upgrade |
+| Attributes | 7900–7906 |
+| Effect | 13920 (the Hull Cutter Upgrade's bonuses) |
+| Icons | 1063, 1665, 1036, 1459, 1460, 1461, 1445 |
 | Messages | 9710000–9710999 (names, descriptions and tooltips) |
 
-`reverie.json` reserves the whole block 992000–992999, group 990050, attributes 7900–7904, the six icons and the message block, so no other mod can take them. The composer refuses a layer whose new IDs fall outside these claims.
+`reverie.json` reserves the whole block 992000–992999, groups 990050 and 990055, attributes 7900–7906, effect 13920, the seven icons and the message block, so no other mod can take them. The composer refuses a layer whose new IDs fall outside these claims.
 
 The mod also edits CCP types, each listed under `edits.types` in `reverie.json`. Those are the three cutters 5241, 5243 and 5235, the salvagers 25861 and 30836, the blueprints 28751, 22922 and 28749, the panel wreck types 75781, 80246, 80247 and 90038, and the twelve alloys 11724, 11725 and 11732–11741.
 

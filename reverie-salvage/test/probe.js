@@ -435,6 +435,10 @@ check("the salvage service answers for other mods and bots", () => {
   assert.strictEqual(service.isCutterType(992080), true); // Field Reclaimer I
   assert.strictEqual(service.isCutterType(992120), false); // Salvager family
   assert.ok(service.salvagerTypes().includes(25861) && service.salvagerTypes().includes(30836));
+  // The nine Hull Cutter Upgrades are neither cutters nor salvagers.
+  assert.deepStrictEqual(service.upgradeTypes(), [992140, 992141, 992142, 992143, 992144, 992145, 992146, 992147, 992152]);
+  assert.strictEqual(service.isCutterType(992140), false);
+  assert.strictEqual(service.moduleVariant(992145).name, "Hull Cutter Upgrade II");
   assert.strictEqual(service.moduleVariant(992005).name, "Hull Panel Cutter II");
   assert.strictEqual(service.salvageHoldAccepts(15331), true);
   const minerals = service.hullMinerals(587); // Rifter
@@ -475,11 +479,26 @@ check("the composed type layer reaches the server's tables through the core's ho
   const reclamationBlueprints = own("reclamationMissiles").CLASSES.map((entry) => entry.blueprintTypeID);
   const t1Family = [...stock.keys()].filter((id) => id >= 992500 && !reclamationBlueprints.includes(id));
   assert.deepStrictEqual([28751, 22922, 28749].map((id) => stock.has(id)), [true, true, true], "an original cutter blueprint is not stocked");
-  assert.strictEqual(t1Family.length, 3, `family tech 1 blueprints stocked: ${t1Family}`);
-  assert.strictEqual(layer.marketStock.length, 12);
+  assert.deepStrictEqual(t1Family, [992560, 992580, 992600, 992640], "family tech 1 blueprints stocked");
+  // Every tech 1 cutter is sold where Salvager I is, and the tech 1 upgrade where Mining Laser Upgrade I is.
+  const family = own("salvageModuleFamily");
+  const t1Modules = family.variants().filter((variant) => variant.tier === "t1" && variant.kind !== "salvager");
+  assert.deepStrictEqual(t1Modules.map((variant) => variant.typeID).sort((a, b) => a - b), [5235, 5241, 5243, 992060, 992080, 992100, 992140]);
+  for (const variant of t1Modules) {
+    const entry = stock.get(variant.typeID);
+    assert.ok(entry, `${variant.name} is not on the market`);
+    assert.strictEqual(entry.like, variant.kind === "upgrade" ? 22542 : 25861, variant.name);
+    assert.ok(entry.basePrice > 0, `${variant.name} has no price`);
+  }
+  assert.strictEqual(stock.get(992140).basePrice, 24960, "the upgrade is not priced as Mining Laser Upgrade I is");
+  assert.strictEqual(stock.get(992640).basePrice, 250000, "the upgrade's blueprint is not priced as Mining Laser Upgrade I Blueprint is");
+  for (const variant of family.variants()) {
+    if (variant.tier !== "t1") assert.ok(!stock.has(variant.typeID), `${variant.name} is on the market`);
+  }
+  assert.strictEqual(layer.marketStock.length, 20);
   for (const entry of layer.marketStock) {
     assert.strictEqual(entry.mod, "reverie-salvage");
-    if (reclamationBlueprints.includes(entry.typeID)) continue;
+    if (reclamationBlueprints.includes(entry.typeID) || family.variantOf(entry.typeID)) continue;
     assert.strictEqual(entry.like, 25862);
     assert.strictEqual(entry.likeBasePrice, 332640);
   }
@@ -608,8 +627,57 @@ check("the composed type layer reaches the server's tables through the core's ho
     const reprocesses = layer.materials.find((entry) => Number(entry.typeID) === 992900);
     assert.deepStrictEqual(reprocesses.materials.map((m) => [Number(m.materialTypeID), Number(m.quantity)]),
       [[16673, 100], [16678, 22], [33361, 1]]);
-    assert.strictEqual(layer.materials.length, scrap.SCRAPS.length);
+    assert.strictEqual(layer.materials.filter((entry) => !entry.derived).length, scrap.SCRAPS.length + 9);
+    // The core gives every other module and charge of the mod its blueprint's materials (core 0.6.3),
+    // the three cutters made of CCP's unused mining lasers included.
+    const reprocessable = new Set(layer.materials.map((entry) => Number(entry.typeID)));
+    for (const type of layer.types) {
+      if ([7, 8].includes(Number(type.row.categoryID))) assert.ok(reprocessable.has(Number(type.typeID)), `${type.row.name} cannot be reprocessed`);
+    }
+    const cutterMaterials = (typeID) => layer.materials.find((entry) => Number(entry.typeID) === typeID).materials.map((m) => [Number(m.materialTypeID), Number(m.quantity)]);
+    assert.deepStrictEqual(cutterMaterials(5241), [[34, 1324], [35, 481], [36, 119], [37, 60]]);
+    assert.deepStrictEqual(cutterMaterials(5235), cutterMaterials(992041), "a Wreck Breaker version does not give what Wreck Breaker I gives");
     for (const entry of scrap.SCRAPS) for (const [materialTypeID] of entry.contents) assert.ok(row(materialTypeID), `no composite ${materialTypeID}`);
+
+    // Hull Cutter Upgrades: low slot modules in a group of their own, with the upgrade's effect
+    // in place of the Mining Laser Upgrade's two, an icon of their own, and a blueprint.
+    assert.strictEqual(row(992140).name, "Hull Cutter Upgrade I");
+    assert.strictEqual(row(992141).name, "Restrained Hull Cutter Upgrade");
+    assert.strictEqual(row(992152).name, "Tobias' Modified Hull Cutter Upgrade");
+    assert.ok(layer.icons.some((icon) => Number(icon.iconID) === 1445), "no upgrade icon in the layer");
+    for (const variant of family.variants().filter((entry) => entry.kind === "upgrade")) {
+      const upgradeRow = row(variant.typeID);
+      assert.strictEqual(upgradeRow.groupID, 990055, `${variant.name} is in group ${upgradeRow.groupID}`);
+      assert.strictEqual(Number(upgradeRow.categoryID), 7);
+      assert.strictEqual(Number(upgradeRow.iconID), 1445, `${variant.name} has icon ${upgradeRow.iconID}`);
+      assert.ok(Number(upgradeRow.basePrice) > 0, `${variant.name} has no price`);
+      const typeDogma = dogma.typesByTypeID[String(variant.typeID)];
+      const effects = (typeDogma.effects || []).map(Number);
+      assert.ok(effects.includes(11) && effects.includes(16) && effects.includes(13920), `${variant.name} has effects ${effects}`);
+      assert.ok(!effects.includes(1882) && !effects.includes(2444), `${variant.name} still upgrades mining lasers`);
+      assert.strictEqual(typeDogma.attributes["434"], undefined, `${variant.name} still has a mining bonus`);
+      assert.ok(Number(typeDogma.attributes["7905"]) > 0, `${variant.name} has no hull cut bonus`);
+      assert.ok(Number(typeDogma.attributes["7906"]) < 0, `${variant.name} has no cycle time bonus`);
+      assert.ok(Number(typeDogma.attributes["1082"]) > 0, `${variant.name} has no CPU penalty`);
+      assert.strictEqual(Number(typeDogma.attributes["182"]), 25863, `${variant.name} does not need Salvaging`);
+      const reprocessed = layer.materials.find((entry) => Number(entry.typeID) === variant.typeID);
+      assert.ok(reprocessed && reprocessed.materials.length >= 5, `${variant.name} reprocesses into nothing`);
+      for (const material of reprocessed.materials) assert.ok(row(Number(material.materialTypeID)), `no material ${material.materialTypeID}`);
+    }
+    assert.deepStrictEqual([992140, 992145, 992152].map((id) => Number(dogma.typesByTypeID[String(id)].attributes["277"])), [1, 4, 5]);
+    assert.deepStrictEqual([992140, 992145, 992152].map((id) => Number(dogma.typesByTypeID[String(id)].attributes["7905"])), [5, 9, 12]);
+    const upgradeEffect = dogma.effectTypesByID["13920"];
+    assert.ok(upgradeEffect, "the server has no upgrade effect");
+    assert.strictEqual(Number(upgradeEffect.effectCategoryID), 4, "the upgrade does not work while it is online");
+    assert.deepStrictEqual(upgradeEffect.modifierInfo.map((modifier) => [modifier.func, Number(modifier.groupID), Number(modifier.modifiedAttributeID), Number(modifier.modifyingAttributeID)]),
+      [["LocationGroupModifier", 990050, 7900, 7905], ["LocationGroupModifier", 990050, 73, 7906], ["LocationGroupModifier", 990050, 50, 1082]]);
+    assert.ok(dogma.attributeTypesByID["7905"] && dogma.attributeTypesByID["7906"], "no upgrade attributes");
+    assert.strictEqual(row(992640).name, "Hull Cutter Upgrade I Blueprint");
+    assert.strictEqual(industry.getBlueprintDefinitionByTypeID(992640).productTypeID, 992140);
+    assert.strictEqual(industry.getBlueprintDefinitionByProductTypeID(992145).blueprintTypeID, 992645);
+    assert.strictEqual(Number(industry.getBlueprintDefinitionByTypeID(992640).activities.invention.products[0].typeID), 992645);
+    const t2Inputs = industry.getBlueprintDefinitionByTypeID(992645).activities.manufacturing.materials.map((material) => Number(material.typeID));
+    assert.ok(t2Inputs.includes(992140), `Hull Cutter Upgrade II is built from ${t2Inputs}`);
   } finally {
     delete process.env.REVERIE_TYPE_LAYER;
     core.typeLayer.applyLive();

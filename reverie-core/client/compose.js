@@ -19,7 +19,10 @@
 //   materials     [{ typeID, materials: [{ materialTypeID, quantity }], recyclable?, refinable?, skillTypeID?,
 //                    family? }]   what a type the mod adds gives when reprocessed, per portion (the
 //                 type's portionSize). The client's typematerials and the server's reprocessing
-//                 table both get it. Since core 0.5.0.
+//                 table both get it. Since core 0.5.0. A module, charge, drone, deployable or ship
+//                 with no entry gets one from its blueprint, its variation parent or the type it
+//                 was cloned from (client/defaultMaterials.js, core 0.6.3), so a layer lists only
+//                 what should differ from that.
 //   messages      { "<messageID>": "English text" }
 //   icons         [{ iconID, resource: "res:/ui/texture/icons/..png", file: "client/assets/x.png" }]
 //   clientData    any JSON, handed to the mod's in-game scripts as REVERIE_DATA["<mod id>"]
@@ -64,6 +67,7 @@ const paths = require("../lib/paths");
 const catalog = require("../lib/catalog");
 const order = require("../lib/order");
 const claims = require("../lib/claims");
+const defaultMaterials = require("./defaultMaterials");
 const { sha256, writeFileAtomic } = require("./resfiles");
 
 const SCHEMA_VERSION = 1;
@@ -435,7 +439,17 @@ function compose({ modsDir, only } = {}) {
   }
   out.typeEdits = [...typeEdits.values()].sort((a, b) => a.typeID - b.typeID);
   out.blueprintEdits = [...blueprintEdits.values()].sort((a, b) => a.blueprintTypeID - b.blueprintTypeID);
-  return { layer: out, errors, notes, skipped };
+  // Every module, charge, drone, deployable and ship a mod adds can be reprocessed: one whose
+  // layer gave it no materials takes them from its blueprint (client/defaultMaterials.js).
+  // A tree whose reprocessing table cannot be read still composes; its items take what the layer has.
+  const gameMaterials = (typeID) => { try { return tables.materials(typeID); } catch (_) { return []; } };
+  const defaults = defaultMaterials.derive({
+    types: out.types, typeEdits: out.typeEdits, blueprints: out.blueprints, blueprintEdits: out.blueprintEdits, materials: out.materials,
+    tables: { itemType: (typeID) => tables.itemType(typeID), materials: gameMaterials },
+  });
+  out.materials.push(...defaults.materials);
+  for (const item of defaults.missing) notes.push(`${item.mod}: type ${item.typeID} (${item.name}) cannot be reprocessed, since it has no materials, no blueprint and no version to take them from`);
+  return { layer: out, errors, notes, skipped, unreprocessable: defaults.missing };
 }
 
 function serialize(layer) {

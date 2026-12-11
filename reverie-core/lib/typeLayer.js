@@ -71,7 +71,8 @@ function createTypeLayer({ hooks, log }) {
     const out = new Map();
     for (const entry of layer.materials || []) {
       const typeID = Number(entry.typeID);
-      const row = rows.get(typeID) || {};
+      // An entry for a game type the layer edits carries the row fields itself (`entry.row`).
+      const row = rows.get(typeID) || entry.row || {};
       out.set(typeID, Object.freeze({
         typeID,
         name: String(row.name || ""),

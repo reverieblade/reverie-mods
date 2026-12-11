@@ -21,6 +21,7 @@
 const path = require("path");
 
 const catalogue = require(path.join(__dirname, "..", "server", "lib", "catalogue"));
+const engine = require(path.join(__dirname, "..", "server", "lib", "engine"));
 
 const MOD_ID = "reverie-modifications";
 const GROUP_ID = 990_060;
@@ -79,7 +80,7 @@ const KINDS = Object.freeze([
   { key: "guidance", market: "Weapon Guidance Schematics", about: "tracking computers, tracking enhancers and missile guidance modules", icon: 3_268, sheet: "70_64_2" },
   { key: "ewar", market: "Electronic Warfare Schematics", about: "ECM, sensor dampeners, weapon disruptors and target painters", icon: 3_339, sheet: "74_64_1" },
   { key: "damage", market: "Damage Upgrade Schematics", about: "gyrostabilizers, heat sinks, magnetic field stabilizers, ballistic control systems and drone damage amplifiers", icon: 3_340, sheet: "74_64_2" },
-  { key: "salvage", market: "Salvage Schematics", about: "salvagers, tractor beams and hull cutters", icon: 10_156, sheet: "101_64_2" },
+  { key: "salvage", market: "Salvage Schematics", about: "salvagers, tractor beams, hull cutters and hull cutter upgrades", icon: 10_156, sheet: "101_64_2" },
   { key: "remote", market: "Remote Repair Schematics", about: "remote shield boosters and remote armor repairers", icon: 10_157, sheet: "101_64_3" },
 ]);
 const KIND_INDEX = Object.freeze(Object.fromEntries(KINDS.map((kind, index) => [kind.key, index])));
@@ -121,6 +122,8 @@ const DOES = Object.freeze({
   broadBeam: "This schematic shows how to widen the beam of a hull cutter so that it cuts more of a wreck's hull away each cycle, though the broader beam burns off some of the metal that a narrower one would have kept.",
   fineSeam: "This schematic shows how to narrow the beam of a hull cutter so that it follows the seams of a wreck's hull and keeps more of the metal it cuts free, though the narrower beam cuts less of the hull away each cycle.",
   lightTouch: "This schematic shows how to soften the first pass of a hull cutter so that more of a wreck's salvageable parts survive the cut, though the gentler pass makes each cycle take longer.",
+  drivenRelay: "This schematic shows how to drive the power relays of a hull cutter upgrade harder so that the ship's hull cutters cut more of a wreck's hull away each cycle, though the harder-driven relays make the cutters use up more CPU.",
+  quickRelay: "This schematic shows how to retime the control relays of a hull cutter upgrade so that the ship's hull cutters cycle faster, though the quicker timing gives up some of the hull they would otherwise cut away each cycle.",
   strongFlow: "This schematic shows how to widen the transfer channel of a remote shield booster or remote armor repairer so that each cycle restores more to the ship it supports, though the wider channel draws more from the capacitor.",
   fineCalibration: "This schematic shows how to recalibrate a passive module such as a shield extender, armor plate, capacitor battery or inertial stabilizer so that it adds more to the ship that carries it, though the finer calibration needs more CPU and powergrid and makes any drawback the module brings a little larger.",
   hotCore: "This schematic shows how to run the emitter core of a smart bomb hotter so that its burst does more damage to everything caught around the ship, though the hotter core draws more from the capacitor.",
@@ -164,6 +167,8 @@ const HIGHER = Object.freeze({
   broadBeam: "recover energy from the broader beam, so that the cutter draws less from the capacitor",
   fineSeam: "steady the narrower beam around a wreck's fittings, so that a cutter that recovers salvage parts at a rate of its own finds more of them",
   lightTouch: "lengthen the gentler beam, so that the cutter reaches wrecks further away",
+  drivenRelay: "retime the harder-driven relays, so that the ship's hull cutters cycle faster as well",
+  quickRelay: "simplify the retimed relays, so that the upgrade adds less to the CPU that the ship's hull cutters use",
   strongFlow: "focus the transfer beam, so that the module reaches further as well",
   fineCalibration: "balance the finer calibration against the module's drawback, so that the drawback grows smaller instead on a module that needs CPU or powergrid to fit",
   hotCore: "shape the hotter burst, so that it reaches further from the ship",
@@ -172,6 +177,49 @@ const HIGHER = Object.freeze({
 const HIGHER_TIER = 4;
 
 const LORE = "Field modification schematics were drawn up by independent salvage engineers who could not afford to replace the equipment they wore out, and who learned instead to rebuild it from whatever they recovered from wrecks. Their notes have passed from crew to crew ever since, and copies now turn up in wrecks and abandoned containers, or in the holds of traders who know what they are worth.";
+
+// A share as a percentage with no trailing zeros: 0.0375 is "3.75".
+function percent(share) {
+  return String(Math.round(Math.abs(Number(share) || 0) * 100_000) / 1_000);
+}
+
+// What one application of a family's schematic of this tier changes, one line per attribute, from
+// the same numbers the engine uses (engine.js resolveStats): a stat's step times the tier's
+// stepScale for a gain, or its costScale for a cost. The sign is the way the value moves. A stat
+// the catalogue marks `main` or `penalty` is a different attribute on each kind of module, so its
+// line names it by what it is. Stats that carry the same `label` and the same change (the four
+// damage resistances of a hardener) share a line. The user asked on 2026-12-11 for every
+// schematic to say exactly what it does, "a very clear +5% tracking speed".
+function effectLines(family, tier, cat) {
+  const scale = Number((cat.tiers.stepScale || [])[tier - 1]) || 1;
+  const costScale = Number((cat.tiers.costScale || [])[tier - 1]) || scale;
+  const groupID = (family.groupIDs && family.groupIDs.length ? family.groupIDs : catalogue.handGroups(family, cat.raw || {}))[0];
+  const lines = [];
+  const active = (family.stats || []).filter((stat) => !(Number(stat.fromTier) > tier));
+  // The engine makes a drawback smaller only on a module that pays another cost in the recipe (a
+  // CPU or powergrid need), and larger on one that does not, so a tier with both says which.
+  const bothWays = active.some((stat) => stat.penalty && stat.shrink) && active.some((stat) => stat.penalty && !stat.shrink);
+  for (const stat of active) {
+    const size = Math.abs(Number(stat.step) || 0);
+    let line = "";
+    if (stat.main) {
+      line = stat.gain ? `Main attribute stronger by ${percent(size * scale)}%` : `Main attribute weaker by ${percent(size * costScale)}%`;
+    } else if (stat.penalty) {
+      line = stat.shrink
+        ? `Drawback smaller by ${percent(size * scale)}%${bothWays ? " on a module that needs CPU or powergrid to fit" : ""}`
+        : `Drawback larger by ${percent(size * costScale)}%${bothWays ? " on a module that needs neither" : ""}`;
+    } else {
+      const attr = Number(stat.attr) || 0;
+      const entry = cat.attributes[String(attr)];
+      if (!entry || !entry.name) throw new Error(`family ${family.key} changes attribute ${attr}, which has no name in the catalogue`);
+      const step = Number(stat.step) || 0;
+      const benefit = step * engine.goodOf(cat, attr, groupID) > 0;
+      line = `${step < 0 ? "-" : "+"}${percent(size * (benefit ? scale : costScale))}% ${stat.label || entry.name}`;
+    }
+    if (!lines.includes(line)) lines.push(line);
+  }
+  return lines;
+}
 
 function description(family, tier, cat) {
   const ceiling = Math.round((Number((cat.tiers.ceilings || [])[tier - 1]) || 0) * 100);
@@ -183,6 +231,8 @@ function description(family, tier, cat) {
     : "";
   return [
     (DOES[family.key] || `This schematic shows how to modify a module with the ${family.name} method.`) + extra,
+    ["Each application of this schematic changes a module by the amounts below.", ...effectLines(family, tier, cat)].join("\n"),
+    "Each amount is a percentage of the module's own standard value, or of its bonus where the value is a multiplier, and a module that lacks one of these attributes is not changed in it.",
     LORE,
     "Learning a schematic uses it up. A pilot who has learned it can apply it to any number of modules, and to the same module more than once.",
     `A tier ${catalogue.ROMAN[tier]} schematic can change the attribute it works on by up to ${ceiling}% from the module's standard value${higher}.`,
@@ -266,4 +316,4 @@ function build(ctx) {
   };
 }
 
-module.exports = { build, MOD_ID, GROUP_ID, KINDS, MESSAGE, description };
+module.exports = { build, MOD_ID, GROUP_ID, KINDS, MESSAGE, description, effectLines };

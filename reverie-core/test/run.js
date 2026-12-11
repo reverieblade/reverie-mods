@@ -1227,6 +1227,66 @@ exports.build = () => ({ types: [{ typeID: 9101, cloneFrom: 100, row: ${JSON.str
     assert.deepStrictEqual(layer.materials, [{ typeID: 9101, materials: [{ materialTypeID: 400, quantity: 12 }], recyclable: true, refinable: false, skillTypeID: 0, family: "fuel", mod: "partner" }]);
     assert.ok(errors.includes("partner: gives materials to type 300, which it does not add"), errors.join("\n"));
   });
+  test("compose: an item no layer gave materials is named as one that cannot be reprocessed", () => {
+    assert.ok(composed.unreprocessable.some((item) => item.typeID === 9201 && item.mod === "zloner"), JSON.stringify(composed.unreprocessable));
+    assert.ok(composed.notes.some((note) => note.startsWith("zloner: type 9201 (") && note.includes("cannot be reprocessed")), composed.notes.join("\n"));
+  });
+}
+
+// Reprocessing materials for what mods add (core 0.6.3, client/defaultMaterials.js): from the
+// blueprint, with a Tech I input counted as its own materials, else from the variation parent,
+// else from the type the item was cloned from.
+{
+  const { derive } = require(path.join(CORE, "client", "defaultMaterials"));
+  const game = new Map([
+    [34, { typeID: 34, categoryID: 4 }], [35, { typeID: 35, categoryID: 4 }], [11399, { typeID: 11399, categoryID: 4 }],
+    [500, { typeID: 500, categoryID: 7, portionSize: 1, name: "Old Laser" }], [600, { typeID: 600, categoryID: 7, portionSize: 1 }],
+    [700, { typeID: 700, categoryID: 8, portionSize: 100, name: "Old Missile" }],
+  ]);
+  const gameMaterials = new Map([[500, [{ materialTypeID: 34, quantity: 9 }]], [600, [{ materialTypeID: 35, quantity: 7 }]]]);
+  const type = (typeID, categoryID, more = {}) => ({ typeID, mod: "m", cloneFrom: more.cloneFrom || 0, client: { variationParentTypeID: more.parent || null }, row: { typeID, categoryID, portionSize: more.portion || 1, name: `T${typeID}` } });
+  const blueprint = (productTypeID, quantity, materials) => ({ mod: "m", definition: { activities: { manufacturing: { products: [{ typeID: productTypeID, quantity }], materials } } } });
+  const result = derive({
+    types: [
+      type(9000, 7), type(9001, 7, { parent: 9000 }), type(9002, 7, { parent: 9000 }), type(9003, 8, { portion: 100 }),
+      type(9004, 7, { cloneFrom: 600 }), type(9005, 7), type(9006, 17), type(9007, 7),
+    ],
+    typeEdits: [{ typeID: 500, row: { name: "Cutter" } }, { typeID: 600, row: {} }, { typeID: 700, row: {} }, { typeID: 9000, row: {} }],
+    blueprintEdits: [{ blueprintTypeID: 701, mods: ["m"], activities: { manufacturing: { products: [{ typeID: 700, quantity: 100 }], materials: [{ typeID: 34, quantity: 60 }] } } }],
+    blueprints: [
+      blueprint(9000, 1, [{ typeID: 34, quantity: 100 }, { typeID: 35, quantity: 20 }]),
+      blueprint(9002, 1, [{ typeID: 9000, quantity: 1 }, { typeID: 11399, quantity: 3 }]),
+      blueprint(9003, 100, [{ typeID: 34, quantity: 50 }]),
+      blueprint(500, 1, [{ typeID: 34, quantity: 40 }]),
+      blueprint(9006, 1, [{ typeID: 34, quantity: 5 }]),
+    ],
+    materials: [{ typeID: 9007, materials: [{ materialTypeID: 35, quantity: 1 }] }],
+    tables: { itemType: (id) => game.get(Number(id)) || null, materials: (id) => gameMaterials.get(Number(id)) || [] },
+  });
+  const given = new Map(result.materials.map((entry) => [entry.typeID, entry]));
+  const list = (typeID) => (given.get(typeID) || { materials: [] }).materials.map((m) => [m.materialTypeID, m.quantity]);
+  test("default materials: a module gives what its blueprint takes", () => assert.deepStrictEqual(list(9000), [[34, 100], [35, 20]]));
+  test("default materials: a version with no blueprint gives what its variation parent gives", () => assert.deepStrictEqual(list(9001), [[34, 100], [35, 20]]));
+  test("default materials: a Tech II blueprint's Tech I input counts as its own materials", () => assert.deepStrictEqual(list(9002), [[34, 100], [35, 20], [11399, 3]]));
+  test("default materials: a charge built in batches gives a batch's materials per portion", () => assert.deepStrictEqual(list(9003), [[34, 50]]));
+  test("default materials: an item with neither takes the materials of the type it was cloned from", () => assert.deepStrictEqual(list(9004), [[35, 7]]));
+  test("default materials: an item with nothing to go on is reported, a commodity is left alone, and a layer's own entry is kept", () => {
+    assert.deepStrictEqual(result.missing.map((item) => item.typeID), [9005]);
+    assert.ok(!given.has(9006) && !given.has(9007));
+  });
+  test("default materials: an edited game type built from a layer blueprint gives that blueprint's materials, with its row", () => {
+    assert.deepStrictEqual(list(500), [[34, 40]]);
+    assert.deepStrictEqual(given.get(500).row, { name: "Cutter", groupID: 0, categoryID: 7, groupName: "", portionSize: 1, basePrice: 0, published: true });
+    assert.ok(!given.has(600));
+  });
+  test("default materials: an edited game type whose game blueprint a mod rewrote gives the rewritten materials", () => {
+    assert.deepStrictEqual(list(700), [[34, 60]]);
+    assert.strictEqual(given.get(700).mod, "m");
+  });
+  test("default materials: no type gets two entries, a type one mod adds and another edits included", () => {
+    assert.strictEqual(result.materials.length, new Set(result.materials.map((entry) => entry.typeID)).size);
+    assert.ok(!given.get(9000).row);
+  });
 }
 
 // A protocol 2 localization pickle (the shape Scarlet's own tools write) is decoded and written

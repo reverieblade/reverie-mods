@@ -86,15 +86,20 @@ function salvageCutters() {
   const file = path.join(MOD, "..", "reverie-salvage", "server", "lib", "salvageModuleFamily.js");
   if (!fs.existsSync(file)) return null;
   const family = require(file);
-  const cutters = family.variants().filter((variant) => variant.kind === "cutter").map((variant) => {
+  const withValues = (kind, groupID) => family.variants().filter((variant) => variant.kind === kind).map((variant) => {
     const attrs = SDE ? attrsOf(variant.cloneFrom) : {};
     for (const [id, value] of Object.entries(variant.attributes)) {
       if (value === null) delete attrs[String(id)];
       else attrs[String(id)] = Number(value);
     }
-    return { name: variant.name, family: variant.family, tier: variant.tier, groupID: family.CUTTER_GROUP.groupID, attrs };
+    return { name: variant.name, family: variant.family, tier: variant.tier, groupID, attrs };
   });
-  return { groupID: family.CUTTER_GROUP.groupID, attributeIDs: Object.values(family.CUTTER_ATTR).map(Number), cutters };
+  const cutters = withValues("cutter", family.CUTTER_GROUP.groupID);
+  // The Hull Cutter Upgrades, low slot modules in a second group of that mod's own.
+  const upgrades = family.UPGRADE_GROUP ? withValues("upgrade", family.UPGRADE_GROUP.groupID) : [];
+  const groupIDs = [family.CUTTER_GROUP.groupID, ...(family.UPGRADE_GROUP ? [family.UPGRADE_GROUP.groupID] : [])];
+  const attributeIDs = [...Object.values(family.CUTTER_ATTR), ...Object.values(family.UPGRADE_ATTR || {})].map(Number);
+  return { groupID: family.CUTTER_GROUP.groupID, upgradeGroupID: family.UPGRADE_GROUP ? family.UPGRADE_GROUP.groupID : 0, groupIDs, attributeIDs, cutters, upgrades };
 }
 const CUTTERS = salvageCutters();
 
@@ -137,7 +142,42 @@ test("descriptions avoid colon pivots and keep to whole sentences", () => {
     for (const tier of [1, 5]) {
       const text = layer.description(family, tier, cat);
       assert.ok(!/[:;]/.test(text), `${family.key} has a colon or semicolon`);
-      for (const paragraph of text.split("\n\n")) assert.ok(/[.]$/.test(paragraph), `${family.key}: "${paragraph}"`);
+      for (const paragraph of text.split("\n\n")) {
+        const [first, ...lines] = paragraph.split("\n");
+        assert.ok(/[.]$/.test(first), `${family.key}: "${paragraph}"`);
+        // Only the list of effects has lines of its own, each a signed percentage and a name.
+        for (const line of lines) assert.ok(/^([+-]\d+(\.\d+)?% \S.*|(Main attribute|Drawback) \w+ by \d+(\.\d+)?%( on a module that needs [a-zA-Z ]+)?)$/.test(line), `${family.key}: "${line}"`);
+      }
+    }
+  }
+});
+
+test("a schematic's description lists what one application changes, in the engine's own numbers", () => {
+  const cat = catalogue.current();
+  assert.deepStrictEqual(layer.effectLines(cat.byKey.get("overbored"), 1, cat), ["+2.5% Damage Modifier", "-3% Turret Tracking"]);
+  assert.deepStrictEqual(layer.effectLines(cat.byKey.get("overbored"), 5, cat), ["+11.25% Damage Modifier", "-6.6% Turret Tracking", "+13.5% Accuracy Falloff"]);
+  assert.deepStrictEqual(layer.effectLines(cat.byKey.get("tunedLattice"), 1, cat), ["+3% Damage Resistance Bonus", "+5% Activation Cost", "+3% CPU Usage", "+3% Powergrid Usage"]);
+  assert.deepStrictEqual(layer.effectLines(cat.byKey.get("efficientCoupling"), 2, cat), ["-6% Activation Cost", "Main attribute weaker by 1.95%"]);
+  // Every line agrees with what the engine does to a module that has the attribute.
+  for (const family of cat.families) {
+    for (let tier = 1; tier <= catalogue.MAX_TIER; tier += 1) {
+      const lines = layer.effectLines(family, tier, cat);
+      assert.ok(lines.length >= 2, `${family.key} ${tier} lists ${lines.length} effects`);
+      assert.ok(layer.description(family, tier, cat).includes(lines.join("\n")), `${family.key} ${tier} does not show its effects`);
+      const groupID = family.groupIDs[0];
+      const baseAttrs = {};
+      for (const stat of family.stats) if (stat.attr) baseAttrs[String(stat.attr)] = 0.5;
+      const main = Number(cat.mainStat[String(groupID)]);
+      if (main) baseAttrs[String(main)] = baseAttrs[String(main)] || 0.5;
+      const resolved = engine.resolveStats(family, groupID, baseAttrs, tier, cat);
+      if (resolved.reason) continue;
+      for (const stat of resolved.stats) {
+        const entry = family.stats.find((own) => Number(own.attr) === stat.attr);
+        if (!entry) continue;
+        const name = entry.label || cat.attributes[String(stat.attr)].name;
+        const shown = `${stat.step < 0 ? "-" : "+"}${Math.round(Math.abs(stat.step) * 100000) / 1000}% ${name}`;
+        assert.ok(lines.includes(shown), `${family.key} ${tier}: the engine does ${shown}, the description says ${lines.join(", ")}`);
+      }
     }
   }
 });
@@ -150,7 +190,7 @@ test("the families' groups, stats and salvage are real", () => {
   const types = sde("types.jsonl");
   // The hull cutters' group and attributes come from Reverie's Salvage, not from the SDE.
   const partnerAttr = (id) => Boolean(CUTTERS) && CUTTERS.attributeIDs.includes(Number(id));
-  const partnerGroup = (id) => Boolean(CUTTERS) && CUTTERS.groupID === Number(id);
+  const partnerGroup = (id) => Boolean(CUTTERS) && CUTTERS.groupIDs.includes(Number(id));
   for (const id of Object.keys(cat.attributes)) assert.ok(attributes.get(Number(id)) || partnerAttr(id), `attribute ${id} is not in the SDE`);
   for (const [groupID, attr] of Object.entries(cat.mainStat || {})) {
     assert.ok(groups.get(Number(groupID)) || partnerGroup(groupID), `main stat group ${groupID}`);
@@ -192,7 +232,7 @@ test("every family can be applied to published modules in its groups", () => {
   const t1 = types.filter((row) => Number(row.metaGroupID || 1) === 1);
   for (const family of cat.families) {
     // A family made only for the hull cutters is checked against them in its own test below.
-    if (CUTTERS && family.groupIDs.every((groupID) => groupID === CUTTERS.groupID)) continue;
+    if (CUTTERS && family.groupIDs.every((groupID) => CUTTERS.groupIDs.includes(groupID))) continue;
     assert.ok(fitsWith(family, types), `${family.key} applies to no published module`);
     if (family.key !== "cleanCut") assert.ok(fitsWith(family, t1), `${family.key} applies to no T1 module`);
   }
@@ -248,6 +288,48 @@ test("hull cutters take six families, and a kept share never passes what a cutte
   }
   assert.strictEqual(last.reason, "maximum");
   assert.ok(engine.attributesOf(officerRecord, officer.attrs)["7901"] <= 0.99 + 1e-6);
+});
+
+test("hull cutter upgrades take two families of their own, which change what the upgrade gives the cutters", () => {
+  if (!SDE || !CUTTERS || !CUTTERS.upgrades.length) return SKIP;
+  const cat = catalogue.current();
+  const works = (key, upgrade, tier = 1) => engine.preview({ family: catalogue.family(key), tier, groupID: upgrade.groupID, baseAttrs: upgrade.attrs, record: null, cat });
+  assert.strictEqual(CUTTERS.upgrades.length, 9);
+  for (const upgrade of CUTTERS.upgrades) {
+    for (const key of ["drivenRelay", "quickRelay"]) {
+      const result = works(key, upgrade);
+      assert.ok(result.ok, `${key} on ${upgrade.name}: ${result.reason} ${result.attr || ""}`);
+    }
+    // The cutters' own families and the general ones are not for the upgrade.
+    for (const key of ["broadBeam", "fineSeam", "lightTouch", "longArm"]) {
+      assert.ok(!cat.byKey.get(key).groupIDs.includes(upgrade.groupID), `${key} takes the upgrade's group`);
+    }
+  }
+  const change = (result, attr) => result.changes.find((entry) => entry.attr === attr);
+  const t1 = CUTTERS.upgrades.find((entry) => entry.tier === "t1");
+  // Driven Relay: a bigger hull cut bonus for a bigger CPU penalty, and from tier IV a bigger cycle time bonus.
+  const driven = works("drivenRelay", t1);
+  assert.ok(change(driven, 7905).benefit && change(driven, 7905).valueAfter > t1.attrs["7905"]);
+  assert.ok(!change(driven, 1082).benefit && change(driven, 1082).valueAfter > t1.attrs["1082"]);
+  assert.strictEqual(change(driven, 7906), undefined);
+  const drivenIV = works("drivenRelay", t1, 4);
+  assert.ok(change(drivenIV, 7906).benefit && change(drivenIV, 7906).valueAfter < t1.attrs["7906"], "the cycle time bonus did not grow");
+  // Quick Relay: a bigger cycle time bonus (a number further below zero) for a smaller hull cut bonus.
+  const quick = works("quickRelay", t1);
+  assert.ok(change(quick, 7906).benefit && change(quick, 7906).valueAfter < t1.attrs["7906"]);
+  assert.ok(!change(quick, 7905).benefit && change(quick, 7905).valueAfter < t1.attrs["7905"]);
+  const quickIV = works("quickRelay", t1, 4);
+  assert.ok(change(quickIV, 1082).benefit && change(quickIV, 1082).valueAfter < t1.attrs["1082"], "the CPU penalty did not shrink");
+  // Both are inactive on a server without the upgrades.
+  const raw = JSON.parse(fs.readFileSync(catalogue.FILE, "utf8"));
+  const world = (groupIDs) => ({
+    moduleTypes: () => groupIDs.map((groupID, index) => ({ typeID: 1000 + index, groupID })),
+    attrs: () => ({}), slot: () => "high", outputs: () => [], attribute: () => null,
+  });
+  const without = catalogue.build(raw, world([53, 1122, 650, 990050]));
+  for (const key of ["drivenRelay", "quickRelay"]) assert.strictEqual(without.byKey.get(key).active, false, key);
+  const withUpgrades = catalogue.build(raw, world([53, 1122, 650, 990050, 990055]));
+  for (const key of ["drivenRelay", "quickRelay"]) assert.deepStrictEqual(withUpgrades.byKey.get(key).groupIDs, [990055], key);
 });
 
 test("a family for another mod's modules is inactive on a server without them, and never drops", () => {

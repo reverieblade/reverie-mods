@@ -398,12 +398,14 @@ function hookSalvager(api) {
 
 function provideService(api) {
   const cutting = () => lib("wreckCutting");
-  api.provide("salvage", "1.2.0", {
+  api.provide("salvage", "1.3.0", {
     // Cutters and what they work on.
     isCutterType: (typeID) => lib("cuttingLaserCatalog").isCutterType(typeID),
     // Every cutter type: the three tech 1 cutters and the module family's.
     cutterTypes: () => lib("salvageModuleFamily").variants().filter((v) => v.kind === "cutter").map((v) => v.typeID),
     salvagerTypes: () => lib("salvageModuleFamily").variants().filter((v) => v.kind === "salvager").map((v) => v.typeID),
+    // Every Hull Cutter Upgrade, the low slot module that speeds up and strengthens the cutters.
+    upgradeTypes: () => lib("salvageModuleFamily").variants().filter((v) => v.kind === "upgrade").map((v) => v.typeID),
     // { typeID, family, kind, tier, name, profile | shares } of a family module, or null.
     moduleVariant: (typeID) => lib("salvageModuleFamily").variantOf(typeID),
     isCutterModule: (moduleItem) => cutting().isCutterModule(moduleItem),

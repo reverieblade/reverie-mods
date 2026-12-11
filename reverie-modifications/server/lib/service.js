@@ -83,6 +83,7 @@ for (const [groupIDs, many, one, ones] of [
   [[1122], "salvagers", "salvager", "salvagers"],
   // Reverie's Salvage gives its hull cutters a group of their own.
   [[990050], "hull cutters", "hull cutter", "hull cutters"],
+  [[990055], "hull cutter upgrades", "hull cutter upgrade", "hull cutter upgrades"],
   [[650], "tractor beams", "tractor beam", "tractor beams"],
   [[41, 1697], "remote shield boosters", "remote shield booster", "remote shield boosters"],
   [[325, 1698, 2018], "remote armor repairers", "remote armor repairer", "remote armor repairers"],

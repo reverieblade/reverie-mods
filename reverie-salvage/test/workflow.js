@@ -83,7 +83,9 @@ check("2b. research: every tech 1 cutter blueprint researches, copies and invent
   };
   // The three original cutters' blueprints and the three new kinds'.
   for (const [t1Blueprint, t2Blueprint, t2Product] of [[28751, 992505, 992005], [22922, 992525, 992025], [28749, 992545, 992045],
-    [992560, 992565, 992065], [992580, 992585, 992085], [992600, 992605, 992105]]) {
+    [992560, 992565, 992065], [992580, 992585, 992085], [992600, 992605, 992105],
+    // The Hull Cutter Upgrade's.
+    [992640, 992645, 992145]]) {
     const definition = industry.getBlueprintDefinitionByTypeID(t1Blueprint);
     assert.ok(definition, `no definition for ${t1Blueprint}`);
     const activities = definition.activities || {};
@@ -226,6 +228,16 @@ check("5b. modified cutter: a cutter whose item carries its own numbers cuts wit
     } }),
   };
   const profile = catalog.profileForModule(modified, CUTTER);
+  // The snapshot an activation builds for the modified cutter carries the item's own hull cut,
+  // which is what the cycle cuts with once the ship's fit has had its say.
+  const snapshotOf = (moduleItem) => game("services/mining/miningDogma").buildMiningModuleSnapshot({
+    shipItem: { itemID: SHIP_ID, typeID: RIFTER, ownerID: CHARACTER_ID, flagID: 4 },
+    moduleItem: { ...moduleItem, locationID: SHIP_ID, flagID: 27, ownerID: CHARACTER_ID, online: true, singleton: 1, quantity: 1 },
+    effectRecord, fittedItems: [], skillMap: new Map(),
+  });
+  assert.strictEqual(snapshotOf(modified).moduleAttributes[7900], base.hpPerCycle * 1.5);
+  assert.strictEqual(catalog.profileWithFit(profile, snapshotOf(modified)), profile, "a fit that changes nothing made a new profile");
+  assert.strictEqual(catalog.profileWithFit(profile, null), profile);
   assert.strictEqual(profile.hpPerCycle, base.hpPerCycle * 1.5);
   assert.strictEqual(profile.commonReach, 0.99, "a kept share above 0.99 is not held to it");
   assert.strictEqual(profile.partsFactor, 2);
@@ -245,7 +257,7 @@ check("5b. modified cutter: a cutter whose item carries its own numbers cuts wit
     }, { transient: true });
     entities.set(id, { itemID: id, typeID: 26557, nativeNpcWreck: true, position: { x: 2000, y: 0, z: 0 }, radius: 30 });
     const result = cutting.executeCutCycle(scene, ship, { typeID: CUTTER, targetID: id, moduleID }, now,
-      { efficiency: 1, preparedCycle: { snapshot, moduleItem } }, helpers);
+      { efficiency: 1, preparedCycle: { snapshot: snapshotOf(moduleItem), moduleItem } }, helpers);
     assert.ok(result && result.success, `the cycle stopped: ${result && result.stopReason}`);
     const state = cutting.withCuttingState(npcStore.getNativeWreck(id));
     const cut = state && state.cutting ? state.cutting.hpStart - state.cutting.hpLeft : NaN;
@@ -256,6 +268,101 @@ check("5b. modified cutter: a cutter whose item carries its own numbers cuts wit
   const modifiedCut = cutOnce(modified);
   assert.ok(plainCut > 0, `the plain cutter cut ${plainCut}`);
   assert.ok(Math.abs(modifiedCut / plainCut - 1.5) < 1e-6, `the modified cutter cut ${modifiedCut} against ${plainCut}`);
+});
+
+check("5c. upgrade: an online Hull Cutter Upgrade makes every cutter on the ship cycle faster and cut more, for more CPU", () => {
+  const UPGRADE_I = 992140;
+  const UPGRADE_II = 992145;
+  const miningDogma = game("services/mining/miningDogma");
+  const cutterItem = { itemID: SHIP_ID + 1, typeID: CUTTER, locationID: SHIP_ID, flagID: 27, ownerID: CHARACTER_ID, online: true, singleton: 1, quantity: 1 };
+  const low = (index, typeID, online = true) => ({
+    itemID: SHIP_ID + 10 + index, typeID, locationID: SHIP_ID, flagID: 11 + index, ownerID: CHARACTER_ID, online, singleton: 1, quantity: 1,
+    moduleState: { online },
+  });
+  const fitted = (...lows) => miningDogma.buildMiningModuleSnapshot({
+    shipItem: { itemID: SHIP_ID, typeID: RIFTER, ownerID: CHARACTER_ID, flagID: 4 },
+    moduleItem: cutterItem, effectRecord, fittedItems: [cutterItem, ...lows], skillMap: new Map(),
+  });
+  const near = (actual, expected, what) => assert.ok(Math.abs(actual / expected - 1) < 1e-6, `${what}: ${actual}, expected ${expected}`);
+  const plain = fitted();
+  const base = own("cuttingLaserCatalog").profileForType(CUTTER);
+  near(plain.moduleAttributes[7900], base.hpPerCycle, "a cutter alone");
+  // One Hull Cutter Upgrade I: 5% more hull a cycle, 3% off the cycle, 10% more CPU.
+  const one = fitted(low(0, UPGRADE_I));
+  near(one.moduleAttributes[7900], base.hpPerCycle * 1.05, "hull cut with one upgrade");
+  near(one.durationMs, plain.durationMs * 0.97, "cycle time with one upgrade");
+  near(one.moduleAttributes[50], plain.moduleAttributes[50] * 1.1, "CPU with one upgrade");
+  // An offline upgrade does nothing.
+  const offline = fitted(low(0, UPGRADE_I, false));
+  near(offline.moduleAttributes[7900], base.hpPerCycle, "hull cut with an offline upgrade");
+  near(offline.durationMs, plain.durationMs, "cycle time with an offline upgrade");
+  // Two stack in full, as Mining Laser Upgrades do.
+  const two = fitted(low(0, UPGRADE_I), low(1, UPGRADE_II));
+  near(two.moduleAttributes[7900], base.hpPerCycle * 1.05 * 1.09, "hull cut with two upgrades");
+  near(two.durationMs, plain.durationMs * 0.97 * 0.945, "cycle time with two upgrades");
+  // The game rounds a CPU need to two places.
+  assert.ok(Math.abs(two.moduleAttributes[50] - plain.moduleAttributes[50] * 1.1 * 1.125) < 0.01, `CPU with two upgrades: ${two.moduleAttributes[50]}`);
+  // An upgrade that a schematic has changed gives the cutters its own numbers.
+  const modifiedUpgrade = {
+    ...low(0, UPGRADE_I),
+    customInfo: JSON.stringify({ evejsDynamicItem: {
+      itemID: SHIP_ID + 10, resultTypeID: UPGRADE_I, sourceTypeID: UPGRADE_I,
+      attributes: { 7905: 10, 7906: -6 }, baseAttributes: { 7905: 5, 7906: -3 },
+    } }),
+  };
+  const tuned = fitted(modifiedUpgrade);
+  near(tuned.moduleAttributes[7900], base.hpPerCycle * 1.1, "hull cut with a modified upgrade");
+  near(tuned.durationMs, plain.durationMs * 0.94, "cycle time with a modified upgrade");
+  // A mining laser on the same ship is left alone.
+  const MINER_I = 483;
+  const minerItem = { ...cutterItem, itemID: SHIP_ID + 2, typeID: MINER_I, flagID: 28 };
+  const dogma = ref.readStaticTable("typeDogma");
+  const minerEffect = (dogma.typesByTypeID[String(MINER_I)].effects || []).map((id) => dogma.effectTypesByID[String(id)])
+    .find((record) => record && miningDogma.isMiningEffectRecord(record, { typeID: MINER_I }));
+  const miner = (...lows) => miningDogma.buildMiningModuleSnapshot({
+    shipItem: { itemID: SHIP_ID, typeID: RIFTER, ownerID: CHARACTER_ID, flagID: 4 },
+    moduleItem: minerItem, effectRecord: minerEffect, fittedItems: [minerItem, ...lows], skillMap: new Map(),
+  });
+  assert.strictEqual(miner(low(0, UPGRADE_I)).durationMs, miner().durationMs, "the upgrade changed a mining laser's cycle");
+  assert.strictEqual(miner(low(0, UPGRADE_I)).miningAmountM3, miner().miningAmountM3, "the upgrade changed a mining laser's yield");
+
+  // The cycle cuts with the fitted number: 5% more hull off a fresh wreck with one upgrade.
+  const cutting = own("wreckCutting");
+  const helpers = { getTargetsForEntity: () => [...entities.keys()].filter((id) => id !== SHIP_ID) };
+  const cutOnce = (cycleSnapshot) => {
+    const id = Number(npcStore.allocateWreckID({ transient: true }).data);
+    const now = Date.now();
+    npcStore.upsertNativeWreck({
+      wreckID: id, typeID: 26557, groupID: 186, categoryID: 2, itemName: "Rifter Wreck", sourceTypeID: RIFTER, ownerID: 1000127,
+      systemID: SYSTEM_ID, position: { x: 2000, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, createdAtMs: now, expiresAtMs: now + 3600000,
+      conditionState: { damage: 0, charge: 1, armorDamage: 0, shieldCharge: 0, incapacitated: false },
+    }, { transient: true });
+    entities.set(id, { itemID: id, typeID: 26557, nativeNpcWreck: true, position: { x: 2000, y: 0, z: 0 }, radius: 30 });
+    const result = cutting.executeCutCycle(scene, ship, { typeID: CUTTER, targetID: id, moduleID: cutterItem.itemID }, now,
+      { efficiency: 1, preparedCycle: { snapshot: cycleSnapshot, moduleItem: cutterItem } }, helpers);
+    assert.ok(result && result.success, `the cycle stopped: ${result && result.stopReason}`);
+    const state = cutting.withCuttingState(npcStore.getNativeWreck(id));
+    const cut = state && state.cutting ? state.cutting.hpStart - state.cutting.hpLeft : NaN;
+    wreckService.destroyNativeWreck(id);
+    return cut;
+  };
+  const plainCut = cutOnce(plain);
+  const upgradedCut = cutOnce(one);
+  assert.ok(plainCut > 0, `the plain cutter cut ${plainCut}`);
+  near(upgradedCut, plainCut * 1.05, "hull cut off a wreck with one upgrade");
+
+  // The upgrade builds from minerals and reprocesses back into them.
+  const built = industry.getBlueprintDefinitionByProductTypeID(UPGRADE_I);
+  assert.strictEqual(built.blueprintTypeID, 992640);
+  const repro = game("services/reprocessing/reprocessingStaticData");
+  for (const typeID of own("salvageModuleFamily").variants().filter((variant) => variant.kind === "upgrade").map((variant) => variant.typeID)) {
+    assert.ok((repro.getTypeMaterials(typeID) || []).length >= 5, `${typeID} reprocesses into nothing`);
+  }
+  // A cutter made of one of CCP's mining lasers answers from the layer as well (core 0.6.3), with
+  // its blueprint's minerals and its own row, which is what keeps a portion at the type's size.
+  const cutterProfile = repro.getReprocessingProfile(5241);
+  assert.deepStrictEqual(cutterProfile.materials.map((m) => [m.materialTypeID, m.quantity]), [[34, 1324], [35, 481], [36, 119], [37, 60]]);
+  assert.deepStrictEqual([cutterProfile.name, cutterProfile.categoryID, cutterProfile.portionSize], ["Hull Panel Cutter I", 7, 1]);
 });
 
 const itemStore = game("services/inventory/itemStore");
@@ -502,19 +609,19 @@ check("8. loot: cutters and salvagers sit in the loot tables' module pools besid
   const small = ids({ kind: "module", sizeBand: "small" });
   const large = ids({ kind: "module", sizeBand: "large" });
   // T1 and meta models in the low-tier pools of every size; T2, faction, deadspace, officer and civilian not.
-  for (const typeID of [5241, 992001, 992004, 5243, 5235, 992060, 992080, 992100, SALVAGER_I, 992121]) {
+  for (const typeID of [5241, 992001, 992004, 5243, 5235, 992060, 992080, 992100, SALVAGER_I, 992121, 992140, 992141, 992144]) {
     assert.ok(small.has(typeID), `${typeID} not in the small module pool`);
     assert.ok(large.has(typeID), `${typeID} not in the large module pool`);
   }
-  for (const typeID of [992005, 30836, 992006, 992007, 992008, 992012, 992013]) assert.ok(!small.has(typeID), `${typeID} in the low-tier pool`);
+  for (const typeID of [992005, 30836, 992006, 992007, 992008, 992012, 992013, 992145, 992146, 992147, 992152]) assert.ok(!small.has(typeID), `${typeID} in the low-tier pool`);
   assert.ok(small.size > 30, `the pool is only ${small.size} types, so gear would be most of it`);
   // Faction, deadspace and officer models in the tables that name them (clean EveJS's Angel tables).
   const domination = ids({ kind: "module", grade: "faction", nameIncludes: ["Domination"] });
-  for (const typeID of [992007, 992027, 992047, 992127]) assert.ok(domination.has(typeID), `${typeID} not with the Domination modules`);
+  for (const typeID of [992007, 992027, 992047, 992127, 992147]) assert.ok(domination.has(typeID), `${typeID} not with the Domination modules`);
   const gist = ids({ kind: "module", grade: "deadspace", nameIncludes: ["Gist"] });
   for (const typeID of [992008, 992011, 992131]) assert.ok(gist.has(typeID), `${typeID} not with the Gist modules`);
   const officers = ids({ kind: "module", grade: "officer", nameIncludes: ["Gotan", "Hakim", "Mizuro", "Tobias"] });
-  for (const typeID of [992012, 992032, 992052, 992132]) assert.ok(officers.has(typeID), `${typeID} not with the officer modules`);
+  for (const typeID of [992012, 992032, 992052, 992132, 992152]) assert.ok(officers.has(typeID), `${typeID} not with the officer modules`);
   // Not in the ammo or tank pools.
   assert.ok(!ids({ kind: "utility", sizeBand: "small" }).has(5241));
   // How much of each pool is salvage gear, for the drop rates in the README.

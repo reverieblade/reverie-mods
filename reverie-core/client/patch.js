@@ -275,7 +275,9 @@ function buildFsd(indexes, ledger, layer) {
     for (const m of entry.materials) {
       if (!decoded.types.records.has(Number(m.materialTypeID))) throw new Error(`type ${key} reprocesses into ${m.materialTypeID}, which the client does not have`);
     }
-    add("typematerials", key, {
+    // A game type a mod edits and builds from a blueprint of its own (entry.row, see
+    // defaultMaterials.js) may already have CCP's materials, which the layer's then replace.
+    (entry.row && decoded.typematerials.records.has(key) ? edit : add)("typematerials", key, {
       _bits: 0,
       materials: entry.materials.map((m) => ({ materialTypeID: Number(m.materialTypeID), quantity: Number(m.quantity) })),
       randomizedMaterials: [],

@@ -934,8 +934,11 @@ function executeCutCycle(scene, entity, effectState, cycleBoundaryMs, options = 
   const efficiency = Math.min(1, Math.max(0, Number(options.efficiency ?? 1)));
   if (!(efficiency > 0)) return { success: false, stopReason: "cycle" };
   // The cutter's own numbers when a schematic has changed them, else its type's.
-  const profile = catalog.profileForModule(cutterItemOf(effectState, options), effectState.typeID);
-  if (!profile) return { success: false, stopReason: "module" };
+  const ownProfile = catalog.profileForModule(cutterItemOf(effectState, options), effectState.typeID);
+  if (!ownProfile) return { success: false, stopReason: "module" };
+  // The hull cut with the ship's fit applied: Hull Cutter Upgrades raise it through their dogma
+  // effect, and the cycle's snapshot carries the cutter's attributes as the fit leaves them.
+  const profile = catalog.profileWithFit(ownProfile, options.preparedCycle && options.preparedCycle.snapshot);
   const targetID = toInt(effectState.targetID, 0);
   const targetEntity = scene.getEntityByID(targetID);
   const record = cuttableRecordOf(targetEntity);

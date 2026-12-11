@@ -248,6 +248,18 @@ function profileForModule(moduleItem, typeID = 0) {
   return profile;
 }
 
+// A cutter's profile with the hull cut the ship's fit gives it. `snapshot` is the mining
+// snapshot of the cycle, whose moduleAttributes are the cutter's attributes after every fitted
+// module's effects (a Hull Cutter Upgrade's among them). A snapshot with no hull cut in it (the
+// type layer is off, or the cycle was not prepared) leaves the profile as it is.
+function profileWithFit(profile, snapshot) {
+  if (!profile || !snapshot || !snapshot.moduleAttributes) return profile;
+  const { CUTTER_ATTR } = require("./salvageModuleFamily");
+  const fitted = Number(snapshot.moduleAttributes[CUTTER_ATTR.hullCut]);
+  if (!Number.isFinite(fitted) || fitted <= 0 || fitted === profile.hpPerCycle) return profile;
+  return { ...profile, hpPerCycle: fitted };
+}
+
 function isCutterType(typeID) {
   return Boolean(CUTTER_TYPES[Number(typeID)] || familyVariant(typeID));
 }
@@ -312,6 +324,7 @@ module.exports = {
   panelTypesOfKind,
   profileForType,
   profileForModule,
+  profileWithFit,
   isCutterType,
   isRareAlloy,
   MINERAL_BAND,

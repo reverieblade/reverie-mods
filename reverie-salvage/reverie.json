@@ -4,10 +4,11 @@
   "processes": ["game"],
   "claims": {
     "types": [[992000, 992999]],
-    "groups": [990050],
-    "attributes": [[7900, 7904]],
+    "groups": [990050, 990055],
+    "attributes": [[7900, 7906]],
+    "effects": [13920],
     "messages": [[9710000, 9710999]],
-    "icons": [1036, 1063, 1158, 1459, 1460, 1461, 1665]
+    "icons": [1036, 1063, 1158, 1445, 1459, 1460, 1461, 1665]
   },
   "edits": {
     "types": [5235, 5241, 5243, 25861, 30836, 22922, 28749, 28751, 75781, 80246, 80247, 90038,
@@ -18,7 +19,7 @@
     "scripts": ["client/scripts/salvage.py"]
   },
   "worksWith": [
-    { "mod": "reverie-modifications", "adds": "A hull cutter that has been modified with a schematic cuts with its own numbers for hull cut, metal kept and salvage parts found." },
+    { "mod": "reverie-modifications", "adds": "A hull cutter that has been modified with a schematic cuts with its own numbers for hull cut, metal kept and salvage parts found. A Hull Cutter Upgrade that has been modified gives the cutters its own bonuses." },
     { "mod": "reverie-holds", "service": "holds", "version": "1", "adds": "Salvagers that carry a Salvage Hold of their own, and a Mineral Hold on the Field Reclaimer. Without it, salvage fills the Salvage Hold a hull already has." },
     { "mod": "reverie-field-assemblers", "service": "field-modules", "version": "1", "adds": "The Field Reprocessor and the Mobile Field Refinery refine salvage's alloys and composite scrap in space." }
   ],
