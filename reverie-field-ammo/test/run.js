@@ -120,8 +120,18 @@ test("no two types share a name, and no name says what a round is for", () => {
 test("rounds are not on the market and schematics are", () => {
   for (const type of built.types) {
     const isSchematic = type.typeID >= catalog.TYPE_RANGE.schematics[0];
-    if (!isSchematic) assert.ok(type.client.marketGroupID == null, `round ${type.typeID} is listed`);
+    if (!isSchematic) { assert.ok(type.client.marketGroupID == null, `round ${type.typeID} is listed`); continue; }
+    const group = built.marketGroups.find((mg) => mg.marketGroupID === type.client.marketGroupID);
+    assert.ok(group && group.hasTypes, `schematic ${type.typeID} has no market group`);
+    assert.strictEqual(type.row.marketGroupID, type.client.marketGroupID, `schematic ${type.typeID}: the server and the client disagree`);
+    assert.strictEqual(group.parentGroupID, catalog.MARKET.folderID);
   }
+  for (const mg of built.marketGroups) {
+    assert.ok(inClaim("marketGroups", mg.marketGroupID), `market group ${mg.marketGroupID}`);
+    assert.ok(built.messages[String(mg.nameMessageID)] && built.messages[String(mg.descriptionMessageID)], `market group ${mg.marketGroupID} has no text`);
+    assert.ok(mg.nameMessageID < catalog.MESSAGE.schematic, "market group messages stay under the schematics' block");
+  }
+  assert.strictEqual(built.marketGroups.length, 1 + catalog.FAMILIES.length);
 });
 
 test("descriptions keep to whole sentences", () => {
@@ -215,7 +225,12 @@ test("every round reprocesses into its Tech I round and its parts, and never int
     const portion = Math.max(1, Number(type.row.portionSize) || 1);
     const batch = catalog.batchOf(family, size);
     // What the portion's share of a batch took: the Tech I round's own materials and the parts' bill.
-    const spent = new Map(tables.materials(type.cloneFrom).map((m) => [Number(m.materialTypeID), Number(m.quantity)]));
+    const sourcePortion = Math.max(1, Number(tables.itemType(type.cloneFrom).portionSize) || 1);
+    assert.ok(portion <= 10, `${key} reprocesses in lots of ${portion}`);
+    // A wreck's smallest stack is a fifth of a batch, and it must be enough to reprocess.
+    assert.ok(portion <= Math.max(1, Math.floor(batch / 5)), `${key} needs ${portion}, more than the smallest stack a wreck holds`);
+    assert.strictEqual(type.client.portionSize, portion, `${key} client portion`);
+    const spent = new Map(tables.materials(type.cloneFrom).map((m) => [Number(m.materialTypeID), (Number(m.quantity) * portion) / sourcePortion]));
     for (const line of catalog.billOf(family, size, parts)) spent.set(line.typeID, (spent.get(line.typeID) || 0) + (line.quantity * portion) / batch);
     for (const material of list) {
       assert.ok(tables.itemType(material.materialTypeID), `${key} gives type ${material.materialTypeID}, which the game does not have`);

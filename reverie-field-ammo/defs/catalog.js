@@ -31,7 +31,24 @@ const MOD_ID = "reverie-field-ammo";
 // in a block of their own, just under the others, and exist only where that mod is installed.
 const TYPE_RANGE = Object.freeze({ fuelRounds: [976_000, 979_999], rounds: [980_000, 985_799], schematics: [985_800, 985_999] });
 const SCHEMATIC_GROUP_ID = 990_061;
-const MESSAGE = Object.freeze({ group: 9_720_000, schematic: 9_720_100, round: 9_721_000, fuelRound: 9_733_000 });
+const MESSAGE = Object.freeze({ group: 9_720_000, marketGroup: 9_720_010, schematic: 9_720_100, round: 9_721_000, fuelRound: 9_733_000 });
+// The schematics' place on the market: a folder under Blueprints & Reactions, beside the
+// Modification Schematics of Reverie's Field Modifications, with one group for each kind of
+// ammunition. A schematic is sold like any other item, and the mod seeds none (the user,
+// 2026-12-11). The designed rounds stay off the market.
+const MARKET = Object.freeze({
+  folderID: 990_160,
+  parentID: 2, // Blueprints & Reactions
+  templateID: 1_849, // Reaction Formulas
+  folderName: "Ammunition Schematics",
+  folderText: "Schematics that show a pilot how to make a part of a round on the Ammunition Workbench.",
+  groups: Object.freeze({
+    projectile: Object.freeze({ marketGroupID: 990_161, name: "Projectile Ammo", text: "Schematics for the cartridges, fillers and charges of projectile ammunition." }),
+    hybrid: Object.freeze({ marketGroupID: 990_162, name: "Hybrid Charges", text: "Schematics for the cores, jackets and sabots of hybrid charges." }),
+    crystal: Object.freeze({ marketGroupID: 990_163, name: "Frequency Crystals", text: "Schematics for the lattices, dopants and mounts of frequency crystals." }),
+    missile: Object.freeze({ marketGroupID: 990_164, name: "Missiles", text: "Schematics for the warheads, thrusters, casings and seekers of missiles." }),
+  }),
+});
 const SHIP_FUEL = "reverie-ship-fuel";
 
 // Every fabricated round starts this far above the Tech I round it is made from, which is about
@@ -429,7 +446,7 @@ const ICONS = Object.freeze({
 });
 
 module.exports = {
-  MOD_ID, TYPE_RANGE, SCHEMATIC_GROUP_ID, MESSAGE, SHIP_FUEL, BASE_EDGE, M, COMPONENTS, LADDER, FAMILIES, ICONS,
+  MOD_ID, TYPE_RANGE, SCHEMATIC_GROUP_ID, MESSAGE, MARKET, SHIP_FUEL, BASE_EDGE, M, COMPONENTS, LADDER, FAMILIES, ICONS,
   familyOf, sizeOf, groupOf, batchOf, partsOf, codeOf, roundKey, schematicKey, needsOf, isRound, roundNameID,
   roundName, combinations, eachRound, schematics,
   compose, billOf,

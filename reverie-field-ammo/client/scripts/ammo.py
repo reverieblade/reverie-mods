@@ -127,6 +127,15 @@ def learn(item_id):
     uthread.new(run)
 
 
+def entry_label(entry):
+    """A menu entry's label. Most entries are lists that start with it, but some are objects
+    (a GM's "GM / WM Extras" is a MenuEntryData), which cannot be indexed."""
+    try:
+        return entry[0]
+    except Exception:
+        return getattr(entry, 'text', None)
+
+
 def patch_item_menu():
     from eve.client.script.ui.services.menusvc import MenuSvc
     current = MenuSvc.__dict__['_InvItemMenu']
@@ -139,7 +148,7 @@ def patch_item_menu():
                 return entries
             if int(invItem.typeID) in SCHEMATIC_TYPES and invItem.ownerID == session.charid:
                 # Another mod's wrapper may sit between two copies of this one after a second login.
-                if not any(entry and entry[0] == LEARN_LABEL for entry in entries):
+                if not any(entry_label(entry) == LEARN_LABEL for entry in entries):
                     entries.append([LEARN_LABEL, learn, (invItem.itemID,)])
         except Exception:
             log_once('_InvItemMenu', '_InvItemMenu')

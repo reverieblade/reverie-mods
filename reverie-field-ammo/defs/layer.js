@@ -127,11 +127,12 @@ function dogmaCopy(base, typeID, typeName, set, addEffects, remove = []) {
 // game's own yield returns a share of what was spent and never more. A part's fuel is left out
 // where Reverie's Ship Fuel is not installed, since the client would not know the type.
 function roundMaterials(ctx, family, size, parts, source, fuelKnown) {
-  const portion = Math.max(1, num(source.row.portionSize) || 1);
+  const sourcePortion = Math.max(1, num(source.row.portionSize) || 1);
+  const portion = portionOf(family, size, source);
   const perPortion = portion / catalog.batchOf(family, size);
   const totals = new Map();
   const add = (typeID, quantity) => totals.set(Number(typeID), (totals.get(Number(typeID)) || 0) + quantity);
-  for (const material of ctx.materials(source.row.typeID)) add(material.materialTypeID, num(material.quantity));
+  for (const material of ctx.materials(source.row.typeID)) add(material.materialTypeID, (num(material.quantity) * portion) / sourcePortion);
   for (const line of catalog.billOf(family, size, parts)) {
     if (!fuelKnown && FUEL_TYPES.has(line.typeID)) continue;
     add(line.typeID, line.quantity * perPortion);
@@ -142,6 +143,17 @@ function roundMaterials(ctx, family, size, parts, source, fuelKnown) {
     .sort((a, b) => a.materialTypeID - b.materialTypeID);
 }
 const FUEL_TYPES = new Set([catalog.M.condensateFuel, catalog.M.distillateFuel, catalog.M.plasmaFuel]);
+
+// How many of a designed round are reprocessed together. CCP's ammunition goes in lots of 100, and
+// a pilot rarely holds that many of one design (the user, 2026-12-08), so a designed round goes in
+// lots of a tenth of its batch: 10 rounds or rockets, 5 light or heavy assault missiles, 2 heavy
+// missiles, and one cruise missile, torpedo or crystal. The smallest stack a wreck holds is a fifth
+// of a batch (server/lib/drops.js), so any stack a pilot finds can be reprocessed. The game counts
+// materials in whole units for each lot, so a lot of one would give nothing for most small rounds.
+const portionOf = (family, size, source) => Math.min(
+  Math.max(1, Math.floor(catalog.batchOf(family, size) / 10)),
+  Math.max(1, num(source.row.portionSize) || 1),
+);
 
 function build(ctx) {
   const messages = {};
@@ -179,7 +191,7 @@ function build(ctx) {
     // The round's own icon, by its kind and the damage it mostly deals.
     const icon = catalog.ICONS[`${family.key}.${mainOf(stats.damage)}`];
     if (!icon) throw new Error(`${key} has no icon for ${family.key} rounds that mostly deal ${mainOf(stats.damage)} damage`);
-    const fields = { published: true, marketGroupID: null, basePrice: 0, iconID: icon.iconID };
+    const fields = { published: true, marketGroupID: null, basePrice: 0, iconID: icon.iconID, portionSize: portionOf(family, size, source) };
     if (family.missile) fields.volume = stats.volume;
     types.push({
       typeID,
@@ -199,6 +211,23 @@ function build(ctx) {
     groupID: catalog.SCHEMATIC_GROUP_ID, cloneFrom: SCHEMATIC_TEMPLATE_GROUP_ID, name: text.GROUP_NAME,
     nameMessageID: catalog.MESSAGE.group, categoryID: SCHEMATIC_CATEGORY_ID,
   }];
+  // The schematics' market folder and one group in it for each kind of ammunition (catalog.MARKET).
+  const marketGroups = [];
+  const marketGroup = (marketGroupID, parentGroupID, name, description, hasTypes, iconID) => {
+    const nameMessageID = catalog.MESSAGE.marketGroup + marketGroups.length * 2;
+    messages[String(nameMessageID)] = name;
+    messages[String(nameMessageID + 1)] = description;
+    marketGroups.push({ marketGroupID, cloneFrom: catalog.MARKET.templateID, parentGroupID, nameMessageID, descriptionMessageID: nameMessageID + 1, iconID, hasTypes });
+  };
+  marketGroup(catalog.MARKET.folderID, catalog.MARKET.parentID, catalog.MARKET.folderName, catalog.MARKET.folderText, false,
+    catalog.ICONS[`schematic.${catalog.FAMILIES[0].key}`].iconID);
+  for (const family of catalog.FAMILIES) {
+    const group = catalog.MARKET.groups[family.key];
+    const sheet = catalog.ICONS[`schematic.${family.key}`];
+    if (!group || !sheet) throw new Error(`${family.key} schematics have no market group or icon`);
+    marketGroup(group.marketGroupID, catalog.MARKET.folderID, group.name, group.text, true, sheet.iconID);
+  }
+
   const template = ctx.itemType(SCHEMATIC_TEMPLATE_TYPE_ID);
   if (!template) throw new Error(`type ${SCHEMATIC_TEMPLATE_TYPE_ID} is not in itemTypes`);
   const templateDogma = ctx.typeDogma(SCHEMATIC_TEMPLATE_TYPE_ID) || { attributes: {}, effects: [] };
@@ -211,7 +240,7 @@ function build(ctx) {
     messages[String(nameID + 1)] = text.schematicDescription(schematic.family, schematic.slot, schematic.part);
     const sheet = catalog.ICONS[`schematic.${schematic.family.key}`];
     if (!sheet) throw new Error(`${schematic.key} has no schematic icon for ${schematic.family.key} rounds`);
-    const fields = { published: true, marketGroupID: null, basePrice: SCHEMATIC_BASE_PRICE, groupID: catalog.SCHEMATIC_GROUP_ID, iconID: sheet.iconID };
+    const fields = { published: true, marketGroupID: catalog.MARKET.groups[schematic.family.key].marketGroupID, basePrice: SCHEMATIC_BASE_PRICE, groupID: catalog.SCHEMATIC_GROUP_ID, iconID: sheet.iconID };
     types.push({
       typeID,
       cloneFrom: SCHEMATIC_TEMPLATE_TYPE_ID,
@@ -225,6 +254,7 @@ function build(ctx) {
 
   return {
     groups,
+    marketGroups,
     types,
     materials,
     messages,

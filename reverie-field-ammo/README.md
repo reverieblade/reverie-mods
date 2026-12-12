@@ -32,7 +32,7 @@ A round is named for its kind and a code for its parts, such as "Light Missile J
 8. Enter the number of batches you want in "Batches".
 9. Click "Load Design", then activate the module.
 
-Each batch takes Tech I ammunition of the same kind and size, plus the materials for your parts. Any Tech I ammunition of that kind and size will do. The assembler builds the number of batches you entered and then stops. It stops sooner if the Tech I ammunition or the materials run out, or if you stop it. Activate it again to build the same number of batches again.
+Each batch takes Tech I ammunition of the same kind and size, plus the materials for your parts. Any Tech I ammunition of that kind and size will do. The assembler builds the number of batches you entered and then stops. The assembler stops sooner if the Tech I ammunition or the materials run out, or if you stop it. Activate it again to build the same number of batches again.
 
 A batch takes 45 seconds, which is about what the assembler takes to build the same standard ammunition from a blueprint.
 
@@ -59,7 +59,7 @@ You start with the plain parts for every slot. Every other part is learned from 
 - Salvaging an NPC wreck sometimes turns one up as well.
 - A pirate mostly carries schematics for the ammunition it fires. Blood Raiders and Sansha carry crystal parts, Guristas carry missile and hybrid parts, Serpentis carry hybrid parts, and Angels carry projectile and missile parts.
 
-Schematics are normal items, so you can sell or trade the ones you don't need. Bots sell the ones they loot on the market, and on a server with roaming traders the traders buy and sell them too, as they do the schematics of Reverie's Field Modifications.
+Schematics are normal items, so you can sell or trade the ones you don't need. The market lists them under "Blueprints & Reactions", in "Ammunition Schematics", with a group for each kind of ammunition. The mod puts none on sale, so every schematic on the market was found by a pilot. Bots sell the ones they loot on the market, and on a server with roaming traders the traders buy and sell them too, as they do the schematics of Reverie's Field Modifications.
 
 To learn a schematic, right-click it in your hold or hangar and choose "Learn Schematic". The schematic is used up, and its part appears on the workbench's "Schematics" tab.
 
@@ -108,7 +108,16 @@ Settings take effect without a restart.
 
 An NPC wreck sometimes holds a small stack of one designed round. The round is usually the kind of ammunition that pirate fires, in a size its ship would use. Elite, faction and officer ships carry them more often, and so do larger ships. The rest of a wreck's ammunition is the game's own, as it is without the mod.
 
-You can reprocess a designed round. It gives back a share of the Tech I ammunition's minerals and of the materials for its parts, at the same yield as any other ammunition. A round with a fuel part gives back some of its fuel while Reverie's Ship Fuel is installed.
+You can reprocess a designed round, which gives back a share of the Tech I ammunition's minerals and of the materials for its parts, at the same yield as any other ammunition. A round with a fuel part gives back some of its fuel while Reverie's Ship Fuel is installed.
+
+You don't need 100 of a design to reprocess it. A stack from a wreck is enough.
+
+| Ammunition | Reprocessed in lots of |
+|---|---|
+| Projectile rounds, hybrid charges, rockets | 10 |
+| Light missiles, heavy assault missiles | 5 |
+| Heavy missiles | 2 |
+| Cruise missiles, torpedoes, crystals | 1 |
 
 ## Removing the mod
 
