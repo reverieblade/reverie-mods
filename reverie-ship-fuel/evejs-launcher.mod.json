@@ -2,8 +2,8 @@
   "schemaVersion": 3,
   "id": "reverie-ship-fuel",
   "displayName": "Reverie's Ship Fuel",
-  "version": "0.2.0",
-  "description": "Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Isotopes are the plain fuel, and four Pressurized fuels and three refined fuels raise capacitor recharge while they burn. A ship's thrusters burn in the colour of its fuel. The refined fuels come from polymers you make from gas and crack through reprocessing. Fuel Scoop I takes isotopes straight from ice, any ship can fit an ice mining laser, and NPC wrecks hold what was left in their fuel bays.",
+  "version": "0.2.1",
+  "description": "Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Isotopes are the plain fuel, and four Pressurized fuels and three refined fuels raise capacitor recharge while they burn. A ship's thrusters burn in the colour of its fuel, and the better fuels burn with a flame that changes colour from the nozzle to the tip. The refined fuels come from polymers you make from gas and crack through reprocessing. Fuel Scoop I takes isotopes straight from ice, any ship can fit an ice mining laser, and NPC wrecks hold what was left in their fuel bays.",
   "kind": "loader",
   "supportedBackends": ["native", "docker"],
   "requires": ["reverie-core"],
@@ -127,6 +127,17 @@
         "restart": "none",
         "file": "prefs",
         "key": ["flameTintPercent"]
+      },
+      {
+        "id": "flameGradients",
+        "group": "Thrusters",
+        "label": "Better fuels burn with a gradient flame",
+        "description": "Pressurized fuels and the three polymer fuels burn with a flame that changes colour from the nozzle to the tip. Turn this off and they burn in one colour, as the isotopes do.",
+        "type": "boolean",
+        "default": true,
+        "restart": "none",
+        "file": "prefs",
+        "key": ["flameGradients"]
       },
       {
         "id": "bonusT2",

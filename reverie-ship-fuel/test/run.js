@@ -263,6 +263,22 @@ test("every fuel has a flame colour with its largest channel at 1", () => {
   assert.deepStrictEqual(colours[catalog.TYPE.pressurized].slice(0, 3), colours[16274].slice(0, 3), "Pressurized Helium burns in helium's colour");
 });
 
+test("every fuel above the isotopes burns with a gradient, and the isotopes with one colour", () => {
+  const gradients = flame.gradients();
+  for (const [typeID, fuel] of catalog.fuelTable()) {
+    const gradient = gradients[typeID];
+    if (fuel.grade <= 1) { assert.strictEqual(gradient, undefined, `isotope ${typeID} has a gradient`); continue; }
+    assert.ok(gradient && gradient.stops.length >= 2, `fuel ${typeID} has no gradient`);
+    for (const stop of gradient.stops) {
+      assert.strictEqual(stop.length, 3);
+      assert.ok(stop.every((c) => c >= 0 && c <= 1), `fuel ${typeID} has a colour stop outside 0..1`);
+    }
+    assert.ok(gradient.fade > 0 && gradient.level > 0 && gradient.span > 0 && gradient.span <= 1);
+  }
+  const scene = { dynamicEntities: new Map() };
+  assert.deepStrictEqual(Object.keys(flame.report(scene).gradients).sort(), Object.keys(gradients).sort());
+});
+
 test("the settle records the fuel type that burns, and it follows the bay", () => {
   const game = freshBurn();
   game.add(17888, 10); // nitrogen
@@ -275,6 +291,25 @@ test("the settle records the fuel type that burns, and it follows the bay", () =
   burn.settle(scene, entity, 2000);
   assert.strictEqual(burn.chamberOf(9001, false).fuelTypeID, catalog.TYPE.plasma, "the best grade in the bay burns next");
   assert.strictEqual(burn.report(9001).fuelTypeID, catalog.TYPE.plasma);
+});
+
+test("a fuel taken out of the bay burns until its loaded unit is spent, then the next fuel, then none", () => {
+  const game = freshBurn();
+  const plasma = game.add(catalog.TYPE.plasma, 2);
+  const distillate = game.add(catalog.TYPE.distillate, 1);
+  const entity = ship();
+  const typeAfter = (pending, now) => {
+    entity.__reverieFuelPending = pending;
+    burn.settle(scene, entity, now);
+    return burn.chamberOf(9001, false).fuelTypeID;
+  };
+  assert.strictEqual(typeAfter(10, 1000), catalog.TYPE.plasma);
+  game.items.delete(plasma.itemID); // the pilot moves the rest of the plasma to cargo
+  assert.strictEqual(typeAfter(10, 2000), catalog.TYPE.plasma, "the loaded unit still burns");
+  assert.strictEqual(typeAfter(486, 3000), catalog.TYPE.distillate, "the plasma is spent, so the distillate in the bay is next");
+  game.items.delete(distillate.itemID);
+  assert.strictEqual(typeAfter(400, 4000), 0, "a dry ship burns no fuel type");
+  assert.strictEqual(burn.report(9001).dry, true);
 });
 
 test("the flame report lists pilots' ships with their fuel, a dry ship with 0, and no NPC", () => {

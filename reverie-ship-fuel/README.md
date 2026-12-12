@@ -8,7 +8,7 @@ Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Iso
 - **A reactor that burns fuel.** In space the reactor burns fuel for the energy it puts into the capacitor, plus a little while idle and while moving. Docked ships burn nothing.
 - **A full bay to start.** The first time a ship undocks with an empty fuel bay, it is filled with its race's isotope.
 - **Five grades of fuel.** The grade with the biggest bonus in the bay burns first. Put a better fuel in the bay and it takes over at once. When it runs out, the reactor goes back to the next grade.
-- **Thrusters in the fuel's colour.** A ship's thrusters burn in the colour of the fuel its reactor is burning. You see the colour on your own ship and on every other pilot's ship, so you can tell what a ship burns by looking at it.
+- **Thrusters in the fuel's colour.** A ship's thrusters burn in the colour of the fuel its reactor is burning. You see the colour on your own ship and on every other pilot's ship, so you can tell what a ship burns by looking at it. The isotopes burn in one colour, and every better fuel burns with a flame that changes colour from the nozzle to the tip.
 - **Running dry.** A ship with no fuel recharges its capacitor at a tenth of its normal rate. Put fuel back in the bay and it recovers.
 - **Fuel Scoop I.** A high-slot module for any ship. The scoop cuts ice like an ice mining laser and puts 10% of the ice's isotopes straight into your fuel bay, so you need no hold room for the ice. The scoop cannot cut ice that holds no isotopes, such as Gelidus.
 - **Ice mining lasers on any ship.** Ice Mining Laser I and II, the ORE Ice Mining Laser and the Abyssal Ice Mining Laser are no longer limited to Expedition Frigates. A unit of ice is 1,000 m³, so you still need the hold room.
@@ -33,16 +33,22 @@ Every ship's reactor burns fuel from its fuel bay to recharge the capacitor. Iso
 
 | Fuel | Thruster colour |
 |---|---|
-| Helium Isotopes, Pressurized Helium Fuel | gold |
-| Nitrogen Isotopes, Pressurized Nitrogen Fuel | blue |
-| Oxygen Isotopes, Pressurized Oxygen Fuel | green |
-| Hydrogen Isotopes, Pressurized Hydrogen Fuel | red |
-| Volatile Condensate Fuel | orange |
-| Refined Distillate Fuel | pale cyan |
-| Fullerene Plasma Fuel | violet |
+| Helium Isotopes | gold |
+| Nitrogen Isotopes | blue |
+| Oxygen Isotopes | green |
+| Hydrogen Isotopes | red |
+| Pressurized Helium Fuel | gold at the nozzle, then orange and red |
+| Pressurized Nitrogen Fuel | pale blue at the nozzle, then blue and violet |
+| Pressurized Oxygen Fuel | pale green at the nozzle, then green and blue |
+| Pressurized Hydrogen Fuel | pink at the nozzle, then red and magenta |
+| Volatile Condensate Fuel | pale yellow at the nozzle, then orange and deep red |
+| Refined Distillate Fuel | white at the nozzle, then cyan, blue and violet |
+| Fullerene Plasma Fuel | pink-white at the nozzle, then violet, blue and cyan |
 
-- The flame, the engine glow, the trail and the engine's light all take the colour.
-- A better grade burns brighter. Fullerene Plasma Fuel is the brightest.
+- The isotopes burn in one colour.
+- Every better fuel burns with a flame that changes colour from the nozzle to the tip.
+- The engine glow, the trail and the engine's light take the fuel's colour.
+- A better grade burns brighter and with a longer flame. Fullerene Plasma Fuel is the brightest.
 - The colour changes a few seconds after another fuel starts to burn.
 - A dry ship and an NPC's ship keep their own thruster colour.
 - The warp flare keeps its own colour.
@@ -90,6 +96,7 @@ Open the mod's "Configure" form in the EveJS Launcher. Changes apply without a r
 | A recharge bonus for each of T2 to T5 | 5, 12, 10, 26 |
 | "Thruster colour follows the fuel" | on |
 | "Colour strength in percent" | 85 |
+| "Better fuels burn with a gradient flame" | on |
 | "Isotopes kept in percent" (Fuel Scoop I) | 10 |
 | "NPC wrecks hold fuel" | on |
 

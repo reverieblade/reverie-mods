@@ -15,5 +15,6 @@
   "bonusT5": 26,
   "burnAddonBots": false,
   "flameColours": true,
-  "flameTintPercent": 85
+  "flameTintPercent": 85,
+  "flameGradients": true
 }

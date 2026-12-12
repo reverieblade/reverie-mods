@@ -5,13 +5,17 @@
 // (burn.js, chamber.fuelTypeID). The client's script (client/scripts/flame.py) asks
 // ReverieShipFuelFlames every few seconds and paints the ships in its ballpark.
 //
-//   answer   { ok, enabled, tint, colours: { typeID: [r, g, b, brightness] }, ships: { shipID: typeID } }
+//   answer   { ok, enabled, tint, colours: { typeID: [r, g, b, brightness] },
+//              gradients: { typeID: { stops, fade, level, span } }, ships: { shipID: typeID } }
+//   gradients  the better fuels' flames, coloured from the nozzle to the tip. The client draws a
+//            gradient texture from the numbers. The setting "flameGradients" turns them off, and
+//            those fuels then burn in one colour like the isotopes.
 //   ships    every pilot's ship in the caller's solar system that burns fuel. A dry ship is listed
 //            with 0 and keeps CCP's flame, and so does every ship that is not listed (NPCs, add-on
 //            bots in their own hulls).
 //
-// The palette is defs/catalog.js FLAMES. The settings "flameColours" and "flameTintPercent" are
-// read at every call, so a change shows within one poll.
+// The palette is defs/catalog.js FLAMES. The settings "flameColours", "flameTintPercent" and
+// "flameGradients" are read at every call, so a change shows within one poll.
 
 const catalog = require("../../defs/catalog");
 
@@ -28,6 +32,7 @@ function config() {
   return {
     enabled: s.flag("enabled", true) && s.flag("flameColours", true),
     tint: Math.min(1, Math.max(0, s.number("flameTintPercent", 85) / 100)),
+    gradients: s.flag("flameGradients", true),
   };
 }
 
@@ -35,6 +40,16 @@ function config() {
 function colours() {
   const out = {};
   for (const flame of catalog.FLAMES) out[flame.typeID] = [...flame.colour, flame.brightness];
+  return out;
+}
+
+// typeID -> { stops: [[r, g, b], ...], fade, level, span } for the fuels that burn with a gradient.
+function gradients() {
+  const out = {};
+  for (const flame of catalog.FLAMES) {
+    if (!flame.gradient) continue;
+    out[flame.typeID] = { stops: flame.gradient.stops.map((stop) => [...stop]), fade: flame.gradient.fade, level: flame.gradient.level, span: flame.gradient.span };
+  }
   return out;
 }
 
@@ -55,8 +70,8 @@ function shipsIn(scene) {
 
 function report(scene) {
   const cfg = config();
-  if (!cfg.enabled) return { ok: true, enabled: false, tint: 0, colours: {}, ships: {} };
-  return { ok: true, enabled: true, tint: cfg.tint, colours: colours(), ships: shipsIn(scene) };
+  if (!cfg.enabled) return { ok: true, enabled: false, tint: 0, colours: {}, gradients: {}, ships: {} };
+  return { ok: true, enabled: true, tint: cfg.tint, colours: colours(), gradients: cfg.gradients ? gradients() : {}, ships: shipsIn(scene) };
 }
 
-module.exports = { config, colours, shipsIn, report };
+module.exports = { config, colours, gradients, shipsIn, report };

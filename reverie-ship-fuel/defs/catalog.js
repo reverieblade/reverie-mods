@@ -221,12 +221,36 @@ const ISOTOPE_FLAME = Object.freeze({
   Oxygen: Object.freeze([0.25, 1.0, 0.5]),
   Hydrogen: Object.freeze([1.0, 0.22, 0.3]),
 });
+//
+// The isotopes burn in one colour. Every better fuel burns with a gradient: `gradient.stops` are
+// the flame's colours from the nozzle to the tip, `span` is the share of the flame's length they
+// are spread over (the last stop holds from there to the tip), `fade` is how fast the flame dims
+// along its length (a lower number is a longer flame) and `level` is how bright the flame is at
+// the nozzle (CCP's own flames are between 2 and 4). The client draws a gradient texture from
+// these numbers, so a change here needs only a reload of the mod. `colour` stays the colour of
+// the glow, the halo, the light and the trail.
+const gradient = (stops, fade, level, span) => Object.freeze({ stops: Object.freeze(stops.map((stop) => Object.freeze(stop))), fade, level, span });
+const PRESSURIZED_GRADIENT = Object.freeze({
+  Helium: gradient([[1.0, 0.85, 0.45], [1.0, 0.6, 0.12], [1.0, 0.2, 0.05]], 0.8, 4, 0.4),
+  Nitrogen: gradient([[0.55, 0.7, 1.0], [0.25, 0.35, 1.0], [0.6, 0.15, 1.0]], 0.8, 4, 0.4),
+  Oxygen: gradient([[0.6, 1.0, 0.7], [0.15, 1.0, 0.45], [0.05, 0.6, 1.0]], 0.8, 4, 0.4),
+  Hydrogen: gradient([[1.0, 0.6, 0.6], [1.0, 0.15, 0.25], [0.85, 0.05, 0.85]], 0.8, 4, 0.4),
+});
 const FLAMES = Object.freeze([
   ...ISOTOPES.map((iso) => Object.freeze({ typeID: iso.typeID, colour: ISOTOPE_FLAME[iso.element], brightness: 1 })),
-  ...ISOTOPES.map((iso, index) => Object.freeze({ typeID: TYPE.pressurized + index, colour: ISOTOPE_FLAME[iso.element], brightness: 1.2 })),
-  Object.freeze({ typeID: TYPE.condensate, colour: Object.freeze([1.0, 0.42, 0.08]), brightness: 1.35 }),
-  Object.freeze({ typeID: TYPE.distillate, colour: Object.freeze([0.45, 0.95, 1.0]), brightness: 1.2 }),
-  Object.freeze({ typeID: TYPE.plasma, colour: Object.freeze([0.85, 0.3, 1.0]), brightness: 1.6 }),
+  ...ISOTOPES.map((iso, index) => Object.freeze({ typeID: TYPE.pressurized + index, colour: ISOTOPE_FLAME[iso.element], brightness: 1.2, gradient: PRESSURIZED_GRADIENT[iso.element] })),
+  Object.freeze({
+    typeID: TYPE.condensate, colour: Object.freeze([1.0, 0.42, 0.08]), brightness: 1.35,
+    gradient: gradient([[1.0, 0.95, 0.7], [1.0, 0.6, 0.1], [1.0, 0.25, 0.05], [0.75, 0.03, 0.12]], 0.6, 5, 0.4),
+  }),
+  Object.freeze({
+    typeID: TYPE.distillate, colour: Object.freeze([0.45, 0.95, 1.0]), brightness: 1.2,
+    gradient: gradient([[0.95, 1.0, 1.0], [0.45, 0.95, 1.0], [0.15, 0.5, 1.0], [0.3, 0.15, 1.0]], 0.5, 5, 0.4),
+  }),
+  Object.freeze({
+    typeID: TYPE.plasma, colour: Object.freeze([0.85, 0.3, 1.0]), brightness: 1.6,
+    gradient: gradient([[1.0, 0.9, 1.0], [0.9, 0.3, 1.0], [0.45, 0.25, 1.0], [0.15, 0.45, 1.0], [0.1, 0.8, 1.0]], 0.35, 7, 0.5),
+  }),
 ]);
 
 module.exports = {
