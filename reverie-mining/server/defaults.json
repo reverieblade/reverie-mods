@@ -1,0 +1,58 @@
+{
+  "enabled": true,
+  "amount": 1,
+  "unitsPerM3": 13.3333,
+  "seed": "",
+  "sizes": {
+    "ore": [25000, 40000, 200000],
+    "ice": [2250000, 3000000, 3750000]
+  },
+  "counts": {
+    "small": [35, 45, 18, 2],
+    "medium": [15, 40, 30, 12, 3],
+    "large": [5, 25, 35, 25, 8, 2],
+    "huge": [3, 10, 28, 34, 18, 7]
+  },
+  "richness": [
+    {"chance": 89, "min": 0.5, "max": 1.5},
+    {"chance": 10, "min": 1.5, "max": 2.5},
+    {"chance": 1, "min": 3, "max": 5}
+  ],
+  "cousinRichness": 3,
+  "cousinExtra": 1,
+  "belt": {
+    "traceCounts": [0, 40, 40, 20],
+    "lie": {"spread": 50, "gathered": 33, "both": 17},
+    "hosts": [1, 4],
+    "hostShare": [0.5, 0.9],
+    "gatheredResidue": [0.1, 0.2],
+    "spreadReach": [0.6, 0.9],
+    "spreadCap": 0.4,
+    "veins": {
+      "rich": {"chance": 0.1, "scale": [3, 5]},
+      "motherlode": {"chance": 0.01, "scale": 10}
+    },
+    "seams": {
+      "chance": {"high": 0.04, "low": 0.0833, "null": 0.125, "wormhole": 0.2},
+      "tiers": [
+        {"weight": 40, "types": [45490, 45491, 45492, 45493]},
+        {"weight": 30, "types": [45494, 45495, 45496, 45497]},
+        {"weight": 15, "types": [45498, 45499, 45500, 45501]},
+        {"weight": 10, "types": [45502, 45503, 45504, 45506]},
+        {"weight": 5, "types": [45510, 45511, 45512, 45513]}
+      ],
+      "hosts": [2, 6],
+      "hostShare": [0.5, 0.9],
+      "residue": [0.1, 0.2]
+    }
+  },
+  "rare": {
+    "chance": {"high": 0.002, "low": 0.005, "null": 0.01, "wormhole": 0.02},
+    "tiers": [
+      {"weight": 75, "types": [45498, 45499, 45500, 45501]},
+      {"weight": 20, "types": [45502, 45503, 45504, 45506]},
+      {"weight": 5, "types": [45510, 45511, 45512, 45513]}
+    ],
+    "share": [0.01, 0.04]
+  }
+}

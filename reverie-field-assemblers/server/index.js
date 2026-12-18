@@ -13,7 +13,16 @@
 //               into a maintenance bay
 //   refinery    the Mobile Field Refinery is a Mobile Depot type, so the game's depot runtime does
 //               its launching, activation, reinforcement and scooping, and a timer here refines
-//   window      ReverieDeployablesRefinery, ReverieDeployablesRefineryRun and
+//   planetary   the Mobile Planetary Refinery, Factory and High-Tech Assembly Plant are depots too,
+//               and the same timer runs their schematics (lib/planetary.js) while Reverie's Mining
+//               is installed
+//   industry    the Mobile Manufacturing Plant and the Mobile Shipyard are depots too, and the same
+//               timer runs their blueprints (lib/manufacturing.js). A shipyard's part-built ship
+//               goes back to materials in its bay before the yard is scooped
+//   window      ReverieDeployablesRefinery, ReverieDeployablesRefineryRun, ReverieDeployablesPlanetary,
+//               ReverieDeployablesPlanetaryRun, ReverieDeployablesPlanetarySchematic,
+//               ReverieDeployablesIndustry, ReverieDeployablesIndustryRun,
+//               ReverieDeployablesIndustryBlueprint, ReverieDeployablesIndustryHulls and
 //               ReverieFieldAssemblersState on dynamicItemService answer the login scripts
 //
 // In a Scarlet tree, which has its own assemblers and processing modules in
@@ -60,9 +69,24 @@ function scarletBuild(api) {
 let unwrap = (value) => value;
 const arg = (args, index) => unwrap(Array.isArray(args) ? args[index] : undefined);
 const characterOf = (session) => toInt(session && (session.characterID || session.charid));
+// A marshalled list of item IDs from the client, as a plain array.
+function listArg(value) {
+  const raw = unwrap(value);
+  if (Array.isArray(raw)) return raw.map((entry) => unwrap(entry));
+  if (raw && Array.isArray(raw.items)) return raw.items.map((entry) => unwrap(entry));
+  if (raw && raw.type === "list" && Array.isArray(raw.value)) return raw.value.map((entry) => unwrap(entry));
+  return raw === undefined || raw === null ? [] : [raw];
+}
 const CALLS = Object.freeze({
   Handle_ReverieDeployablesRefinery: { lib: "refinery", fn: (r, args, session) => r.view(arg(args, 0), characterOf(session)) },
   Handle_ReverieDeployablesRefineryRun: { lib: "refinery", fn: (r, args, session) => r.setRunning(arg(args, 0), characterOf(session), Boolean(toInt(arg(args, 1)))) },
+  Handle_ReverieDeployablesPlanetary: { lib: "planetary", fn: (p, args, session) => p.view(arg(args, 0), characterOf(session)) },
+  Handle_ReverieDeployablesPlanetaryRun: { lib: "planetary", fn: (p, args, session) => p.setRunning(arg(args, 0), characterOf(session), Boolean(toInt(arg(args, 1)))) },
+  Handle_ReverieDeployablesPlanetarySchematic: { lib: "planetary", fn: (p, args, session) => p.setSchematic(arg(args, 0), characterOf(session), toInt(arg(args, 1))) },
+  Handle_ReverieDeployablesIndustry: { lib: "manufacturing", fn: (m, args, session) => m.view(arg(args, 0), characterOf(session)) },
+  Handle_ReverieDeployablesIndustryRun: { lib: "manufacturing", fn: (m, args, session) => m.setRunning(arg(args, 0), characterOf(session), Boolean(toInt(arg(args, 1)))) },
+  Handle_ReverieDeployablesIndustryBlueprint: { lib: "manufacturing", fn: (m, args, session) => m.setBlueprint(arg(args, 0), characterOf(session), toInt(arg(args, 1)), session) },
+  Handle_ReverieDeployablesIndustryHulls: { lib: "manufacturing", fn: (m, args) => m.hulls(listArg(arg(args, 0))) },
   Handle_ReverieFieldAssemblersState: { lib: "assembler", fn: (a, args, session) => a.view(toInt(arg(args, 0)) || toInt(session && (session.shipID || session.shipid)), characterOf(session)) },
 });
 
@@ -178,9 +202,51 @@ function patchMaintenanceBay(api) {
 // runtime's error code (lib/refinery.js launchRefusal). orbitalLaunchRuntime calls the launch
 // through the module object, so the patch reaches it, and sends a result's userError to the
 // client as it is.
+//
+// The mod's deployables may also be launched as close to one another as their owner likes. The
+// depot runtime keeps every Mobile Depot type 6 km from any other, and each blocker it lists
+// (collectMobileDepotPlacementBlockers) first has to pass canEntitiesInteractLocally with the
+// launching ship. For the length of a launch of one of ours, that check answers false between the
+// launching ship and the mod's other deployables, so they are left off the list. Stations,
+// stargates, control towers and the game's own Mobile Depots still count, and no other call is
+// changed: the answer is only altered for that ship, and never for the item being launched.
+const SPACING = Symbol.for("reverie.fieldAssemblers.launchSpacing");
+const DEPLOYABLE_TYPE_IDS = new Set(catalog.DEPLOYABLES.map((row) => row.typeID));
+
+function sessionShipID(session) {
+  return toInt(session && session._space && session._space.shipID,
+    toInt(session && (session.shipID || session.shipid || session.activeShipID)));
+}
+
+function patchLaunchSpacing(api) {
+  api.patch("space/destiny/identity/interactionScope", "canEntitiesInteractLocally", {
+    prefix(ctx, args) {
+      const launch = globalThis[SPACING];
+      if (!launch) return undefined;
+      const [source, target] = args;
+      if (!source || !target || toInt(source.itemID) !== launch.shipID) return undefined;
+      if (!DEPLOYABLE_TYPE_IDS.has(toInt(target.typeID)) || toInt(target.itemID) === launch.itemID) return undefined;
+      return api.skip(false);
+    },
+  });
+}
+
 function patchRefineryLaunch(api) {
   api.patch("services/ship/mobileDepotRuntime", "launchMobileDepotFromShip", {
+    prefix(ctx, args) {
+      globalThis[SPACING] = null;
+      if (!enabled()) return;
+      let item = null;
+      try { item = api.require("services/inventory/itemStore").findItemById(toInt(args[1])); } catch (_) { return; }
+      if (!item || !DEPLOYABLE_TYPE_IDS.has(toInt(item.typeID))) return;
+      const shipID = sessionShipID(args[0]);
+      if (shipID <= 0) return;
+      globalThis[SPACING] = { shipID, itemID: toInt(item.itemID) };
+      // The launch runs to its end in one go; this clears the mark even if it throws.
+      setImmediate(() => { globalThis[SPACING] = null; });
+    },
     postfix(ctx, result, args) {
+      globalThis[SPACING] = null;
       if (!result || result.success !== false || result.userError) return undefined;
       const notify = lib("refinery").launchRefusal(args[1], result.errorMsg);
       return notify ? { ...result, userError: { message: "CustomNotify", values: { notify } } } : undefined;
@@ -188,8 +254,27 @@ function patchRefineryLaunch(api) {
   });
 }
 
+// Before a Mobile Shipyard is scooped, the ship under way goes back to materials in its bay, so
+// the depot runtime ejects them with the rest of its contents. shipService took the depot
+// runtime's scoop functions when it loaded, so the patch is on its two handlers.
+function patchShipyardScoop(api) {
+  for (const handler of ["Handle_Scoop", "Handle_ScoopToMobileDepotHold"]) {
+    api.patch("services/ship/shipService", `prototype.${handler}`, {
+      prefix(ctx, args) {
+        if (!enabled()) return;
+        const raw = Array.isArray(args[0]) ? args[0][0] : undefined;
+        const objectID = toInt(unwrap(Array.isArray(raw) ? raw[0] : raw));
+        if (objectID <= 0) return;
+        try { lib("manufacturing").beforeScoop(objectID, characterOf(args[1])); } catch (error) { api.log.warn(`shipyard scoop: ${error && error.message}`); }
+      },
+    });
+  }
+}
+
 function patches(api) {
   patchRefineryLaunch(api);
+  patchLaunchSpacing(api);
+  patchShipyardScoop(api);
   if (scarletBuild(api)) {
     api.log.warn("this build already runs field assemblers in services/shipSystems; only the Mobile Field Refinery is the mod's");
     return;
@@ -289,10 +374,17 @@ function init(api) {
   refinery.bind({ require: (target) => api.require(target), use: (name, version) => api.use(name, version), log: (message) => api.log.warn(message) });
   migrateRefineries(api);
   refinery.setDir(api.stateDir());
+  lib("planetary").setDir(api.stateDir());
+  lib("manufacturing").setDir(api.stateDir());
   installCalls(api);
   watchShutdown(api);
   const ms = Math.max(1000, toInt(lib("settings").number("tickMs", 10000), 10000));
-  startTimer(REFINERY_TIMER, ms, () => lib("refinery").tick(), api, "refinery tick");
+  // The planetary and manufacturing deployables tick with the refinery, on the same timer.
+  startTimer(REFINERY_TIMER, ms, () => {
+    lib("refinery").tick();
+    lib("planetary").tick();
+    lib("manufacturing").tick();
+  }, api, "refinery tick");
 
   const active = !scarletBuild(api);
   if (active) {
@@ -309,7 +401,8 @@ function init(api) {
   }
   provideService(api, active);
   const loaded = active ? lib("assembler").loadedMap().size : 0;
-  api.log.info(`refinery every ${ms} ms, ${refinery.status().known.length} refineries known; field modules ${active ? `polled, ${loaded} blueprints loaded` : "left to this build"}`);
+  const planetary = lib("planetary").status();
+  api.log.info(`refinery every ${ms} ms, ${refinery.status().known.length} refineries, ${lib("manufacturing").status().known.length} manufacturing deployables and ${planetary.known.length} planetary deployables known${planetary.mining ? "" : " (planetary deployables wait for Reverie's Mining)"}; field modules ${active ? `polled, ${loaded} blueprints loaded` : "left to this build"}`);
 }
 
 function dispose() {
@@ -320,7 +413,7 @@ function dispose() {
   returnWarpSafe();
   removeCalls();
   unwatchShutdown();
-  for (const name of ["refinery", "assembler", "processing"]) {
+  for (const name of ["refinery", "planetary", "manufacturing", "assembler", "processing"]) {
     try { lib(name).save(); } catch (_) { /* nothing to save */ }
   }
   for (const name of Object.keys(require.cache)) {
@@ -328,4 +421,4 @@ function dispose() {
   }
 }
 
-module.exports = { patches, init, dispose, _testing: { scarletBuild, CALLS, patchRefineryLaunch, serverStopping, watchShutdown, unwatchShutdown, startTimer } };
+module.exports = { patches, init, dispose, _testing: { scarletBuild, CALLS, listArg, patchShipyardScoop, patchRefineryLaunch, patchLaunchSpacing, serverStopping, watchShutdown, unwatchShutdown, startTimer } };

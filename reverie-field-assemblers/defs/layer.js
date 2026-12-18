@@ -10,7 +10,9 @@
 //   marketGroups  Field Assemblers and Field Processing, under Ship Equipment and under its
 //                 blueprints (990120-990123)
 //   types         eight field assemblers (994000-994007), Ice Centrifuge I (995000), Field
-//                 Reprocessor I (995002), the Mobile Field Refinery (987000) and their blueprints
+//                 Reprocessor I (995002), the Mobile Field Refinery (987000), the planetary
+//                 deployables (987001-987003, offered only with Reverie's Mining), the Mobile
+//                 Manufacturing Plant and the Mobile Shipyard (987004, 987005) and their blueprints
 //   contributes   to Reverie's Holds and Bays: the Drone Field Assembler's drone bay, the
 //                 centrifuge's fuel bay and the reprocessor's mineral hold
 //   clientData    what client/scripts/assemblers.py and deployables.py need
@@ -340,24 +342,41 @@ function build(ctx) {
   }
 
   // ---------------------------------------------------------------- the deployables
+  // The planetary deployables work only alongside Reverie's Mining. Without it their types stay in
+  // the layer, so one already in the game is never an unknown item, but they are unpublished and
+  // nobody sells them.
+  const withMining = partner("reverie-mining");
   const deployables = [];
   DEPLOYABLES.forEach((item, index) => {
     const source = rowOf(item.cloneFrom);
     const blueprintSource = rowOf(item.blueprintCloneFrom);
     const definition = ctx.blueprint(item.blueprintCloneFrom);
     if (!definition) throw new Error(`blueprint ${item.blueprintCloneFrom} has no definition`);
+    const planetary = item.key === "planetary";
+    const industry = item.key === "industry";
+    const offered = !planetary || withMining;
+    const description = planetary ? text.planetary(item, { withShipFuel })
+      : industry ? text.industry(item, { withShipFuel })
+        : text.refinery(withShipFuel);
+    // A planetary or manufacturing deployable wears a starbase array's model, shrunk by the login
+    // script to its own radius, and its own radius is what the game knows it by.
+    const shape = item.radius ? { radius: item.radius } : {};
+    const market = offered ? {} : { marketGroupID: null };
+    // The structure costs as many times a Mobile Depot as its blueprint costs times the depot's
+    // blueprint (catalog.MOBILE_DEPOT_PRICE), and stations sell it wherever they sell its blueprint.
+    const itemPrice = Math.round(catalog.MOBILE_DEPOT_PRICE * item.priceFactor);
 
     const nameID = MESSAGE.type + index * 2;
     types.push({
       typeID: item.typeID,
       cloneFrom: item.cloneFrom,
       client: {
-        ...named(nameID, item.name, text.refinery(withShipFuel)),
-        graphicID: item.graphicID, volume: item.volume, capacity: item.capacity, published: true,
+        ...named(nameID, item.name, description),
+        graphicID: item.graphicID, volume: item.volume, capacity: item.capacity, basePrice: itemPrice, published: offered, ...shape, ...market,
       },
       row: {
         ...source, typeID: item.typeID, name: item.name, graphicID: item.graphicID,
-        volume: item.volume, capacity: item.capacity, published: true,
+        volume: item.volume, capacity: item.capacity, basePrice: itemPrice, published: offered, ...shape, ...market,
       },
       dogma: dogmaWith(ctx.typeDogma(item.cloneFrom), item.typeID, item.name, { [ATTR.capacity]: item.capacity }),
       skills: null,
@@ -368,8 +387,8 @@ function build(ctx) {
     types.push({
       typeID: item.blueprintTypeID,
       cloneFrom: item.blueprintCloneFrom,
-      client: { ...named(MESSAGE.blueprint + index, blueprintName), graphicID: item.graphicID, basePrice, published: true },
-      row: { ...blueprintSource, typeID: item.blueprintTypeID, name: blueprintName, graphicID: item.graphicID, basePrice, published: true },
+      client: { ...named(MESSAGE.blueprint + index, blueprintName), graphicID: item.graphicID, basePrice, published: offered, ...market },
+      row: { ...blueprintSource, typeID: item.blueprintTypeID, name: blueprintName, graphicID: item.graphicID, basePrice, published: offered, ...market },
       dogma: dogmaWith(ctx.typeDogma(item.blueprintCloneFrom), item.blueprintTypeID, blueprintName),
       skills: null,
     });
@@ -398,11 +417,22 @@ function build(ctx) {
       },
       client: { activities, maxProductionLimit: definition.maxProductionLimit },
     });
-    marketStock.push({ typeID: item.blueprintTypeID, like: item.blueprintCloneFrom, basePrice });
+    if (offered) {
+      marketStock.push({ typeID: item.typeID, like: item.blueprintCloneFrom, basePrice: itemPrice });
+      marketStock.push({ typeID: item.blueprintTypeID, like: item.blueprintCloneFrom, basePrice });
+    }
 
     deployables.push({
       key: item.key, typeID: item.typeID, blueprintTypeID: item.blueprintTypeID, name: item.name,
       capacity: item.capacity, groupID: Number(source.groupID),
+      ...(planetary ? {
+        facility: item.facility, menuLabel: item.menuLabel, active: offered,
+        modelScale: item.radius && item.modelRadius ? item.radius / item.modelRadius : 1,
+      } : {}),
+      ...(industry ? {
+        role: item.role, menuLabel: item.menuLabel, active: true, radius: item.radius,
+        modelScale: item.radius && item.modelRadius ? item.radius / item.modelRadius : 1,
+      } : {}),
     });
   });
 

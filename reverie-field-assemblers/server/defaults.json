@@ -14,5 +14,9 @@
   "maxCatchUpHours": 1,
   "refineOre": true,
   "refineIce": true,
-  "refineAlloys": true
+  "refineAlloys": true,
+  "planetaryCycleMultiplier": 1,
+  "planetaryFuelMultiplier": 1,
+  "industryTimeMultiplier": 0.15,
+  "industryFuelMultiplier": 1
 }

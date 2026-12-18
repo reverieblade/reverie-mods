@@ -13,6 +13,9 @@
 //   995002, 995502 Field Reprocessor I and its blueprint (995001 is Scarlet's Fuel Scoop, which
 //                  Reverie's Ship Fuel carries as 986800)
 //   987000, 987500 Mobile Field Refinery and its blueprint
+//   987001-987003  the planetary deployables, 987501-987503 their blueprints
+//   987004, 987005 the Mobile Manufacturing Plant and the Mobile Shipyard, 987504 and 987505 their
+//                  blueprints
 //
 // Only ever append kinds: the order is part of the ID scheme, and a player's fitted modules and
 // blueprints keep their typeIDs from one version to the next.
@@ -213,6 +216,11 @@ const processingByKey = (key) => PROCESSING.find((row) => row.key === key) || nu
 
 // ---------------------------------------------------------------------------- deployables
 
+// What the market sells a Mobile Depot for. The game's data gives the depot no base price (only its
+// blueprint has one), so a deployable is priced at this times its priceFactor, and stations sell it
+// wherever they sell its blueprint.
+const MOBILE_DEPOT_PRICE = 70_000;
+
 const DEPLOYABLES = Object.freeze([
   Object.freeze({
     key: "refinery",
@@ -229,7 +237,90 @@ const DEPLOYABLES = Object.freeze([
     priceFactor: 3,
     materialFactor: 3,
   }),
+  // The planetary deployables (the user, 2026-12-13): one for each of a colony's three kinds of
+  // factory, running CCP's own schematics at a colony factory's pace (defs/schematics.json, built
+  // by tools/build-schematics.js). The owner picks a schematic in the window, with no blueprint.
+  // They work only while Reverie's Mining is installed, which is where their raw materials come
+  // from, and are sold only then; the types stay in the layer either way, so a structure already
+  // in the game never becomes an unknown type. Each wears an old starbase module's model, scaled by
+  // the login script from that model's own radius (modelRadius) down to the radius given here.
+  // fuelPerHour is in isotopes, burned from the cargo bay as the Mobile Field Refinery burns them.
+  Object.freeze({
+    key: "planetary", facility: "basic",
+    typeID: 987_001, blueprintTypeID: 987_501, cloneFrom: 33_474, blueprintCloneFrom: 33_517,
+    name: "Mobile Planetary Refinery",
+    menuLabel: "Open Planetary Refinery",
+    volume: 250, capacity: 10_000, radius: 120,
+    graphicID: 2_300, modelRadius: 506, // Reprocessing Array
+    fuelPerHour: 10,
+    priceFactor: 4, materialFactor: 4,
+    requires: "reverie-mining",
+  }),
+  Object.freeze({
+    key: "planetary", facility: "advanced",
+    typeID: 987_002, blueprintTypeID: 987_502, cloneFrom: 33_474, blueprintCloneFrom: 33_517,
+    name: "Mobile Planetary Factory",
+    menuLabel: "Open Planetary Factory",
+    volume: 400, capacity: 10_000, radius: 150,
+    graphicID: 2_377, modelRadius: 937, // the reactor arrays
+    fuelPerHour: 15,
+    priceFactor: 6, materialFactor: 6,
+    requires: "reverie-mining",
+  }),
+  Object.freeze({
+    key: "planetary", facility: "hightech",
+    typeID: 987_003, blueprintTypeID: 987_503, cloneFrom: 33_474, blueprintCloneFrom: 33_517,
+    name: "Mobile High-Tech Assembly Plant",
+    menuLabel: "Open Assembly Plant",
+    volume: 600, capacity: 20_000, radius: 200,
+    graphicID: 2_366, modelRadius: 1_672, // Equipment Assembly Array
+    fuelPerHour: 25,
+    priceFactor: 10, materialFactor: 10,
+    requires: "reverie-mining",
+  }),
+  // The manufacturing deployables (the user, 2026-12-13). The plant runs ordinary manufacturing jobs
+  // from a blueprint in its cargo bay, for anything that is not a ship. The shipyard builds ships,
+  // and only ships, a little at a time: the hull advances as far as the materials delivered to its
+  // bay and its fuel allow, so it can be fed over many trips, and the finished ship is put in space
+  // beside the yard. Both run whether or not Reverie's Mining is installed, wear old starbase
+  // models as the planetary deployables do, and burn fuelPerHour isotopes for each hour they work.
+  Object.freeze({
+    key: "industry", role: "plant",
+    typeID: 987_004, blueprintTypeID: 987_504, cloneFrom: 33_474, blueprintCloneFrom: 33_517,
+    name: "Mobile Manufacturing Plant",
+    menuLabel: "Open Manufacturing Plant",
+    volume: 500, capacity: 30_000, radius: 160,
+    graphicID: 2_301, modelRadius: 911, // the Corporate Hangar Array
+    fuelPerHour: 10,
+    priceFactor: 8, materialFactor: 8,
+  }),
+  Object.freeze({
+    key: "industry", role: "shipyard",
+    typeID: 987_005, blueprintTypeID: 987_505, cloneFrom: 33_474, blueprintCloneFrom: 33_517,
+    name: "Mobile Shipyard",
+    menuLabel: "Open Shipyard",
+    volume: 1_000, capacity: 60_000, radius: 450,
+    graphicID: 2_625, modelRadius: 1_624, // the Ship Assembly Arrays
+    fuelPerHour: 20,
+    priceFactor: 15, materialFactor: 15,
+  }),
 ]);
+const planetaryOf = (typeID) => DEPLOYABLES.find((row) => row.key === "planetary" && row.typeID === Number(typeID)) || null;
+const industryOf = (typeID) => DEPLOYABLES.find((row) => row.key === "industry" && row.typeID === Number(typeID)) || null;
+
+// What the manufacturing deployables take. Ships are the product category the shipyard builds and
+// the plant refuses. The shipyard leaves out the capital-sized hull groups (Titan, Dreadnought,
+// Freighter, Carrier, Supercarrier, Capital Industrial Ship, Jump Freighter, Force Auxiliary,
+// Lancer Dreadnought, Command Carrier) and the capsule.
+const SHIP_CATEGORY_ID = 6;
+const SHIPYARD_REFUSED_GROUPS = Object.freeze([29, 30, 485, 513, 547, 659, 883, 902, 1538, 4594, 5120]);
+
+// What each planetary deployable is called on its kind of schematic, for the window and the text.
+const FACILITY_WORDS = Object.freeze({
+  basic: Object.freeze({ inputs: "raw planetary resources", outputs: "basic commodities" }),
+  advanced: Object.freeze({ inputs: "basic and refined commodities", outputs: "refined and specialized commodities" }),
+  hightech: Object.freeze({ inputs: "specialized commodities", outputs: "advanced commodities" }),
+});
 
 // ---------------------------------------------------------------------------- what Scarlet owns
 
@@ -245,4 +336,5 @@ module.exports = {
   MOD_ID, CATEGORY, SKILL, ATTR, CHARGE_GROUP_ATTRIBUTES, LOADED_FLAG, GROUPS, WARP_SAFE_GROUPS, ATTRIBUTES,
   MARKET_GROUPS, marketGroupID, ASSEMBLER, KINDS, kinds, kindOf, assemblerTypeID, assemblerBlueprintTypeID,
   ISOTOPE_TYPE_IDS, ALLOY_GROUP_ID, PROCESSING, processingOf, processingByKey, DEPLOYABLES, SCARLET_FILES,
+  planetaryOf, FACILITY_WORDS, MOBILE_DEPOT_PRICE, industryOf, SHIP_CATEGORY_ID, SHIPYARD_REFUSED_GROUPS,
 };

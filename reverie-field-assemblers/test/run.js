@@ -482,10 +482,214 @@ test("a refused refinery launch is explained in words, and other depots keep the
   const refused = { success: false, errorMsg: "MOBILE_DEPOT_TOO_CLOSE_TO_DEPOT" };
   const out = spec.postfix({}, refused, [{}, REFINERY, {}]);
   assert.deepStrictEqual(out.userError, { message: "CustomNotify",
-    values: { notify: "You cannot launch the Mobile Field Refinery within 6 km of another Mobile Depot or Mobile Field Refinery." } });
+    values: { notify: "You cannot launch the Mobile Field Refinery within 6 km of a Mobile Depot." } });
   assert.strictEqual(out.errorMsg, "MOBILE_DEPOT_TOO_CLOSE_TO_DEPOT", "the code stays for the server's log");
   assert.strictEqual(spec.postfix({}, refused, [{}, STOCK_DEPOT, {}]), undefined);
   assert.strictEqual(spec.postfix({}, { success: true, data: {} }, [{}, REFINERY, {}]), undefined);
+});
+
+test("the mod's deployables can be launched close together, while a game depot still keeps them apart", () => {
+  const index = require(path.join(MOD, "server", "index"));
+  const SHIP = 600001;
+  const OTHER_SHIP = 600002;
+  const LAUNCHING = 700001;
+  const STOCK_DEPOT = 777;
+  const items = { [LAUNCHING]: { itemID: LAUNCHING, typeID: 987002 }, [STOCK_DEPOT]: { itemID: STOCK_DEPOT, typeID: 33474 } };
+  const specs = {};
+  const api = {
+    patch: (target, name, given) => { specs[`${target}#${name}`] = given; },
+    require: () => ({ findItemById: (itemID) => items[itemID] || null }),
+    skip: (value) => ({ skipped: value }),
+  };
+  index._testing.patchRefineryLaunch(api);
+  index._testing.patchLaunchSpacing(api);
+  const launch = specs["services/ship/mobileDepotRuntime#launchMobileDepotFromShip"];
+  const interact = specs["space/destiny/identity/interactionScope#canEntitiesInteractLocally"];
+  const ship = { itemID: SHIP };
+  const near = (typeID, itemID = 800000 + typeID) => interact.prefix({}, [ship, { itemID, typeID }]);
+  assert.strictEqual(near(987000), undefined, "nothing changes outside a launch");
+  launch.prefix({}, [{ _space: { shipID: SHIP } }, LAUNCHING, {}]);
+  assert.deepStrictEqual(near(987000), { skipped: false }, "a Mobile Field Refinery nearby does not block");
+  assert.deepStrictEqual(near(987003), { skipped: false }, "nor does another planetary deployable");
+  assert.strictEqual(near(33474), undefined, "a game Mobile Depot is still checked");
+  assert.strictEqual(near(987002, LAUNCHING), undefined, "the launched structure itself is left alone");
+  assert.strictEqual(interact.prefix({}, [{ itemID: OTHER_SHIP }, { itemID: 1, typeID: 987000 }]), undefined, "other ships are left alone");
+  launch.postfix({}, { success: true, data: {} }, [{}, LAUNCHING, {}]);
+  assert.strictEqual(near(987000), undefined, "the launch's end clears it");
+  launch.prefix({}, [{ _space: { shipID: SHIP } }, STOCK_DEPOT, {}]);
+  assert.strictEqual(near(987000), undefined, "a game depot's launch keeps the rule");
+  launch.postfix({}, { success: true, data: {} }, [{}, STOCK_DEPOT, {}]);
+});
+
+// ---- The planetary deployables -------------------------------------------------------------
+
+const AQUEOUS = 2268;
+const WATER = 3645;
+const PLASMOIDS = 2389;
+const SUPERCONDUCTORS = 9838;
+Object.assign(TYPES, {
+  [AQUEOUS]: { typeID: AQUEOUS, name: "Aqueous Liquids", volume: 0.005, groupID: 1032 },
+  [WATER]: { typeID: WATER, name: "Water", volume: 0.19, groupID: 1042 },
+  [PLASMOIDS]: { typeID: PLASMOIDS, name: "Plasmoids", volume: 0.19, groupID: 1042 },
+  [SUPERCONDUCTORS]: { typeID: SUPERCONDUCTORS, name: "Superconductors", volume: 0.75, groupID: 1034 },
+  987001: { typeID: 987001, name: "Mobile Planetary Refinery", volume: 250, capacity: 10000, groupID: 1246 },
+  987002: { typeID: 987002, name: "Mobile Planetary Factory", volume: 400, capacity: 10000, groupID: 1246 },
+});
+const SCHEMATIC_WATER = 121;
+const SCHEMATIC_SUPERCONDUCTORS = 65;
+
+function planetaryWorld(typeID = 987001, { mining = true } = {}) {
+  const world = makeWorld();
+  world.items.get(REFINERY).typeID = typeID;
+  if (mining) world.services["mining-traces"] = { makeup: () => null };
+  freshRefinery(world);
+  const planetary = require(path.join(MOD, "server", "lib", "planetary"));
+  const shared = planetary._shared;
+  shared.records = null;
+  shared.dir = null;
+  shared.known = new Set();
+  shared.lastScanMs = 0;
+  shared.recent = [];
+  planetary.setDir(fs.mkdtempSync(path.join(os.tmpdir(), "reverie-planetary-")));
+  return { world, planetary };
+}
+const MINUTE = 60_000;
+
+test("a planetary refinery waits for Reverie's Mining, and says so in its window", () => {
+  const { world, planetary } = planetaryWorld(987001, { mining: false });
+  world.put(AQUEOUS, 3000);
+  world.put(HELIUM, 10);
+  planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER);
+  planetary.tick(1_000_000_000);
+  planetary.tick(1_000_000_000 + HOUR);
+  assert.strictEqual(world.held(AQUEOUS), 3000);
+  const view = planetary.view(REFINERY, OWNER);
+  assert.strictEqual(view.available, false);
+  assert.strictEqual(view.status, "unavailable");
+  assert.ok(/Reverie's Mining/.test(view.message));
+});
+
+test("with no schematic chosen it does nothing, and the window offers the fifteen basic schematics", () => {
+  const { world, planetary } = planetaryWorld();
+  world.put(AQUEOUS, 3000);
+  world.put(HELIUM, 10);
+  planetary.tick(1_000_000_000);
+  planetary.tick(1_000_000_000 + HOUR);
+  assert.strictEqual(world.held(AQUEOUS), 3000);
+  const view = planetary.view(REFINERY, OWNER);
+  assert.strictEqual(view.status, "idle");
+  assert.strictEqual(view.schematics.length, 15);
+  assert.ok(view.schematics.every((row) => row.tier === 1));
+});
+
+test("a cycle turns 3,000 Aqueous Liquids into 20 Water every thirty minutes and burns five isotopes", () => {
+  const { world, planetary } = planetaryWorld();
+  world.put(AQUEOUS, 7000);
+  world.put(HELIUM, 12);
+  const t0 = 1_000_000_000;
+  planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER);
+  planetary.tick(t0);
+  planetary.tick(t0 + 29 * MINUTE);
+  assert.strictEqual(world.held(WATER), 0, "nothing before the cycle ends");
+  assert.strictEqual(world.held(AQUEOUS), 7000, "inputs stay in the bay until the cycle ends");
+  planetary.tick(t0 + 30 * MINUTE);
+  assert.strictEqual(world.held(WATER), 20);
+  assert.strictEqual(world.held(AQUEOUS), 4000);
+  assert.strictEqual(world.held(HELIUM), 7);
+  planetary.tick(t0 + 60 * MINUTE);
+  assert.strictEqual(world.held(WATER), 40);
+  assert.strictEqual(world.held(AQUEOUS), 1000);
+  assert.strictEqual(world.held(HELIUM), 2);
+  planetary.tick(t0 + 90 * MINUTE);
+  assert.strictEqual(world.held(WATER), 40, "1,000 units are not a cycle");
+  assert.strictEqual(planetary.status().structures[String(REFINERY)].status, "input");
+  assert.strictEqual(world.told.filter((text) => /Mobile Planetary Refinery has used up the materials/.test(text)).length, 1);
+});
+
+test("out of fuel the cycle's clock holds, and runs on when isotopes are added", () => {
+  const { world, planetary } = planetaryWorld();
+  world.put(AQUEOUS, 6000);
+  world.put(HELIUM, 5);
+  const t0 = 1_000_000_000;
+  planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER);
+  planetary.tick(t0);
+  planetary.tick(t0 + 30 * MINUTE);
+  assert.strictEqual(world.held(WATER), 20);
+  planetary.tick(t0 + 31 * MINUTE);
+  assert.strictEqual(planetary.status().structures[String(REFINERY)].status, "fuel");
+  assert.strictEqual(world.told.filter((text) => /has run out of isotopes and stopped/.test(text)).length, 1);
+  planetary.tick(t0 + 50 * MINUTE);
+  world.put(HELIUM, 5);
+  // The tick at 51 minutes finds fuel and counts the minute since the last tick, so the clock
+  // runs again from 50 minutes.
+  planetary.tick(t0 + 51 * MINUTE);
+  planetary.tick(t0 + 79 * MINUTE);
+  assert.strictEqual(world.held(WATER), 20, "the time spent without fuel does not count");
+  planetary.tick(t0 + 80 * MINUTE);
+  assert.strictEqual(world.held(WATER), 40);
+});
+
+test("a planetary factory runs a two-input schematic and refuses a basic one", () => {
+  const { world, planetary } = planetaryWorld(987002);
+  world.put(PLASMOIDS, 80);
+  world.put(WATER, 85);
+  world.put(HELIUM, 100);
+  assert.throws(() => planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER), /cannot run that schematic/);
+  const view = planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_SUPERCONDUCTORS);
+  assert.strictEqual(view.schematic.name, "Superconductors");
+  assert.strictEqual(view.cyclesInBay, 2);
+  assert.deepStrictEqual(view.schematic.inputs.map((row) => [row.typeID, row.quantity, row.held]), [[PLASMOIDS, 40, 80], [WATER, 40, 85]]);
+  const t0 = 1_000_000_000;
+  planetary.tick(t0);
+  planetary.tick(t0 + HOUR);
+  planetary.tick(t0 + 2 * HOUR);
+  assert.strictEqual(world.held(SUPERCONDUCTORS), 10);
+  assert.strictEqual(world.held(WATER), 5);
+  assert.strictEqual(world.held(HELIUM), 70, "15 isotopes an hour");
+});
+
+test("the window counts the cycle's progress and how long the inputs and fuel last", () => {
+  const { world, planetary } = planetaryWorld();
+  world.put(AQUEOUS, 9000);
+  world.put(HELIUM, 20);
+  world.put(TRITANIUM, 5);
+  const t0 = Date.now();
+  planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER);
+  planetary.tick(t0);
+  planetary.tick(t0 + 10 * MINUTE);
+  const view = planetary.view(REFINERY, OWNER, t0 + 10 * MINUTE);
+  assert.strictEqual(view.cycleSeconds, 1800);
+  assert.strictEqual(view.progressSeconds, 600);
+  assert.strictEqual(view.cyclesInBay, 3);
+  assert.strictEqual(view.inputSeconds, 3 * 1800 - 600);
+  assert.strictEqual(view.fuelSeconds, 2 * 3600);
+  assert.deepStrictEqual(view.other.map((row) => row.typeID), [TRITANIUM]);
+  assert.deepStrictEqual(view.fuel.map((row) => row.typeID), [HELIUM]);
+  assert.strictEqual(view.status, "working");
+});
+
+test("a new schematic starts the clock again, and Stop holds it", () => {
+  const { world, planetary } = planetaryWorld();
+  world.put(AQUEOUS, 3000);
+  world.put(HELIUM, 20);
+  const t0 = 1_000_000_000;
+  planetary.setSchematic(REFINERY, OWNER, SCHEMATIC_WATER);
+  planetary.tick(t0);
+  planetary.tick(t0 + 20 * MINUTE);
+  assert.strictEqual(Math.round(planetary.status().structures[String(REFINERY)].progressSeconds), 1200);
+  planetary._shared.records[String(REFINERY)].lastMs = t0 + 20 * MINUTE;
+  planetary.setRunning(REFINERY, OWNER, false);
+  planetary._shared.records[String(REFINERY)].lastMs = t0 + 20 * MINUTE;
+  planetary.tick(t0 + 60 * MINUTE);
+  assert.strictEqual(world.held(WATER), 0, "a stopped refinery makes nothing");
+  assert.strictEqual(planetary.status().structures[String(REFINERY)].status, "stopped");
+  planetary.setSchematic(REFINERY, OWNER, 122);
+  assert.strictEqual(planetary.status().structures[String(REFINERY)].progressSeconds, 0);
+});
+
+test("someone else's planetary refinery is not shown", () => {
+  const { planetary } = planetaryWorld();
+  assert.throws(() => planetary.view(REFINERY, OWNER + 1), /Only the pilot who launched/);
 });
 
 // ---- The layer outside Scarlet -----------------------------------------------------------
@@ -533,13 +737,320 @@ test("no description pivots on a colon or semicolon", () => {
   }
 });
 
-test("in a Scarlet tree only the refinery is the mod's", () => {
+test("in a Scarlet tree only the deployables are the mod's", () => {
   const compose = require(path.join(root, "mods", "reverie-core", "client", "compose"));
   const tables = compose.createTables();
   const scarlet = layer.build({ ...tables, mod: { id: layer.MOD_ID }, layers: { types: [] }, require: () => null, contributions: () => [],
     scarletFiles: { assemblers: true, processing: true } });
-  assert.deepStrictEqual(scarlet.types.map((type) => type.typeID).sort(), [987000, 987500]);
+  assert.deepStrictEqual(scarlet.types.map((type) => type.typeID).sort(), [987000, 987001, 987002, 987003, 987004, 987005, 987500, 987501, 987502, 987503, 987504, 987505]);
   assert.strictEqual((scarlet.groups || []).length, 0);
+});
+
+// ---- The planetary deployables in the layer ------------------------------------------------
+
+function planetaryLayer(withMining) {
+  const compose = require(path.join(root, "mods", "reverie-core", "client", "compose"));
+  const tables = compose.createTables();
+  return layer.build({ ...tables, mod: { id: layer.MOD_ID }, layers: { types: [] }, contributions: () => [],
+    require: (id) => (withMining && id === "reverie-mining" ? { id } : null) });
+}
+
+test("without Reverie's Mining the planetary deployables stay in the layer, unpublished and unsold", () => {
+  const out = planetaryLayer(false);
+  for (const typeID of [987001, 987002, 987003, 987501, 987502, 987503]) {
+    const type = out.types.find((row) => row.typeID === typeID);
+    assert.ok(type, `type ${typeID}`);
+    assert.strictEqual(type.client.published, false);
+    assert.strictEqual(type.client.marketGroupID, null);
+    assert.ok(!out.marketStock.some((row) => row.typeID === typeID), `${typeID} is not sold`);
+  }
+  assert.ok(out.marketStock.some((row) => row.typeID === 987500), "the Mobile Field Refinery's blueprint is still sold");
+  assert.ok(out.marketStock.some((row) => row.typeID === 987000 && row.like === 33517 && row.basePrice === 210000), "the Mobile Field Refinery is still sold where its blueprint is");
+});
+
+test("with Reverie's Mining they are published, sold, and wear starbase models at their own size", () => {
+  const out = planetaryLayer(true);
+  const expect = { 987001: [2300, 120, "Mobile Planetary Refinery"], 987002: [2377, 150, "Mobile Planetary Factory"], 987003: [2366, 200, "Mobile High-Tech Assembly Plant"] };
+  for (const [typeID, [graphicID, radius, name]] of Object.entries(expect)) {
+    const type = out.types.find((row) => row.typeID === Number(typeID));
+    assert.strictEqual(type.client.published, true);
+    assert.strictEqual(type.client.graphicID, graphicID);
+    assert.strictEqual(type.client.radius, radius);
+    assert.strictEqual(type.row.radius, radius);
+    assert.strictEqual(Number(type.row.groupID), 1246, "a Mobile Depot type, so the depot runtime launches it");
+    assert.strictEqual(out.messages[String(type.client.typeNameID)], name);
+    const text = out.messages[String(type.client.descriptionID)];
+    assert.ok(!/(^|[.:] )It /m.test(text), `${typeID} has a sentence starting with It`);
+    assert.ok(!/;/.test(text) && !/\w: [a-z]/.test(text), `${typeID} pivots on a colon or semicolon`);
+    assert.ok(out.marketStock.some((row) => row.typeID === Number(typeID) + 500), `blueprint of ${typeID} is sold`);
+    const stock = out.marketStock.find((row) => row.typeID === Number(typeID));
+    assert.ok(stock && stock.like === 33517, `${typeID} is sold where its blueprint is`);
+    assert.ok(stock.basePrice > 0 && stock.basePrice === type.row.basePrice && stock.basePrice === type.client.basePrice, `${typeID} has its own base price`);
+    const blueprint = out.blueprints.find((row) => row.blueprintTypeID === Number(typeID) + 500);
+    assert.deepStrictEqual(blueprint.definition.activities.manufacturing.products.map((row) => Number(row.typeID)), [Number(typeID)]);
+    const client = out.clientData.deployables.find((row) => row.typeID === Number(typeID));
+    assert.ok(client.modelScale > 0.05 && client.modelScale < 0.5, `model scale ${client.modelScale}`);
+    assert.strictEqual(out.clientData.spaceComponents[typeID], 33474);
+  }
+});
+
+test("the schematics are CCP's 68, each with its facility's numbers", () => {
+  const schematics = require(path.join(MOD, "defs", "schematics.json"));
+  assert.strictEqual(schematics.length, 68);
+  const by = (facility) => schematics.filter((row) => row.facility === facility);
+  assert.strictEqual(by("basic").length, 15);
+  assert.strictEqual(by("advanced").length, 45);
+  assert.strictEqual(by("hightech").length, 8);
+  for (const row of by("basic")) assert.ok(row.cycleTime === 1800 && row.output.quantity === 20 && row.inputs[0].quantity === 3000, row.name);
+  const water = schematics.find((row) => row.name === "Water");
+  assert.deepStrictEqual([water.output.typeID, water.inputs[0].typeID], [3645, 2268]);
+});
+
+// ---- The manufacturing deployables in the layer --------------------------------------------
+
+test("the Mobile Manufacturing Plant and the Mobile Shipyard are published and sold, with or without Mining", () => {
+  for (const withMining of [false, true]) {
+    const out = planetaryLayer(withMining);
+    const expect = { 987004: [2301, 160, "Mobile Manufacturing Plant", "plant"], 987005: [2625, 450, "Mobile Shipyard", "shipyard"] };
+    for (const [typeID, [graphicID, radius, name, role]] of Object.entries(expect)) {
+      const type = out.types.find((row) => row.typeID === Number(typeID));
+      assert.strictEqual(type.client.published, true);
+      assert.strictEqual(type.client.graphicID, graphicID);
+      assert.strictEqual(type.row.radius, radius);
+      assert.strictEqual(Number(type.row.groupID), 1246, "a Mobile Depot type, so the depot runtime launches it");
+      assert.strictEqual(out.messages[String(type.client.typeNameID)], name);
+      const text = out.messages[String(type.client.descriptionID)];
+      assert.ok(/Automatically decays if abandoned for thirty days\./.test(text), `${typeID} keeps the depot's thirty days`);
+      assert.ok(!/(^|[.:] )It /m.test(text), `${typeID} has a sentence starting with It`);
+      assert.ok(!/;/.test(text) && !/\w: [a-z]/.test(text), `${typeID} pivots on a colon or semicolon`);
+      assert.ok(out.marketStock.some((row) => row.typeID === Number(typeID) + 500), `blueprint of ${typeID} is sold`);
+      assert.ok(out.marketStock.some((row) => row.typeID === Number(typeID) && row.like === 33517), `${typeID} is sold where its blueprint is`);
+      const blueprint = out.blueprints.find((row) => row.blueprintTypeID === Number(typeID) + 500);
+      assert.deepStrictEqual(blueprint.definition.activities.manufacturing.products.map((row) => Number(row.typeID)), [Number(typeID)]);
+      assert.ok(blueprint.definition.activities.manufacturing.materials.length > 0, `${typeID} has materials, so it reprocesses`);
+      const client = out.clientData.deployables.find((row) => row.typeID === Number(typeID));
+      assert.strictEqual(client.role, role);
+      assert.strictEqual(client.radius, radius);
+      assert.ok(client.modelScale > 0.05 && client.modelScale < 0.5, `model scale ${client.modelScale}`);
+      assert.strictEqual(out.clientData.spaceComponents[typeID], 33474);
+    }
+  }
+});
+
+// ---- The manufacturing deployables ---------------------------------------------------------
+
+const PLANT = 987004;
+const YARD = 987005;
+const RIFTER = 587;
+const RIFTER_BLUEPRINT = 691;
+const ARBALEST = 501;
+const ARBALEST_BLUEPRINT = 810;
+const PYERITE = 35;
+const ORCA = 28606;
+const ORCA_BLUEPRINT = 28607;
+Object.assign(TYPES, {
+  [PLANT]: { typeID: PLANT, name: "Mobile Manufacturing Plant", volume: 500, capacity: 30000, groupID: 1246, radius: 160 },
+  [YARD]: { typeID: YARD, name: "Mobile Shipyard", volume: 1000, capacity: 60000, groupID: 1246, radius: 450 },
+  [RIFTER]: { typeID: RIFTER, name: "Rifter", volume: 27289, groupID: 25, categoryID: 6, radius: 31 },
+  [RIFTER_BLUEPRINT]: { typeID: RIFTER_BLUEPRINT, name: "Rifter Blueprint", volume: 0.01, groupID: 105, categoryID: 9 },
+  [ARBALEST]: { typeID: ARBALEST, name: "Arbalest Compact Light Missile Launcher", volume: 5, groupID: 509, categoryID: 7 },
+  [ARBALEST_BLUEPRINT]: { typeID: ARBALEST_BLUEPRINT, name: "Arbalest Blueprint", volume: 0.01, groupID: 136, categoryID: 9 },
+  [PYERITE]: { typeID: PYERITE, name: "Pyerite", volume: 0.01, groupID: 18 },
+  [ORCA]: { typeID: ORCA, name: "Orca", volume: 10000000, groupID: 883, categoryID: 6, radius: 550 },
+  [ORCA_BLUEPRINT]: { typeID: ORCA_BLUEPRINT, name: "Orca Blueprint", volume: 0.01, groupID: 945, categoryID: 9 },
+});
+const BLUEPRINT_DEFS = {
+  [RIFTER_BLUEPRINT]: { activities: { manufacturing: { time: 6000, products: [{ typeID: RIFTER, quantity: 1 }], materials: [{ typeID: TRITANIUM, quantity: 1000 }, { typeID: PYERITE, quantity: 400 }] } } },
+  [ARBALEST_BLUEPRINT]: { activities: { manufacturing: { time: 2000, products: [{ typeID: ARBALEST, quantity: 1 }], materials: [{ typeID: TRITANIUM, quantity: 100 }] } } },
+  [ORCA_BLUEPRINT]: { activities: { manufacturing: { time: 60000, products: [{ typeID: ORCA, quantity: 1 }], materials: [{ typeID: TRITANIUM, quantity: 10 }] } } },
+};
+
+function industryWorld(typeID) {
+  const world = makeWorld();
+  world.items.get(REFINERY).typeID = typeID;
+  world.items.get(REFINERY).spaceState = { position: { x: 1000, y: 0, z: 0 } };
+  freshRefinery(world);
+  const blueprintStates = new Map();
+  const launched = [];
+  const store = world.host.require("services/inventory/itemStore");
+  store.removeInventoryItem = (id) => {
+    const item = world.items.get(id);
+    world.items.delete(id);
+    return { success: true, data: { changes: item ? [{ item }] : [] } };
+  };
+  store.createSpaceItemForCharacter = (ownerID, systemID, type, options) => {
+    const itemID = 800000 + launched.length;
+    world.items.set(itemID, { itemID, typeID: type.typeID, ownerID, locationID: systemID, flagID: 0, singleton: 1, quantity: -1, categoryID: 6 });
+    launched.push({ itemID, typeID: type.typeID, ownerID, systemID, position: options.position });
+    return { success: true, data: world.items.get(itemID), changes: [] };
+  };
+  const extra = {
+    "services/industry/industryRuntimeState": {
+      getBlueprintState: (id) => blueprintStates.get(id) || null,
+      buildManufacturingMaterials: (def, runs, me) => def.activities.manufacturing.materials.map((m) => ({ typeID: m.typeID, quantity: Math.max(runs, Math.ceil(m.quantity * runs * (1 - me / 100))) })),
+      updateBlueprintState: (id, fn) => blueprintStates.set(id, fn(blueprintStates.get(id))),
+      removeBlueprintState: (id) => blueprintStates.delete(id),
+    },
+    "services/industry/industryStaticData": { getBlueprintDefinitionByTypeID: (id) => BLUEPRINT_DEFS[id] || null },
+    "services/industry/industryJobSpeed": { resolveIndustryJobTimeFactor: () => 1 },
+    "space/runtime": {
+      ensureScene: () => ({ systemID: 30000001, getEntityByID: () => null }),
+      spawnDynamicInventoryEntity: () => ({ success: true }),
+    },
+  };
+  const base = world.host.require;
+  world.host.require = (target) => extra[target] || base(target);
+  const blueprint = (typeID, state) => {
+    const itemID = world.put(typeID, 1);
+    const item = world.items.get(itemID);
+    item.categoryID = 9;
+    if (state) { item.singleton = 1; blueprintStates.set(itemID, { original: false, materialEfficiency: 0, timeEfficiency: 0, ...state }); }
+    return itemID;
+  };
+  const manufacturing = require(path.join(MOD, "server", "lib", "manufacturing"));
+  const shared = manufacturing._shared;
+  shared.records = null;
+  shared.dir = null;
+  shared.known = new Set();
+  shared.lastScanMs = 0;
+  shared.recent = [];
+  manufacturing.setDir(fs.mkdtempSync(path.join(os.tmpdir(), "reverie-manufacturing-")));
+  return { world, manufacturing, blueprint, blueprintStates, launched };
+}
+
+test("the plant builds whole runs from a blueprint in its bay, and a copy is used up", () => {
+  const { world, manufacturing, blueprint } = industryWorld(PLANT);
+  const copy = blueprint(ARBALEST_BLUEPRINT, { runsRemaining: 2 });
+  world.put(TRITANIUM, 250);
+  world.put(HELIUM, 20);
+  const view = manufacturing.setBlueprint(REFINERY, OWNER, copy);
+  // 2,000 seconds x 0.15 is five minutes a run.
+  assert.strictEqual(view.blueprint.buildSeconds, 300);
+  assert.strictEqual(view.blueprint.runsInBay, 2);
+  const t0 = 1_000_000_000;
+  manufacturing.tick(t0);
+  manufacturing.tick(t0 + 4 * MINUTE);
+  assert.strictEqual(world.held(ARBALEST), 0, "nothing before the run ends");
+  assert.strictEqual(world.held(TRITANIUM), 250, "materials stay in the bay until the run ends");
+  manufacturing.tick(t0 + 5 * MINUTE);
+  assert.strictEqual(world.held(ARBALEST), 1);
+  assert.strictEqual(world.held(TRITANIUM), 150);
+  manufacturing.tick(t0 + 10 * MINUTE);
+  assert.strictEqual(world.held(ARBALEST), 2);
+  assert.ok(!world.items.has(copy), "the copy's last run used it up");
+  assert.strictEqual(manufacturing.status().structures[String(REFINERY)].status, "idle");
+  assert.ok(world.told.some((text) => /has used its last run/.test(text)));
+});
+
+test("the plant refuses a ship blueprint, and the yard refuses a module and a capital ship", () => {
+  const plant = industryWorld(PLANT);
+  const rifter = plant.blueprint(RIFTER_BLUEPRINT);
+  assert.throws(() => plant.manufacturing.setBlueprint(REFINERY, OWNER, rifter), /Ships are built at a Mobile Shipyard/);
+  const yard = industryWorld(YARD);
+  const arbalest = yard.blueprint(ARBALEST_BLUEPRINT);
+  const orca = yard.blueprint(ORCA_BLUEPRINT);
+  assert.throws(() => yard.manufacturing.setBlueprint(REFINERY, OWNER, arbalest), /builds only ships/);
+  assert.throws(() => yard.manufacturing.setBlueprint(REFINERY, OWNER, orca), /too small to build the Orca/);
+  const view = yard.manufacturing.view(REFINERY, OWNER);
+  assert.deepStrictEqual(view.refused.map((row) => row.typeID).sort(), [ARBALEST_BLUEPRINT, ORCA_BLUEPRINT].sort());
+  assert.strictEqual(view.blueprints.length, 0);
+});
+
+test("the yard builds a ship as far as its materials go, waits, and goes on when more arrive", () => {
+  const { world, manufacturing, blueprint, launched } = industryWorld(YARD);
+  const original = blueprint(RIFTER_BLUEPRINT);
+  world.put(TRITANIUM, 500);
+  world.put(PYERITE, 400);
+  world.put(HELIUM, 100);
+  manufacturing.setBlueprint(REFINERY, OWNER, original);
+  // 6,000 seconds x 0.15 is fifteen minutes for the ship.
+  const t0 = 1_000_000_000;
+  manufacturing.tick(t0);
+  manufacturing.tick(t0 + 3 * MINUTE);
+  let record = manufacturing.status().structures[String(REFINERY)];
+  assert.ok(Math.abs(record.progress - 0.2) < 1e-6, `progress ${record.progress}`);
+  assert.strictEqual(world.held(TRITANIUM), 300, "a fifth of the tritanium is in the hull");
+  assert.strictEqual(world.held(PYERITE), 320);
+  assert.deepStrictEqual(manufacturing.hulls([REFINERY]).hulls[String(REFINERY)].typeID, RIFTER);
+  manufacturing.tick(t0 + 10 * MINUTE);
+  record = manufacturing.status().structures[String(REFINERY)];
+  assert.ok(Math.abs(record.progress - 0.5) < 1e-6, "half the tritanium is half a ship");
+  assert.strictEqual(record.status, "input");
+  assert.strictEqual(world.held(TRITANIUM), 0);
+  assert.ok(world.told.some((text) => /has used up its materials and is waiting for more/.test(text)));
+  world.put(TRITANIUM, 500);
+  manufacturing.tick(t0 + 11 * MINUTE);
+  manufacturing.tick(t0 + 20 * MINUTE);
+  assert.strictEqual(launched.length, 1, "the ship is launched");
+  assert.strictEqual(launched[0].typeID, RIFTER);
+  assert.strictEqual(launched[0].ownerID, OWNER);
+  assert.deepStrictEqual(launched[0].position, { x: 1000 + 450 + 31 + 150, y: 0, z: 0 }, "beside the yard, where the client drew the hull");
+  record = manufacturing.status().structures[String(REFINERY)];
+  assert.strictEqual(record.progress, 0);
+  assert.deepStrictEqual(record.consumed, {});
+  assert.strictEqual(world.held(PYERITE), 0);
+  assert.ok(world.items.has(original), "an original stays in the bay");
+  assert.ok(world.told.some((text) => /has finished the Rifter and launched it into space/.test(text)));
+  // Fifteen minutes at 20 isotopes an hour.
+  assert.strictEqual(world.held(HELIUM), 95);
+});
+
+test("the yard stops without fuel part way and keeps its progress", () => {
+  const { world, manufacturing, blueprint } = industryWorld(YARD);
+  manufacturing.setBlueprint(REFINERY, OWNER, blueprint(RIFTER_BLUEPRINT));
+  world.put(TRITANIUM, 1000);
+  world.put(PYERITE, 400);
+  world.put(HELIUM, 2);
+  const t0 = 1_000_000_000;
+  manufacturing.tick(t0);
+  manufacturing.tick(t0 + 10 * MINUTE);
+  const record = manufacturing.status().structures[String(REFINERY)];
+  // Two isotopes at 20 an hour are six minutes of work.
+  assert.ok(Math.abs(record.progress - 0.4) < 1e-6, `progress ${record.progress}`);
+  manufacturing.tick(t0 + 11 * MINUTE);
+  assert.strictEqual(manufacturing.status().structures[String(REFINERY)].status, "fuel");
+  assert.ok(Math.abs(manufacturing.status().structures[String(REFINERY)].progress - 0.4) < 1e-6);
+});
+
+test("another blueprint or a scoop gives back what the ship under way had taken", () => {
+  const { world, manufacturing, blueprint } = industryWorld(YARD);
+  const first = blueprint(RIFTER_BLUEPRINT);
+  const second = blueprint(RIFTER_BLUEPRINT, { runsRemaining: 1 });
+  world.put(TRITANIUM, 1000);
+  world.put(PYERITE, 400);
+  world.put(HELIUM, 100);
+  manufacturing.setBlueprint(REFINERY, OWNER, first);
+  const t0 = 1_000_000_000;
+  manufacturing.tick(t0);
+  manufacturing.tick(t0 + 6 * MINUTE);
+  assert.strictEqual(world.held(TRITANIUM), 600);
+  const view = manufacturing.setBlueprint(REFINERY, OWNER, second);
+  assert.strictEqual(view.progress, 0);
+  assert.strictEqual(world.held(TRITANIUM), 1000);
+  assert.strictEqual(world.held(PYERITE), 400);
+  manufacturing.tick(t0 + 7 * MINUTE);
+  manufacturing.tick(t0 + 10 * MINUTE);
+  assert.strictEqual(world.held(TRITANIUM), 800);
+  manufacturing.beforeScoop(REFINERY, OWNER + 1);
+  assert.strictEqual(world.held(TRITANIUM), 800, "someone else's scoop changes nothing");
+  manufacturing.beforeScoop(REFINERY, OWNER);
+  assert.strictEqual(world.held(TRITANIUM), 1000);
+  assert.strictEqual(manufacturing.hulls([REFINERY]).hulls[String(REFINERY)], undefined, "no hull once the materials are back");
+});
+
+test("the window lists the blueprints in the bay, the ready ones first", () => {
+  const { world, manufacturing, blueprint } = industryWorld(PLANT);
+  blueprint(ARBALEST_BLUEPRINT);
+  world.put(HELIUM, 5);
+  let view = manufacturing.view(REFINERY, OWNER);
+  assert.strictEqual(view.blueprints[0].ready, false);
+  assert.strictEqual(view.status, "starting");
+  world.put(TRITANIUM, 100);
+  view = manufacturing.view(REFINERY, OWNER);
+  assert.strictEqual(view.blueprints[0].ready, true);
+  assert.deepStrictEqual(view.blueprints[0].materials.map((m) => [m.typeID, m.quantity, m.held]), [[TRITANIUM, 100, 100]]);
+  assert.ok(!view.other.some((row) => row.typeID === ARBALEST_BLUEPRINT), "the blueprint is not listed with the cargo");
+  assert.throws(() => manufacturing.view(REFINERY, OWNER + 1), /Only the pilot who launched/);
 });
 
 // ---- The assemblers ----------------------------------------------------------------------
@@ -734,6 +1245,26 @@ test("unloading puts the blueprint back in the bay it came from", () => {
   assert.strictEqual(assembler.handleUnload(g.service, [SHIP, [MODULE], SHIP], g.session), true);
   assert.strictEqual(g.items.get(BPC_FEW).flagID, 199);
   assert.strictEqual(assembler.loadedMap().size, 0);
+});
+
+test("with Reverie's Data, a blueprint loaded from the hangar is unloaded into Data Storage", () => {
+  const g = makeGame();
+  const assembler = freshAssembler();
+  const HANGAR_PLACE = 60000361;
+  g.put({ itemID: 800030, typeID: AMMO_BP, groupID: 166, categoryID: 9, locationID: HANGAR_PLACE, flagID: 4, singleton: 2 });
+  g.bpState.set(800030, { materialEfficiency: 0, timeEfficiency: 0, original: false, runsRemaining: 3 });
+  assembler.handleLoad(g.service, [SHIP, [MODULE], [800030], HANGAR_PLACE], g.session);
+  assert.strictEqual(g.items.get(800030).flagID, 152);
+  // Without the data service the blueprint goes to the cargo hold, as before.
+  assert.strictEqual(assembler.returnFlagOf(assembler.loadedMap().get(MODULE), g.items.get(800030)), 5);
+  g.uses.data = { flag: 199, isData: (item) => Number(item && item.categoryID) === 9 };
+  try {
+    assert.strictEqual(assembler.handleUnload(g.service, [SHIP, [MODULE], SHIP], g.session), true);
+    assert.strictEqual(g.items.get(800030).locationID, SHIP);
+    assert.strictEqual(g.items.get(800030).flagID, 199);
+  } finally {
+    delete g.uses.data;
+  }
 });
 
 test("a blueprint for another kind is refused", () => {

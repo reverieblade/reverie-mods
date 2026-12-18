@@ -179,9 +179,15 @@ const kindOfItem = (item) => (item ? catalog.kindOf(item.typeID) : null);
 
 // Where an unloaded blueprint goes: the bay it was loaded from, when that was on this ship, else
 // the cargo hold.
-function returnFlagOf(record) {
+function returnFlagOf(record, item) {
   const flag = toInt(record.fromFlag);
   if (toInt(record.fromLocationID) === toInt(record.shipID) && flag > 0 && flag !== LOADED_FLAG && !game.isFittedFlag(flag)) return flag;
+  // With Reverie's Data installed a blueprint is data, which a ship carries in Data Storage and
+  // in no other hold. One loaded from the hangar or from a data chip goes there.
+  const data = game.use("data", "1");
+  try {
+    if (data && toInt(data.flag) > 0 && data.isData(item)) return toInt(data.flag);
+  } catch (_) { /* the cargo hold below */ }
   return CARGO_FLAG;
 }
 
@@ -193,7 +199,7 @@ function returnBlueprint(moduleID, record, session, why) {
   const item = game.findItem(record.blueprintItemID);
   if (!item || toInt(item.locationID) !== toInt(record.shipID) || toInt(item.flagID) !== LOADED_FLAG) return 0;
   const store = game.itemStore();
-  let flag = returnFlagOf(record);
+  let flag = returnFlagOf(record, item);
   // A blueprint takes 0.01 m3 and came from this ship, so it goes back even to a full bay.
   let moved = store.moveItemToLocation(item.itemID, record.shipID, flag);
   if ((!moved || !moved.success) && flag !== CARGO_FLAG) {

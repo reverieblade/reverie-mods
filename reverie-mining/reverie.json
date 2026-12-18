@@ -1,0 +1,18 @@
+{
+  "reverieVersion": 1,
+  "id": "reverie-mining",
+  "processes": ["game"],
+  "claims": {
+    "types": [[974000, 974099]],
+    "groups": [990056],
+    "marketGroups": [990127],
+    "messages": [[9743000, 9743999]],
+    "icons": [2645, 2646, 2647, 2648, 2649, 2650, 2651, 2652, 2653, 2655, 2656, 2657, 2658, 2659, 2660,
+      1462, 2223, 2336, 2337, 2339, 2971, 3299, 3626, 3752, 21560, 21563, 21572, 21573, 21593, 25849]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/mining.py"]
+  },
+  "purge": "purge.js"
+}

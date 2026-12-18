@@ -289,22 +289,24 @@ function isRefineryInSpace(item) {
 // The distances are the runtime's own minimums.
 const LAUNCH_REFUSALS = Object.freeze({
   MOBILE_DEPOT_TOO_CLOSE_TO_STATION_OR_STARGATE: (name) => `You cannot launch the ${name} within 50 km of a station or stargate.`,
-  MOBILE_DEPOT_TOO_CLOSE_TO_DEPOT: (name) => `You cannot launch the ${name} within 6 km of another Mobile Depot or ${name}.`,
+  MOBILE_DEPOT_TOO_CLOSE_TO_DEPOT: (name) => `You cannot launch the ${name} within 6 km of a Mobile Depot.`,
   MOBILE_DEPOT_TOO_CLOSE_TO_CONTROL_TOWER: (name) => `You cannot launch the ${name} within 40 km of a control tower.`,
   MOBILE_DEPOT_DEPLOYMENT_BLOCKED: (name) => `Something nearby is keeping the ${name} from being launched here.`,
   MOBILE_DEPOT_DEPLOY_POSITION_UNAVAILABLE: (name) => `The ${name} could not be launched from where your ship is now.`,
   ITEM_NOT_IN_SHIP_CARGO: (name) => `The ${name} has to be in your ship's cargo hold before it can be launched.`,
 });
 
-// -> the sentence for a refused launch of a refinery, or "" when the item is not one or the code
+// -> the sentence for a refused launch of a deployable, or "" when the item is not one or the code
 // has no sentence here.
 function launchRefusal(itemID, errorMsg) {
   const say = LAUNCH_REFUSALS[String(errorMsg || "")];
   if (!say) return "";
   let item = null;
   try { item = itemStore().findItemById(toInt(itemID)); } catch (_) { return ""; }
-  if (!item || !REFINERY_TYPE_IDS.has(toInt(item.typeID))) return "";
-  return say(REFINERY_NAME);
+  // Every deployable of the mod, the planetary ones too, is told why by its own name.
+  const deployable = item ? DEPLOYABLES.find((row) => row.typeID === toInt(item.typeID)) : null;
+  if (!deployable) return "";
+  return say(deployable.name);
 }
 
 function scan(now, force = false) {
@@ -729,5 +731,12 @@ module.exports = {
   view, setRunning, Refusal, launchRefusal,
   refinableProfile, yieldFor, fuelValues,
   ISOTOPE_TYPE_IDS, REFINERY_TYPE_IDS,
+  // The fuel, owner and item helpers the planetary deployables share (lib/planetary.js).
+  shared: {
+    fuelValues, fuelStacksOf, fuelHeld, burnFuel, shipFuel, isotopeGJ,
+    sessionOf, tell, syncChanges, changesOf, contentsByType,
+    typeOf, typeName, unitVolume, quantityOf,
+    itemStore: () => itemStore(), depots: () => depots(), game: (target) => game(target), warn,
+  },
   _shared: shared,
 };

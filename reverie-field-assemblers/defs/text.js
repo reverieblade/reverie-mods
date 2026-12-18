@@ -82,4 +82,72 @@ const refinery = (withShipFuel = false) => [
 ].join("\n");
 const REFINERY = refinery(false);
 
-module.exports = { assembler, centrifuge, reprocessor, processingBay, refinery, REFINERY };
+// The planetary deployables (catalog.js DEPLOYABLES, key "planetary"), one opening paragraph each.
+const PLANETARY_OPENINGS = Object.freeze({
+  basic: (fuel) => `When CONCORD retired the old starbase arrays, engineers of the Thukker Tribe bought up the hulls of the reprocessing arrays left behind and refitted them to process the raw planetary resources that prospectors now refine out of asteroid ore and ice. The Mobile Planetary Refinery does the work of a colony's basic industry facility in open space, and its owner only has to choose which schematic it runs. Once it has been deployed and has completed its activation process, the refinery draws raw resources from its own cargo bay one cycle at a time and processes them into basic commodities, burning ${fuel} from the same bay while it works.`,
+  advanced: (fuel) => `The Thukker Tribe gave the hulls of the retired starbase reactor arrays the same treatment as the reprocessing arrays, and the Mobile Planetary Factory that came of the work does everything a colony's advanced industry facility can do. Its owner chooses a schematic, and once it has been deployed and has completed its activation process, the factory draws basic or refined commodities from its own cargo bay one cycle at a time and combines them into refined or specialized commodities, burning ${fuel} from the same bay while it works.`,
+  hightech: (fuel) => `The Mobile High-Tech Assembly Plant is built inside the hull of a retired equipment assembly array, which Thukker engineers fitted with the clean rooms and precision tooling of a colony's high-tech production plant so that caravans could assemble the most valuable planetary goods far from any world. Its owner chooses a schematic, and once it has been deployed and has completed its activation process, the plant draws specialized commodities from its own cargo bay one cycle at a time and assembles them into advanced commodities, burning ${fuel} from the same bay while it works.`,
+});
+
+function planetary(kind, { withShipFuel = false } = {}) {
+  const fuel = withShipFuel ? "isotopes or ship fuel" : "isotopes";
+  const name = kind.name.replace(/^Mobile /, "").toLowerCase();
+  return [
+    PLANETARY_OPENINGS[kind.facility](fuel),
+    "",
+    "Runs one planetary schematic at a time, chosen in the structure's own window, and needs no blueprint.",
+    "Each cycle takes as long as it would in a planetary colony, and the inputs are taken from the cargo bay when the cycle ends.",
+    withShipFuel
+      ? "Burns isotopes of any kind or ship fuel from its cargo bay while it works, and will not run without either."
+      : "Burns isotopes of any kind from its cargo bay while it works, and will not run without them.",
+    "",
+    `Once launched into space a ${name} takes one minute to activate, during which time it is extremely vulnerable to attack. If a fully activated ${name} with high shields comes under attack, it will enter a 48 hour reinforcement period once damaged below 25% shield hitpoints, and it stops working until the reinforcement ends.`,
+    "",
+    `May not be deployed within 6km of another Mobile Depot or ${kind.name}, 50km of Stargates, Stations or Upwell Structures, 40km of a Starbase, or within 75km of a Moon Mining Beacon.`,
+    "",
+    "Automatically decays if abandoned for thirty days.",
+  ].join("\n");
+}
+
+// The manufacturing deployables (catalog.js DEPLOYABLES, key "industry"), by role.
+const INDUSTRY_TEXT = Object.freeze({
+  plant: {
+    opening: (fuel) => `When CONCORD retired the old starbase arrays, engineers of the Thukker Tribe stripped the assembly lines out of the equipment assembly arrays and rebuilt them inside the hulls of corporate hangar arrays, and caravans now anchor the Mobile Manufacturing Plant wherever they need modules, ammunition and supplies made on the spot. The plant can manufacture anything an equipment assembly array could, although it cannot build ships. Once it has been deployed and has completed its activation process, the plant works from a blueprint kept in its own cargo bay, takes each run's materials from the same bay and places the finished products beside them, burning ${fuel} while it works.`,
+    rules: [
+      "Manufactures from one blueprint at a time, chosen in the structure's own window, and cannot build ships.",
+      "The blueprint stays in the cargo bay, and a blueprint copy loses one run for each run completed.",
+      "Each run takes longer than it would in a station, and its materials are taken from the cargo bay when the run ends.",
+    ],
+  },
+  shipyard: {
+    opening: (fuel) => `Thukker engineers built the Mobile Shipyard from the gantries of the retired ship assembly arrays so that a capsuleer could raise a new ship far from any station, a little at a time and with whatever materials could be hauled out to it. Its owner chooses a ship blueprint kept in the yard's cargo bay, and once the yard has been deployed and has completed its activation process, the new hull takes shape beside it as the work goes on. The yard takes each material from its cargo bay as the construction reaches it and burns ${fuel} while it works, so a ship can be built up over many trips, and when the hull is complete the yard launches the finished ship into space beside it, ready for its owner to board.`,
+    rules: [
+      "Builds one ship at a time from a blueprint chosen in the structure's own window, and cannot build capital ships.",
+      "The blueprint stays in the cargo bay, and a blueprint copy loses one run for each ship completed.",
+      "Construction continues for as long as the yard has fuel and materials, and a ship under construction waits when the cargo bay runs short of either.",
+      "Materials already worked into an unfinished ship are returned to the cargo bay if the yard is given another blueprint or is scooped.",
+    ],
+  },
+});
+
+function industry(kind, { withShipFuel = false } = {}) {
+  const fuel = withShipFuel ? "isotopes or ship fuel" : "isotopes";
+  const name = kind.name.replace(/^Mobile /, "").toLowerCase();
+  const role = INDUSTRY_TEXT[kind.role];
+  return [
+    role.opening(fuel),
+    "",
+    ...role.rules,
+    withShipFuel
+      ? "Burns isotopes of any kind or ship fuel from its cargo bay while it works, and will not run without either."
+      : "Burns isotopes of any kind from its cargo bay while it works, and will not run without them.",
+    "",
+    `Once launched into space a ${name} takes one minute to activate, during which time it is extremely vulnerable to attack. If a fully activated ${name} with high shields comes under attack, it will enter a 48 hour reinforcement period once damaged below 25% shield hitpoints, and it stops working until the reinforcement ends.`,
+    "",
+    `May not be deployed within 6km of another Mobile Depot or ${kind.name}, 50km of Stargates, Stations or Upwell Structures, 40km of a Starbase, or within 75km of a Moon Mining Beacon.`,
+    "",
+    "Automatically decays if abandoned for thirty days.",
+  ].join("\n");
+}
+
+module.exports = { assembler, centrifuge, reprocessor, processingBay, refinery, REFINERY, planetary, industry };
