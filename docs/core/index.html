@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie Core</title>
+<meta name="description" content="Reverie Core is the framework every Reverie mod for EveJS runs on. What it does for players, and a guide for modders who want to build their own mod on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body><link rel="stylesheet" href="../nav.css"><nav class="rn-bar" aria-label="Reverie mods"><div class="rn-in"><a class="rn-home" href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z"/></svg> All Reverie mods</a></div></nav><script src="../nav.js" defer></script>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie Core</h1>
+  <div class="lede">
+    <p>Reverie Core is the framework every Reverie mod runs on. It loads your mods in the right order, lets them change the game without overwriting each other, and puts their items on the market.</p>
+    <p>Any modder can build on it too. Core handles patching, new items, load order and live reloads, so you can spend your time on the mod itself.</p>
+  </div>
+  <p class="go"><a class="btn" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.3/reverie-core-0.6.3.zip">Download 0.6.3</a> <a class="btn quiet" href="#modders">Build a mod</a></p>
+</header>
+
+<section class="stack">
+  <h2>What Core does</h2>
+  <ul class="under">
+    <li><b>Load order</b><span>Each mod loads after the mods it needs. If one is missing, Core leaves that mod out and tells you why.</span></li>
+    <li><b>Clash checks</b><span>Every mod lists the item IDs it uses. Core reports an error when two mods claim the same one.</span></li>
+    <li><b>One item list</b><span>The new items from all your mods are combined into one set, which Reverie Client Data writes into your EVE client.</span></li>
+    <li><b>Market stock</b><span>Core writes the NPC stock and buy orders of every mod, and takes them out again when a mod is disabled or removed.</span></li>
+    <li><b>Blueprints in every region</b><span>NPC stations sell every Tech I blueprint, at one station in each region.</span></li>
+    <li><b>Reprocessing</b><span>Modules, charges and deployables which mods add reprocess into the materials of their blueprint.</span></li>
+    <li><b>EveJS updates</b><span>When an EveJS update replaces a file a mod had changed, Core puts the change back the next time the server starts.</span></li>
+    <li><b>Fullscreen</b><span>The client fills your display in Fullscreen at any resolution.</span></li>
+  </ul>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close the EVE client and stop the server.</li>
+      <li>In the EveJS Launcher, open "Mods", choose "Add ZIP" and add Reverie Core before any other Reverie mod.</li>
+      <li>Add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> next. Mods with new items need it.</li>
+      <li>Add the <a href="../index.html#ships">mods you want</a>, enable them all and choose "Apply &amp; Restart".</li>
+    </ol>
+    <p class="note">You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later. Core runs on the Native and Docker backends.</p>
+  </div>
+  <div class="stack">
+    <h2>Settings</h2>
+    <p>Core has one setting, under "Configure" in the launcher.</p>
+    <ul class="plain">
+      <li><b>Tech I blueprints on sale in every region</b> is on by default. Turn it off and Core takes that stock out of the market again. No restart is needed.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="modders">
+  <h2>Build a mod on Core</h2>
+  <div class="prose stack">
+    <p>A Core mod is a folder in <code>mods/</code> with a few small files. It's written in JavaScript, and it changes the server by wrapping the game's own functions, so you don't edit game files.</p>
+    <p>All of the code is on <a href="https://github.com/reverieblade/reverie-mods">GitHub</a> under the GNU AGPL version 3, and every Reverie mod is a working example. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-spawns">Spawn Rules</a> is the smallest.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Your first mod</h2>
+  <p class="prose">This mod writes a line in the server log when a pilot lands at an asteroid belt. Make a folder called <code>mods/belt-greeter</code> and add these five files.</p>
+  <figure class="code"><figcaption>evejs-launcher.mod.json</figcaption><pre tabindex="0"><code>{
+  "schemaVersion": 3,
+  "id": "belt-greeter",
+  "displayName": "Belt Greeter",
+  "version": "0.1.0",
+  "description": "Writes a line in the server log when a pilot lands at an asteroid belt.",
+  "kind": "loader",
+  "supportedBackends": ["native", "docker"],
+  "requires": ["reverie-core"],
+  "loadAfter": ["reverie-core"],
+  "activation": { "strategy": "loader_rename" },
+  "restart": "game_server",
+  "launcherApi": {
+    "version": 1,
+    "minLauncherVersion": "1.0.74",
+    "helper": { "runtime": "node", "path": "helper.js" },
+    "capabilities": ["install", "verify", "recover", "prepare_disable", "prepare_remove", "prepare_server_start"]
+  }
+}</code></pre></figure>
+  <div class="cols">
+    <figure class="code"><figcaption>reverie.json</figcaption><pre tabindex="0"><code>{
+  "reverieVersion": 1,
+  "id": "belt-greeter",
+  "processes": ["game"]
+}</code></pre></figure>
+    <div class="stack">
+    <figure class="code"><figcaption>loader.js.disabled</figcaption><pre tabindex="0"><code>require("../reverie-core/register")(__dirname);</code></pre></figure>
+    <figure class="code"><figcaption>helper.js</figcaption><pre tabindex="0"><code>require("../reverie-core/helper").main(__dirname);</code></pre></figure>
+    </div>
+  </div>
+  <figure class="code"><figcaption>server/index.js</figcaption><pre tabindex="0"><code>"use strict";
+
+function patches(api) {
+  api.patch("space/npc/beltRatRuntime", "maybeSpawnForSessionArrival", {
+    prefix(ctx, args) {
+      const scene = args[0];
+      api.log.info(`a pilot landed at a belt in system ${scene.systemID}`);
+    },
+  });
+}
+
+function init(api) {
+  api.log.info("ready");
+}
+
+function dispose(api) {
+  api.log.info("stopped");
+}
+
+module.exports = { patches, init, dispose };</code></pre></figure>
+  <p class="prose">Then turn it on from the EveJS folder, check it, and start the server from the launcher.</p>
+  <figure class="code"><figcaption>Command line</figcaption><pre tabindex="0"><code>node mods/reverie-core/cli.js enable belt-greeter&#10;node mods/reverie-core/cli.js check</code></pre></figure>
+  <p class="prose">When you change the code, <code>node mods/reverie-core/cli.js reload belt-greeter</code> loads it into the running server without a restart.</p>
+</section>
+
+<section class="stack">
+  <h2>How a mod runs</h2>
+  <p class="prose"><code>server/index.js</code> can export three functions, and each one gets the same <code>api</code> object. The file shouldn't do anything else when it loads, because <code>check</code> reads it without the game running.</p>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Function</th><th>When it runs</th></tr></thead>
+      <tbody>
+        <tr><td><code>patches(api)</code></td><td>Before the game loads. Declare your patches here.</td></tr>
+        <tr><td><code>init(api)</code></td><td>Once the world has started. Game modules are safe to use from here on.</td></tr>
+        <tr><td><code>dispose(api)</code></td><td>Before a live reload, or when the mod is disabled and reloaded. Stop your timers and undo anything Core didn't set up for you.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">If a mod throws an error in <code>patches</code> or <code>init</code>, Core turns off that mod and carries on with the others.</p>
+</section>
+
+<section class="stack">
+  <h2>The api object</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Call</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>api.patch(file, name, { prefix, postfix })</code></td><td>Runs your code before or after a game function. Many mods can patch the same one. Add <code>async: true</code> if your postfix needs the result of a promise.</td></tr>
+        <tr><td><code>api.skip(value)</code></td><td>Return this from a prefix to answer in place of the game function.</td></tr>
+        <tr><td><code>api.replace(file, name, fn)</code></td><td>Replaces a game function. Only one mod can replace each function, so use a patch where you can.</td></tr>
+        <tr><td><code>api.require(file)</code></td><td>Gets one of the game's modules, by its path under <code>server/src</code>. Call it where you need it, so you always get the current version.</td></tr>
+        <tr><td><code>api.provide(name, version, object)</code></td><td>Offers a service to other mods.</td></tr>
+        <tr><td><code>api.when(name, version, fn)</code></td><td>Runs your function when another mod's service is available. Return a cleanup function for when it goes away.</td></tr>
+        <tr><td><code>api.use(name, version)</code></td><td>Gets a service straight away, or <code>null</code> if no mod offers it.</td></tr>
+        <tr><td><code>api.hooks.on(name, fn)</code></td><td>Listens on a named hook, such as <code>holds.changed</code>.</td></tr>
+        <tr><td><code>api.mods.has(id)</code></td><td>Tells you whether another mod is running.</td></tr>
+        <tr><td><code>api.stateDir()</code></td><td>Gives your mod a folder of its own for saved files, under EveJS's local data.</td></tr>
+        <tr><td><code>api.log.info(text)</code></td><td>Writes to the server log with your mod's name. There's also <code>warn</code> and <code>error</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Adding items</h2>
+  <div class="prose stack">
+    <p>New items, blueprints, icons and names go in a type layer. It's a file which exports <code>build(ctx)</code> and returns plain data. Core gives that data to the server, and Reverie Client Data writes it into the client, so both always agree.</p>
+    <p>Name the file in <code>reverie.json</code>, and claim every ID you use.</p>
+  </div>
+  <figure class="code"><figcaption>reverie.json</figcaption><pre tabindex="0"><code>{
+  "reverieVersion": 1,
+  "id": "my-mod",
+  "processes": ["game"],
+  "claims": {
+    "types": [[970000, 970099]],
+    "messages": [[9790000, 9790099]]
+  },
+  "client": {
+    "layer": "defs/layer.js",
+    "scripts": ["client/scripts/my_mod.py"]
+  }
+}</code></pre></figure>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>A layer can return</th><th>For</th></tr></thead>
+      <tbody>
+        <tr><td><code>types</code>, <code>typeEdits</code></td><td>New items, copied from one the game has, and changes to the game's own items. List the items you change in <code>edits.types</code>.</td></tr>
+        <tr><td><code>groups</code>, <code>marketGroups</code></td><td>New item groups and market groups</td></tr>
+        <tr><td><code>attributes</code>, <code>effects</code></td><td>New attributes and effects for modules</td></tr>
+        <tr><td><code>blueprints</code>, <code>blueprintEdits</code></td><td>New blueprints, and changes to existing ones</td></tr>
+        <tr><td><code>messages</code>, <code>icons</code></td><td>Names, descriptions and 64 by 64 PNG icons</td></tr>
+        <tr><td><code>materials</code></td><td>What an item reprocesses into. Leave it out and Core works it out from the blueprint.</td></tr>
+        <tr><td><code>marketStock</code>, <code>marketBids</code></td><td>What NPC stations sell and buy</td></tr>
+        <tr><td><code>clientData</code></td><td>Data for your in-game scripts</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose stack">
+    <p>Client scripts are optional. They're Python files which Core sends to the EVE client at login, for windows, menus and effects. A changed script needs a server restart.</p>
+    <p>The full list of fields is at the top of <a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-core/client/compose.js">compose.js</a>, and the <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-holds/test/fixtures/reverie-specimen">Specimen Bay test mod</a> is a small, complete layer you can copy.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>IDs already in use</h2>
+  <p class="prose">Pick IDs outside these ranges so your mod can run beside the Reverie mods. <code>check</code> will report any overlap with the mods you have enabled.</p>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Kind</th><th>Used by Reverie mods</th></tr></thead>
+      <tbody>
+        <tr><td>Types</td><td>974000 to 974099, 976000 to 988999, 991000 to 995502 and 997000 to 997999</td></tr>
+        <tr><td>Groups</td><td>990050 to 990061</td></tr>
+        <tr><td>Market groups</td><td>990100 to 990164</td></tr>
+        <tr><td>Attributes</td><td>7900 to 7941</td></tr>
+        <tr><td>Effects</td><td>13900 to 13920</td></tr>
+        <tr><td>Messages</td><td>9710000 to 9743999</td></tr>
+        <tr><td>Inventory flags</td><td>199</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">These ranges are rounded out to leave room for updates. Icon IDs are spread out, so look at the <code>claims</code> in each mod's <code>reverie.json</code> before you pick one.</p>
+</section>
+
+<section class="stack">
+  <h2>Working with other mods</h2>
+  <p class="prose">Several Reverie mods offer a service you can build on. Use <code>api.when</code> and your mod will work whether the other one is installed or not.</p>
+  <figure class="code"><figcaption>server/index.js</figcaption><pre tabindex="0"><code>function init(api) {
+  api.when("holds", "1", (holds) => {
+    // Holds and Bays is running. Use its service here.
+    return () => { /* It went away. Clean up here. */ };
+  });
+}</code></pre></figure>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Service</th><th>Version</th><th>Mod</th></tr></thead>
+      <tbody>
+        <tr><td><code>holds</code></td><td>1.1.0</td><td><a href="../holds/index.html">Holds and Bays</a></td></tr>
+        <tr><td><code>salvage</code></td><td>1.3.0</td><td><a href="../salvage/index.html">Salvage and Reclamation</a></td></tr>
+        <tr><td><code>field-modules</code></td><td>1.1.0</td><td><a href="../field-assemblers/index.html">Field Assemblers and Deployables</a></td></tr>
+        <tr><td><code>field-ammo</code></td><td>1.0.0</td><td><a href="../field-ammo/index.html">Field Ammunition</a></td></tr>
+        <tr><td><code>ship-fuel</code></td><td>1.0.0</td><td><a href="../ship-fuel/index.html">Ship Fuel</a></td></tr>
+        <tr><td><code>mining-traces</code></td><td>2.0.0</td><td><a href="../mining/index.html">Mining</a></td></tr>
+        <tr><td><code>missile-rework</code></td><td>1.0.0</td><td><a href="../missile-rework/index.html">Missile Rework</a></td></tr>
+        <tr><td><code>data</code></td><td>1.0.0</td><td><a href="../data/index.html">Data</a></td></tr>
+        <tr><td><code>exploration</code></td><td>1.0.0</td><td><a href="../exploration/index.html">Exploration</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose">Holds and Bays has a <a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-holds/GUIDE.md">modder's guide</a> of its own, which shows how to give your modules and ships special holds and take materials from them.</p>
+</section>
+
+<section class="stack">
+  <h2>Command line</h2>
+  <p class="prose">Run these from the EveJS folder as <code>node mods/reverie-core/cli.js</code> and the command.</p>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>list</code></td><td>Shows every mod, and whether it loads</td></tr>
+        <tr><td><code>enable &lt;id&gt;</code>, <code>disable &lt;id&gt;</code></td><td>Turns a mod on or off</td></tr>
+        <tr><td><code>check</code></td><td>Looks for problems with load order, IDs, patches and file edits</td></tr>
+        <tr><td><code>reload &lt;id&gt;</code></td><td>Reloads a mod in the running server</td></tr>
+        <tr><td><code>status</code></td><td>Shows what the server loaded, with any errors</td></tr>
+        <tr><td><code>order</code>, <code>move &lt;id&gt; &lt;n&gt;</code></td><td>Shows or changes the load order</td></tr>
+        <tr><td><code>client status</code>, <code>client apply</code></td><td>Checks the EVE client for your items, or writes them into it</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="support">
+  <h2>Share what you're building</h2>
+  <p class="prose">If you're making a mod on Core, or something here isn't clear, please post in the discussions on GitHub.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Open the discussions</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<nav class="rn-more" aria-label="More mods"><a href="../index.html">See all Reverie mods</a></nav>
+<footer>Reverie Core is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>

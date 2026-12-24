@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="home.css?v=2">
+<link rel="stylesheet" href="home.css?v=3">
 </head>
 <body>
 <header class="hero">
@@ -25,7 +25,7 @@
 
 <nav class="jump" aria-label="Sections">
   <ul>
-    <li><a href="#base">Core and Client Data</a></li>
+    <li><a href="#core">Reverie Core</a></li>
     <li><a href="#ships">Ships and crew</a></li>
     <li><a href="#industry">Mining and industry</a></li>
     <li><a href="#combat">Combat</a></li>
@@ -36,20 +36,24 @@
 </nav>
 
 <main>
-  <section id="base">
-    <h2>Install these two first</h2>
-    <ul class="base">
-      <li class="card">
-        <h3><a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core</a></h3>
-        <p>Every Reverie mod runs on Core. Core loads your mods in order, stops two of them from claiming the same item, and puts their modules and blueprints on the market. NPC stations also sell every Tech I blueprint, at one station in each region.</p>
-        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.3/reverie-core-0.6.3.zip" aria-label="Download Reverie Core 0.6.3">Download 0.6.3</a>
-      </li>
-      <li class="card">
-        <h3><a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-client/README.md">Reverie Client Data</a></h3>
-        <p>Client Data adds the new items, names, icons and blueprints from your mods to your EVE client. The new modules stay switched off without it. When you disable or remove it, your client gets its own files back.</p>
-        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.4/reverie-client-0.1.4.zip" aria-label="Download Reverie Client Data 0.1.4">Download 0.1.4</a>
-      </li>
-    </ul>
+  <section id="core">
+    <div class="feature">
+      <div class="say">
+        <h2>It all runs on Reverie Core</h2>
+        <p>Core is the framework behind every mod here. It loads them in the right order, lets them change the game without overwriting each other, and puts their modules and blueprints on the market.</p>
+        <p>It's also open to other modders. You can use Core to patch the game, add your own items and connect to the other Reverie mods.</p>
+        <p class="go"><a class="btn" href="core/index.html">About Reverie Core</a> <a class="btn quiet" href="core/index.html#modders">Build a mod on Core</a></p>
+      </div>
+      <ul class="base">
+        <li class="card">
+          <h3>Install these two first</h3>
+          <p><b>Reverie Core</b> is needed by every mod.</p>
+          <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.3/reverie-core-0.6.3.zip" aria-label="Download Reverie Core 0.6.3">Download Core 0.6.3</a>
+          <p><b>Reverie Client Data</b> adds the new items, names and icons to your EVE client. The new modules stay switched off without it.</p>
+          <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.4/reverie-client-0.1.4.zip" aria-label="Download Reverie Client Data 0.1.4">Download Client Data 0.1.4</a>
+        </li>
+      </ul>
+    </div>
   </section>
 
   <section id="ships">
@@ -170,7 +174,8 @@
     <h2>About the developer</h2>
     <p>I'm Reverieblade. I've been making games for over 10 years with my studio, <a href="https://illusoryworld.itch.io/">Illusory World</a>, and I also make mods for EveJS.</p>
     <p>My mods add new things to do in mining, salvage, exploration and manufacturing, and more ways to customize your ships, ammunition and crew. You can install only the ones you want, and many of them work together.</p>
-    <p>They're all free and open source. If you'd like to support my work, you can do that on Ko-fi.</p>
+    <p>I started making them because I wanted more to find, build and customize in EveJS. I hope they give you new reasons to keep playing, and that Reverie Core helps other modders make their own.</p>
+    <p>They're all free and open source. If you'd like to support my work, you can do that on Ko-fi. Thank you for your continued support!</p>
     <p class="go"><a class="btn" href="https://ko-fi.com/reverieblade">Support me on Ko-fi</a></p>
   </section>
 </main>

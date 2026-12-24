@@ -1,6 +1,7 @@
 // The "Other mods" menu on every article. A new article needs one line here.
 (function () {
   var mods = [
+    ["core", "Reverie Core"],
     ["holds", "Holds and Bays"],
     ["modifications", "Field Modifications"],
     ["ship-fuel", "Ship Fuel"],
