@@ -53,8 +53,9 @@ h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
 .base .card { background: var(--plate); border: 1px solid var(--line); padding: 1.3rem 1.5rem 0.8rem; }
 .base .card:hover { border-color: var(--pink); }
 .base h3 { margin: 0; }
-#install { gap: 1.1rem; }
-#install > p, #install ol { max-width: 68ch; margin: 0; color: var(--soft); }
+#install, #about { gap: 1.1rem; }
+#install > p, #about > p, #install ol { max-width: 68ch; margin: 0; color: var(--soft); }
+#about { border-top: 1px solid var(--line); padding-top: 3rem; }
 #install ol { padding-left: 1.4rem; display: grid; gap: 0.5rem; }
 #install ol li::marker { color: var(--pink); font-weight: 600; }
 footer { padding: 1.5rem var(--pad) 3rem; max-width: calc(1280px + 10vw); margin: 0 auto; color: var(--muted); font-size: 0.88rem; }
