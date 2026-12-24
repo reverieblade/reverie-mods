@@ -1,0 +1,23 @@
+/* The bar at the top of every article, and the link above its footer. */
+html { scroll-padding-top: 4.5rem; }
+.rn-bar { position: sticky; top: 0; z-index: 50; margin: 0 calc(-1 * var(--rn-pad, max(5vw, 16px))) 2rem; padding: 0 var(--rn-pad, max(5vw, 16px));
+  background: #0b0e12f2; border-bottom: 1px solid #222b37; font: 500 0.95rem/1.3 "IBM Plex Sans", system-ui, sans-serif; }
+.rn-in { max-width: 1120px; margin: 0 auto; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.rn-bar a, .rn-bar summary, .rn-more a { color: #d8dde4; text-decoration: none; }
+.rn-home { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 600; }
+.rn-home svg { width: 18px; height: 18px; fill: #ff8fba; flex: none; }
+.rn-bar a:hover, .rn-bar summary:hover { color: #ff8fba; }
+.rn-bar a:focus-visible, .rn-bar summary:focus-visible, .rn-more a:focus-visible { outline: 2px solid #ff8fba; outline-offset: 3px; }
+.rn-menu { position: relative; }
+.rn-menu summary { min-height: 44px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; list-style: none; }
+.rn-menu summary::-webkit-details-marker { display: none; }
+.rn-menu summary::after { content: ""; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.rn-menu ul { position: absolute; right: 0; top: 100%; margin: 0; padding: 0.4rem 0; width: max-content; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 80px); overflow-y: auto; list-style: none; background: #121821; border: 1px solid #222b37; box-shadow: 0 12px 32px #0009; }
+.rn-menu li { margin: 0; padding: 0; border: 0; }
+.rn-menu li a { display: flex; align-items: center; min-height: 40px; padding: 0 1.1rem; }
+.rn-menu li a:hover { background: #1a2330; }
+.rn-menu [aria-current] { color: #8b95a4; }
+.rn-more a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.3rem; border: 1px solid #3a475a; font: 600 1rem "IBM Plex Sans", system-ui, sans-serif; }
+.rn-more a:hover { border-color: #ff8fba; color: #ff8fba; }
+@media (min-width: 821px) { .step > .stack { top: 4.75rem !important; } }

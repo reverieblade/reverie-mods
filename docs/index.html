@@ -1,15 +1,170 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reverie mods for EveJS</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:1000px;margin:auto;padding:24px}ul{list-style:none;padding:0;display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}a{color:inherit}img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}span{font-weight:600}</style></head>
-<body><h1>Reverie mods for EveJS</h1><p><a href="https://github.com/reverieblade/reverie-mods">Downloads and install steps on GitHub</a></p><ul>
-<li><a href="holds/index.html"><img src="holds/img/hero.jpg" alt="" loading="lazy"><span>Reverie&#39;s Holds and Bays</span></a></li>
-<li><a href="salvage/index.html"><img src="salvage/img/hero.jpg" alt="" loading="lazy"><span>Reverie&#39;s Salvage and Reclamation</span></a></li>
-<li><a href="modifications/index.html"><img src="modifications/img/keyart.jpg" alt="" loading="lazy"><span>Reverie&#39;s Field Modifications</span></a></li>
-<li><a href="wingmen/index.html"><img src="wingmen/img/hero.jpg" alt="" loading="lazy"><span>Reverie&#39;s Wingmen</span></a></li>
-<li><a href="ship-fuel/index.html"><img src="ship-fuel/img/hangar.jpg" alt="" loading="lazy"><span>Reverie&#39;s Ship Fuel</span></a></li>
-<li><a href="mining/index.html"><img src="mining/img/wolframite-belt.jpg" alt="" loading="lazy"><span>Reverie&#39;s Mining</span></a></li>
-<li><a href="field-assemblers/index.html"><img src="field-assemblers/img/yard-launched.jpg" alt="" loading="lazy"><span>Reverie&#39;s Field Assemblers and Deployables</span></a></li>
-<li><a href="field-ammo/index.html"><img src="field-ammo/img/volley.jpg" alt="" loading="lazy"><span>Reverie&#39;s Field Ammunition</span></a></li>
-<li><a href="missile-rework/index.html"><img src="missile-rework/img/volley.jpg" alt="" loading="lazy"><span>Reverie&#39;s Missile Rework</span></a></li>
-<li><a href="data/index.html"><img src="data/img/data-storage.jpg" alt="" loading="lazy"><span>Reverie&#39;s Data</span></a></li>
-<li><a href="exploration/index.html"><img src="exploration/img/art.jpg" alt="" loading="lazy"><span>Reverie&#39;s Exploration</span></a></li>
-</ul></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie mods for EveJS</title>
+<meta name="description" content="Mods for the EveJS server emulator which add holds, module upgrades, wingmen, mining, salvage, field manufacturing, ammunition design and exploration.">
+<meta property="og:title" content="Reverie mods for EveJS">
+<meta property="og:image" content="https://reverieblade.github.io/reverie-mods/cards/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header class="hero">
+  <img src="cards/hero.jpg" width="985" height="692" alt="The pink-haired heroine at a ship's console, looking out at a sun, planets and an asteroid belt">
+  <div class="intro">
+    <p class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z"/></svg> Reverie</p>
+    <h1>Mods for EveJS</h1>
+    <p>These mods give you new ways to fit, fly, mine, build, fight and explore in EveJS. You can use them together or pick the ones you like.</p>
+    <p class="go"><a class="btn" href="#ships">See the mods</a> <a class="btn quiet" href="#install">How to install</a></p>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Sections">
+  <ul>
+    <li><a href="#base">Core and Client Data</a></li>
+    <li><a href="#ships">Ships and crew</a></li>
+    <li><a href="#industry">Mining and industry</a></li>
+    <li><a href="#combat">Combat</a></li>
+    <li><a href="#exploration">Exploration and data</a></li>
+    <li><a href="#install">Installing</a></li>
+  </ul>
+</nav>
+
+<main>
+  <section id="base">
+    <h2>Install these two first</h2>
+    <ul class="base">
+      <li class="card">
+        <h3><a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core</a></h3>
+        <p>Every Reverie mod runs on Core. Core loads your mods in order, stops two of them from claiming the same item, and puts their modules and blueprints on the market. NPC stations also sell every Tech I blueprint, at one station in each region.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-core-v0.6.3/reverie-core-0.6.3.zip" aria-label="Download Reverie Core 0.6.3">Download 0.6.3</a>
+      </li>
+      <li class="card">
+        <h3><a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-client/README.md">Reverie Client Data</a></h3>
+        <p>Client Data adds the new items, names, icons and blueprints from your mods to your EVE client. The new modules stay switched off without it. When you disable or remove it, your client gets its own files back.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-client-v0.1.4/reverie-client-0.1.4.zip" aria-label="Download Reverie Client Data 0.1.4">Download 0.1.4</a>
+      </li>
+    </ul>
+  </section>
+
+  <section id="ships">
+    <h2>Ships and crew</h2>
+    <ul class="grid g2">
+      <li class="card" style="--c:#ee7a3e">
+        <div class="art"><img src="cards/holds.jpg" width="1040" height="585" loading="lazy" alt="The Holds and Bays artwork, with the heroine pointing at a ship that has mining, ammo and salvage holds"></div>
+        <h3><a href="holds/index.html">Holds and Bays</a></h3>
+        <p>Bay extensions give any ship special holds for ore, ammunition, salvage, fuel and more. You can mine in a battleship or haul planetary goods in a cruiser.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-holds-v0.2.5/reverie-holds-0.2.5.zip" aria-label="Download Holds and Bays 0.2.5">Download 0.2.5</a>
+      </li>
+      <li class="card" style="--c:#e0a63a">
+        <div class="art"><img src="cards/modifications.jpg" width="1040" height="585" loading="lazy" alt="The Field Modifications artwork, with the heroine holding a blueprint beside an autocannon"></div>
+        <h3><a href="modifications/index.html">Field Modifications</a></h3>
+        <p>Schematics let you upgrade your modules out in space with the salvage and loot from the wrecks around you. Each one changes a module by a fixed amount, usually improving one stat at the cost of another.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-modifications-v0.3.0/reverie-modifications-0.3.0.zip" aria-label="Download Field Modifications 0.3.0">Download 0.3.0</a>
+      </li>
+      <li class="card" style="--c:#ff9d47">
+        <div class="art"><img src="cards/ship-fuel.jpg" width="1040" height="585" loading="lazy" alt="An item hangar with isotopes, pressurized fuels and the other ship fuels"></div>
+        <h3><a href="ship-fuel/index.html">Ship Fuel</a></h3>
+        <p>Every ship gets a fuel bay and a reactor which burns fuel to recharge the capacitor. Better fuel recharges it faster, and your thrusters burn in the colour of the fuel.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-ship-fuel-v0.2.1/reverie-ship-fuel-0.2.1.zip" aria-label="Download Ship Fuel 0.2.1">Download 0.2.1</a>
+      </li>
+      <li class="card" style="--c:#b59cff">
+        <div class="art"><img src="cards/wingmen.jpg" width="1040" height="585" loading="lazy" alt="The Wingmen artwork, with the heroine and two of her pilots in a hangar"></div>
+        <h3><a href="wingmen/index.html">Wingmen</a></h3>
+        <p>You can hire bot pilots who live aboard your ship and fly the fitted ships in its Ship Maintenance Bay. They can fight, mine, loot and salvage with you.</p>
+        <p class="need">You need the Playerbots add-on.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-wingmen-v0.1.4/reverie-wingmen-0.1.4.zip" aria-label="Download Wingmen 0.1.4">Download 0.1.4</a>
+      </li>
+    </ul>
+  </section>
+
+  <section id="industry">
+    <h2>Mining and industry</h2>
+    <ul class="grid g3">
+      <li class="card" style="--c:#8ee0a8">
+        <div class="art"><img src="cards/mining.jpg" width="1040" height="585" loading="lazy" alt="A Wolframite asteroid covered in gold crystals"></div>
+        <h3><a href="mining/index.html">Mining</a></h3>
+        <p>Asteroids and ice hold thirty trace ores, which give you planetary materials without running a colony. Some belts hold a rich vein or a seam of moon ore.</p>
+        <p class="need">You need Holds and Bays.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-mining-v0.3.0/reverie-mining-0.3.0.zip" aria-label="Download Mining 0.3.0">Download 0.3.0</a>
+      </li>
+      <li class="card" style="--c:#ee7a3e">
+        <div class="art"><img src="cards/salvage.jpg" width="1040" height="585" loading="lazy" alt="A ship cutting a glowing wreck apart with a hull cutter"></div>
+        <h3><a href="salvage/index.html">Salvage and Reclamation</a></h3>
+        <p>You cut wrecks into panels of alloys with hull cutters, then take the panels apart with a salvager. Reclamation missiles salvage a wreck from a distance.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-salvage-v0.6.0/reverie-salvage-0.6.0.zip" aria-label="Download Salvage and Reclamation 0.6.0">Download 0.6.0</a>
+      </li>
+      <li class="card" style="--c:#ff9d47">
+        <div class="art"><img src="cards/field-assemblers.jpg" width="1040" height="585" loading="lazy" alt="A finished ship leaving a Mobile Shipyard"></div>
+        <h3><a href="field-assemblers/index.html">Field Assemblers and Deployables</a></h3>
+        <p>New modules build ammunition, drones and fuel in space, and deployables refine ore, run blueprints and build whole ships.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-assemblers-v0.3.0/reverie-field-assemblers-0.3.0.zip" aria-label="Download Field Assemblers and Deployables 0.3.0">Download 0.3.0</a>
+      </li>
+    </ul>
+  </section>
+
+  <section id="combat">
+    <h2>Combat</h2>
+    <ul class="grid g3">
+      <li class="card" style="--c:#6cc0ee">
+        <div class="art"><img src="cards/field-ammo.jpg" width="1040" height="585" loading="lazy" alt="A heavy missile design open in the Ammunition Workbench"></div>
+        <h3><a href="field-ammo/index.html">Field Ammunition</a></h3>
+        <p>You can design your own rounds, crystals and missiles at the Ammunition Workbench, one part for each slot, and build them in space.</p>
+        <p class="need">You need Field Assemblers and Deployables.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-field-ammo-v0.1.4/reverie-field-ammo-0.1.4.zip" aria-label="Download Field Ammunition 0.1.4">Download 0.1.4</a>
+      </li>
+      <li class="card" style="--c:#ff7350">
+        <div class="art"><img src="cards/missile-rework.jpg" width="1040" height="585" loading="lazy" alt="A missile in flight with a bright flare and a long ribbon behind it"></div>
+        <h3><a href="missile-rework/index.html">Missile Rework</a></h3>
+        <p>Missiles become heavy weapons. Launchers fire a quarter as often, each missile deals six times the damage, and its exhaust burns in the colour of that damage.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-missile-rework-v0.1.3/reverie-missile-rework-0.1.3.zip" aria-label="Download Missile Rework 0.1.3">Download 0.1.3</a>
+      </li>
+      <li class="card" style="--c:#ff7350">
+        <div class="art sec" aria-hidden="true"><i style="--c:#2c75e1">1.0</i><i style="--c:#399aeb">0.9</i><i style="--c:#4ecef8">0.8</i><i style="--c:#60daa3">0.7</i><i style="--c:#72e754">0.6</i><i style="--c:#f5ff83">0.5</i><i style="--c:#dc6c06">0.4</i><i style="--c:#ce440f">0.3</i><i style="--c:#bb1116">0.2</i><i style="--c:#731f1f">0.1</i><i style="--c:#8d3264">0.0</i></div>
+        <h3><a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-spawns/README.md">Spawn Rules</a></h3>
+        <p>The pirates in asteroid belts follow EVE's rules. The safest systems have none, high security has only frigates, and five regions get the pirates EVE has there.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-spawns-v0.1.0/reverie-spawns-0.1.0.zip" aria-label="Download Spawn Rules 0.1.0">Download 0.1.0</a>
+      </li>
+    </ul>
+  </section>
+
+  <section id="exploration">
+    <h2>Exploration and data</h2>
+    <ul class="grid g2">
+      <li class="card" style="--c:#6cc0ee">
+        <div class="art"><img src="cards/exploration.jpg" width="1040" height="585" loading="lazy" alt="The Exploration artwork, with the heroine at a cockpit console looking out at planets"></div>
+        <h3><a href="exploration/index.html">Exploration</a></h3>
+        <p>You can launch survey probes at planets, belts, ice fields, gas clouds, stars and whole systems. Each survey gives you a report for your Survey Log and data you can sell to NPC stations.</p>
+        <p class="need">You need Holds and Bays, and Data.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-exploration-v0.2.0/reverie-exploration-0.2.0.zip" aria-label="Download Exploration 0.2.0">Download 0.2.0</a>
+      </li>
+      <li class="card" style="--c:#6cc0ee">
+        <div class="art"><img src="cards/data.jpg" width="1040" height="585" loading="lazy" alt="The Inventory window with a Heron's Data Storage open"></div>
+        <h3><a href="data/index.html">Data</a></h3>
+        <p>Every ship gets Data Storage, a bay for blueprints, navigation logs, Sleeper and Triglavian records and other data. Data chips let you carry more, and NPC stations buy every kind.</p>
+        <p class="need">You need Holds and Bays.</p>
+        <a class="dl" href="https://github.com/reverieblade/reverie-mods/releases/download/reverie-data-v0.1.1/reverie-data-0.1.1.zip" aria-label="Download Data 0.1.1">Download 0.1.1</a>
+      </li>
+    </ul>
+  </section>
+
+  <section id="install">
+    <h2>Installing</h2>
+    <p>You need EveJS 261115.1 or 261130.2, and EveJS Launcher 1.0.74 or later.</p>
+    <ol>
+      <li>Download Reverie Core, Reverie Client Data and the mods you want.</li>
+      <li>Close the EVE client.</li>
+      <li>In the launcher, open "Mods" and choose "Add ZIP". Add Core first, then Client Data, then your other mods.</li>
+      <li>Enable the mods and choose "Apply &amp; Restart".</li>
+    </ol>
+    <p>If a mod needs another one, add the one it needs first. The <a href="https://github.com/reverieblade/reverie-mods#installing">full install guide</a> has the order for every mod, and covers Docker and EveJS updates.</p>
+    <p class="go"><a class="btn" href="https://github.com/reverieblade/reverie-mods/releases">All downloads</a> <a class="btn quiet" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review</a></p>
+  </section>
+</main>
+<footer>The Reverie mods are fan-made mods for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</body>
+</html>
