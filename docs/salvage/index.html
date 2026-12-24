@@ -144,7 +144,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <p class="lede">Reverie's Salvage and Reclamation is for pilots who want better salvage gameplay than the base game offers. The mod lets you harvest materials from a wreck in the form of valuable metal alloys, which can be reprocessed into minerals. New "Hull Cutter" turret modules cut a wreck into salvageable panels, with six major variants to choose exactly the right tool for the job. Every NPC you kill in a mission or combat site leaves a wreck worth working, and the cutters and salvagers themselves turn up in NPC loot like any other module, from plain T1 models up to rare faction, deadspace and officer variants.</p>
   <ul class="facts">
     <li>Version <b>0.6.0</b></li>
-    <li>Needs <b><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> 0.5.0</b> and <b><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></b></li>
+    <li>Needs <b><a href="../core/index.html">Reverie Core</a> 0.5.0</b> and <b><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></b></li>
     <li>Works with <b>EveJS 261115.1</b> and <b>261130.2</b></li>
     <li>Installs through <b>the EveJS Launcher</b></li>
   </ul>
@@ -513,7 +513,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <ol class="install">
       <li>Download the ZIPs for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core 0.6.3</a>, <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-client-v0.1.4">Reverie Client Data 0.1.4</a> and <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-salvage-v0.6.0">Reverie's Salvage and Reclamation 0.6.0</a>.</li>
       <li>Close all EVE clients and stop the game server.</li>
-      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Salvage and Reclamation, in that order.</li>
+      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="../core/index.html">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Salvage and Reclamation, in that order.</li>
       <li>Enable all three in the same order. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> adds the new items, names and icons to your EVE client.</li>
       <li>Start the server and log in. The six T1 cutter blueprints are on sale wherever the Salvager I Blueprint is sold, and the cutters have their own place in the market under Salvage Tools.</li>
     </ol>
@@ -530,7 +530,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <div>
       <h3>Reverie Core</h3>
       <p>The EveJS Launcher installs, enables, orders and updates mods, but each mod still has to change the game on its own. When two mods change the same part of the server, they overwrite each other in whatever order they happen to load, and no mod can add new items without its own way of telling the server and the client about them.</p>
-      <p><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> is the shared framework that every Reverie mod builds on. Mods that change the same part of the game take turns in a set order instead of overwriting each other, and new items from every mod are added to the server together, with their names, icons, blueprints and market listings. The core also spots real clashes between mods, such as two mods claiming the same item, and it picks up changes to a mod's code and settings while the server is running.</p>
+      <p><a href="../core/index.html">Reverie Core</a> is the shared framework that every Reverie mod builds on. Mods that change the same part of the game take turns in a set order instead of overwriting each other, and new items from every mod are added to the server together, with their names, icons, blueprints and market listings. The core also spots real clashes between mods, such as two mods claiming the same item, and it picks up changes to a mod's code and settings while the server is running.</p>
     </div>
     <div>
       <h3>Reverie Client Data</h3>
@@ -538,7 +538,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
       <p><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> is the client patcher, which writes the new items from every enabled Reverie mod into your EVE client as new files placed beside CCP's, so CCP's own files are never changed. Before each launch it checks that the client still matches the mods you have enabled, and when you disable it, it puts the client back the way it was.</p>
     </div>
   </div>
-  <p class="prose">Reverie's Salvage and Reclamation is pulled out of a larger total conversion of EveJS, and it is designed to work together with the other systems from that conversion as they are released, with <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> keeping them in step.</p>
+  <p class="prose">Reverie's Salvage and Reclamation is pulled out of a larger total conversion of EveJS, and it is designed to work together with the other systems from that conversion as they are released, with <a href="../core/index.html">Reverie Core</a> keeping them in step.</p>
 </section>
 
 <section class="stack">
@@ -548,7 +548,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <table>
       <thead><tr><th>Requirement</th><th>Version</th><th>What it is for</th></tr></thead>
       <tbody>
-        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.5.0 or later</td><td>The framework every Reverie mod runs on</td></tr>
+        <tr><td><a href="../core/index.html">Reverie Core</a></td><td class="val">0.5.0 or later</td><td>The framework every Reverie mod runs on</td></tr>
         <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">0.1.4</td><td>Puts the new items into your EVE client</td></tr>
         <tr><td>EveJS</td><td class="val">261115.1 or 261130.2</td><td>The server builds the mod is tested on</td></tr>
         <tr><td>EveJS Launcher</td><td class="val">1.0.74 or later</td><td>Installs and removes the mods</td></tr>

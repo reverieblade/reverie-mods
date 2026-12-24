@@ -173,7 +173,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   </div>
   <dl class="facts">
     <div><dt>Version</dt><dd><b>0.2.5</b></dd></div>
-    <div><dt>Needs</dt><dd><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> <b>0.3.0</b> and <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> <b>0.1.1</b></dd></div>
+    <div><dt>Needs</dt><dd><a href="../core/index.html">Reverie Core</a> <b>0.3.0</b> and <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> <b>0.1.1</b></dd></div>
     <div><dt>Works with</dt><dd>EveJS <b>261115.1</b> and <b>261130.2</b></dd></div>
     <div><dt>Installs through</dt><dd>The EveJS Launcher</dd></div>
   </dl>
@@ -402,7 +402,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <ol class="install">
       <li>Download the ZIPs for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core 0.6.3</a>, <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-client-v0.1.4">Reverie Client Data 0.1.4</a> and <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-holds-v0.2.5">Reverie's Holds and Bays 0.2.5</a>.</li>
       <li>Close all EVE clients and stop the server.</li>
-      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Holds and Bays, in that order. If you already have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, update it with Check mod updates first.</li>
+      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="../core/index.html">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Holds and Bays, in that order. If you already have <a href="../core/index.html">Reverie Core</a>, update it with Check mod updates first.</li>
       <li>Enable all three in the same order, then start the server and log in.</li>
     </ol>
     <p>To update EveJS from 261115.1 to 261130.2, follow the steps in the <a href="https://github.com/reverieblade/reverie-mods#updating-evejs-from-2611151-to-2611302">README</a>. EveJS 261130.2 needs Node.js 26.13.1 or later and EVE client build 3724492.</p>
@@ -419,7 +419,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
     <table>
       <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
       <tbody>
-        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.3.0 or later</td><td>Loads Reverie mods that change the same part of the game in a set order, so they don't overwrite each other.</td></tr>
+        <tr><td><a href="../core/index.html">Reverie Core</a></td><td class="val">0.3.0 or later</td><td>Loads Reverie mods that change the same part of the game in a set order, so they don't overwrite each other.</td></tr>
         <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">0.1.1</td><td>Adds the new modules to the EVE client as separate files beside CCP's, and puts the client back as it was when the mod is disabled.</td></tr>
         <tr><td>EveJS</td><td class="val">261115.1 or 261130.2</td><td>The mod is tested on these server builds.</td></tr>
         <tr><td>EveJS Launcher</td><td class="val">1.0.74 or later</td><td>Installs and removes the mod.</td></tr>
@@ -433,7 +433,7 @@ footer { color: var(--muted); font-size: 0.85rem; }
   <p>Version 0.2.2 tells you where the cargo is when a Ship Maintenance Bay refuses a ship. EVE's message now also names the holds that still have items in them, such as "Rifter still has items in its Mining Hold and Salvage Hold". Version 0.2.1 lets you see and empty the holds on a ship you aren't flying, whether it's in your hangar, a Fleet Hangar or a Ship Maintenance Bay.</p>
   <p>Version 0.2.0 makes Holds a sturdier base for other mods. Gas and salvage now go to the Mining Hold and the Salvage Hold before the Expedition Hold, ships without a mod's hold put its items in cargo instead of having nowhere to put them, and a mod's own hold now appears and disappears in the inventory window as you fit and unfit its module. Modders also get a way to take a whole list of materials from every hold at once, which the <a href="../field-assemblers/index.html">Field Assemblers</a> use to build from the minerals in your Mineral Hold.</p>
   <p>On 1 December 2026, version 0.2.2 passed its offline tests on clean copies of EveJS 261115.1 and 261130.2. These include the compatibility test with <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> and a test that runs a small test mod with a hold of its own through every part of Holds.</p>
-  <p>On 26 November 2026 version 0.2.0 was installed through the EveJS Launcher over 0.1.1, beside <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> 0.3.0, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> 0.1.1 and <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> 0.3.0, and passed an 80-step automated test in a live EVE client with no errors. That test checks the inventory window after every fit, unfit, offline, online, undock, dock and change of ship, and every screenshot on this page comes from it.</p>
+  <p>On 26 November 2026 version 0.2.0 was installed through the EveJS Launcher over 0.1.1, beside <a href="../core/index.html">Reverie Core</a> 0.3.0, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> 0.1.1 and <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> 0.3.0, and passed an 80-step automated test in a live EVE client with no errors. That test checks the inventory window after every fit, unfit, offline, online, undock, dock and change of ship, and every screenshot on this page comes from it.</p>
 </section>
 
 <section class="support">
