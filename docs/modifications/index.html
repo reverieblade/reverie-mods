@@ -1,0 +1,371 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<title>Reverie&#39;s Field Modifications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* The Reverie mod pages share one look: a single reading column with wide screenshot plates, dark only because it is a page about EVE's dark interface. Headings carry plain names, with no eyebrow labels or taglines. Field Modifications takes the schematic gold as its accent where Holds took the cutting-beam orange. */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --line-strong: #33404f;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #e0a63a;
+  --beam-dim: #3a3020;
+  --alloy: #8fc3e0;
+  --alloy-dim: #6f9bb3;
+  --cost: #e0675a;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.65 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+  overflow-x: clip;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 5.4rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+
+/* Hero */
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.hero h1 { color: var(--fg); }
+.keyart { display: block; width: 100%; height: auto; border: 1px solid var(--beam-dim); }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; min-width: 0; max-width: 64ch; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figure img { border-color: var(--beam-dim); }
+/* Two shots side by side. A matched pair takes each shot's width over height as its column share (--a, --b), so both come out the same height */
+.duo { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.duo.matched { grid-template-columns: minmax(0, var(--a)) minmax(0, var(--b)); }
+@media (max-width: 560px) { .duo, .duo.matched { grid-template-columns: minmax(0, 1fr); } }
+
+/* Using a schematic, as a real sequence */
+.steps { display: grid; gap: 3.5rem; counter-reset: step; }
+.step { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; }
+.step h3::before { counter-increment: step; content: counter(step); color: var(--beam); font-family: var(--mono); font-size: 1rem; vertical-align: 0.25em; margin-right: 0.6rem; }
+@media (max-width: 820px) { .step { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 821px) { .step > .stack { position: sticky; top: 1.5rem; } }
+
+/* Where schematics come from: a grid of short feature cells */
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+/* Four sources, so two columns, never three and a lone one */
+.under.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+
+/* Tables */
+/* A table wider than the screen scrolls sideways, and a gold glow at the cut edge shows there is more */
+.table-scroll {
+  overflow-x: auto; border: 1px solid var(--line);
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(224, 166, 58, 0.28), transparent) left / 0.8rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(224, 166, 58, 0.28), transparent) right / 0.8rem 100% no-repeat scroll,
+    var(--bg);
+}
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+th.n { text-align: right; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+tr.group td { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--beam); background: var(--bg); padding-top: 1rem; white-space: normal; }
+table.schem { min-width: 860px; }
+table.schem td:first-child { white-space: nowrap; }
+table.schem td.on { color: var(--soft); min-width: 13rem; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; }
+.cols > div { min-width: 0; }
+ol.install { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { min-width: 0; max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; min-width: 0; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.75rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <img class="keyart" src="img/keyart.jpg" width="1672" height="941" alt="Reverie Field Modifications capsule art: a pink-haired pilot holding a golden schematic points at an autocannon, with Damage +, Tracking - and Tier IV labels above it and a Modify Module window beside it">
+  <h1>Reverie's Field Modifications</h1>
+  <div class="lede">
+    <p>Reverie's Field Modifications adds schematics which let you upgrade your modules out in space, using the salvage and loot from the wrecks around you and a few minerals from your hold.</p>
+    <p>You can clear a site, salvage the wrecks and put what you found straight into your guns before you warp to the next one. Over time, you'll build a ship that nobody else has.</p>
+    <p>Each schematic makes a fixed change to a module, usually improving one stat at the cost of another. You can apply the same schematic again and again until the module reaches the limit of its tier. There are five tiers, and higher tiers can make bigger changes.</p>
+  </div>
+  <figure>
+    <img src="img/space-salvage.jpg" width="2400" height="934" alt="A Rifter in space at Perimeter with a Salvager I beam running to the wreck of a Cyber Rogue">
+    <img src="img/space-workbench.jpg" width="2400" height="1061" alt="The same Rifter seen from behind against white and blue nebula clouds, with the Modify Module window open beside it on Overbored Barrel Schematic I for a fitted 125mm Gatling AutoCannon I, all three parts available">
+    <figcaption>Salvaging a Cyber Rogue wreck at Perimeter, and then applying Overbored Barrel I to one of the Rifter's autocannons before leaving the site.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <div class="steps">
+    <div class="step">
+      <div class="stack">
+        <h3>Learning a schematic</h3>
+        <p>Schematics are golden blueprint-like items which you can find throughout the universe. To use one, right-click it and choose "Learn Schematic". Each schematic only needs to be learned once, and you can then apply it as many times as you like.</p>
+        <p>The "Modification Schematics" button on the Neocom opens a list of the schematics you've learned. For each one, you can see what changes are made, which parts are needed and which modules it can be used on.</p>
+      </div>
+      <figure>
+        <div class="duo">
+          <img src="img/schematics-book.jpg" width="956" height="656" alt="The Modification Schematics window with four learned schematics in the list on the left, open on Gyro Mount Schematic I, which gives Turret Tracking +3% and Optimal Range -2.5% for each application, with Rate of fire added from tier IV">
+          <img src="img/schematics-materials.jpg" width="956" height="656" alt="The Materials tab of the Gyro Mount Schematic I, listing Charred Micro Circuit, Pyerite and Nocxium for small, medium, large and extra-large modules">
+        </div>
+        <figcaption>The "Effects" tab shows the changes made by Gyro Mount I, and the "Materials" tab shows which parts are needed for each module size.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Opening the workbench</h3>
+        <p>Right-click a module and choose "Modify Module". You can do this from your hangar, your cargo hold or the Fitting window, and the workbench will open with the parts on the left, your module in the middle and the outcome on the right.</p>
+        <p>Pick a schematic, and a tier, and preview the stat changes to know how the modification will affect your module. Any parts you're missing will show in red. Spare modules can be any version of the module you're working on. For example, a Compact or Navy version works as a spare for a Tech I module.</p>
+      </div>
+      <figure>
+        <img src="img/workbench-iv.jpg" width="1216" height="776" alt="The Modify Module window with Overbored Barrel Schematic IV chosen for a 125mm Gatling AutoCannon I, showing nine component tiles, the tier IV button selected and the outcome card">
+        <figcaption>Overbored Barrel IV will raise this autocannon's damage by 8.13% and its falloff by 9.75%, and lower its tracking by 5.7%. The parts needed are salvage, minerals, tags, planetary commodities and one spare autocannon.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Applying it</h3>
+        <p>Choose "Apply". The parts will be removed from your inventory, and your module's new stats will be applied. You don't need to dock, so you can upgrade your ship between fights in the middle of a site. A fitted module just needs to be taken offline first.</p>
+        <p>The "Modifications" tab lists every change made to the module so far, in order.</p>
+      </div>
+      <figure>
+        <img src="img/modify-gyro.jpg" width="1216" height="776" alt="The Modify Module window after four applications, with the Modifications tab listing Overbored Barrel Schematic IV, Overbored Barrel Schematic II, Rapid Feed Schematic I and Gyro Mount Schematic I, each with the stats it changed">
+        <figcaption>This autocannon has had four schematics applied. Gyro Mount I was applied last, to recover some of the tracking that was lost to Overbored Barrel.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Checking the result</h3>
+        <p>The "Attributes" tab compares your module with a standard one. The changes add up, so the Overbored IV and Overbored II on this autocannon give it 11.88% more damage together.</p>
+        <p>Show Info on a modified module shows its new stats in green or red, the same way EVE shows an abyssal module's stats. Anyone you sell or trade it to can see exactly what they're getting.</p>
+      </div>
+      <figure>
+        <div class="duo matched" style="--a: 1.567fr; --b: 0.838fr">
+          <img src="img/modify-attributes.jpg" width="1216" height="776" alt="The Attributes tab of the Modify Module window: Rate of fire 3s to 2.9s, Optimal Range 800 m to 780 m, Damage Modifier 2.063 to 2.307, Accuracy falloff 4300 m to 4719 m, Turret Tracking 417 to 389.478 and Reload Time 10s to 10.5s, each with its change as a percentage">
+          <img src="img/showinfo-attributes.jpg" width="516" height="616" alt="Show Info for the modified 125mm Gatling AutoCannon I on its Attributes tab, with Reload Time 10.5s and Turret Tracking 389.478 in red, and Accuracy falloff 4719 m and Rate of fire 2.9s in green">
+        </div>
+        <figcaption>The finished autocannon does more damage, has more falloff and fires slightly faster, but has less tracking, less optimal range and a longer reload.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Which modules can I modify?</h2>
+  <p class="prose">There are 38 schematics, and each one comes in five tiers. Version 0.2.0 added the three for hull cutters.</p>
+  <div class="table-scroll">
+    <table class="schem">
+      <thead><tr><th>Schematic</th><th>Modules</th><th>Benefit</th><th>Drawback</th><th>Tier IV bonus</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="5">Weapons</td></tr>
+        <tr><td>Overbored Barrel</td><td class="on">Turrets</td><td>More damage</td><td>Less tracking</td><td>More falloff</td></tr>
+        <tr><td>Rapid Feed</td><td class="on">Turrets and missile launchers</td><td>Faster rate of fire</td><td>Longer reload, more capacitor use</td><td>More damage</td></tr>
+        <tr><td>Long Focus</td><td class="on">Turrets</td><td>More range</td><td>Less tracking</td><td>Less capacitor use</td></tr>
+        <tr><td>Gyro Mount</td><td class="on">Turrets</td><td>More tracking</td><td>Less optimal range</td><td>Faster rate of fire</td></tr>
+        <tr><td>Hot Core</td><td class="on">Smart bombs</td><td>More damage</td><td>More capacitor use</td><td>Bigger blast radius</td></tr>
+        <tr><td>Hard Charge</td><td class="on">Damage modules and drone amplifiers</td><td>More damage</td><td>More CPU</td><td>Faster rate of fire</td></tr>
+        <tr><td>Light Breech</td><td class="on">Damage modules</td><td>Faster rate of fire</td><td>Less damage</td><td>Less CPU</td></tr>
+        <tr class="group"><td colspan="5">Tracking and guidance</td></tr>
+        <tr><td>Fine Tracking</td><td class="on">Tracking computers and enhancers</td><td>More tracking bonus</td><td>Less range bonus</td><td>Less CPU</td></tr>
+        <tr><td>Far Reach</td><td class="on">Tracking computers and enhancers</td><td>More range bonus</td><td>Less tracking bonus</td><td>Less CPU</td></tr>
+        <tr><td>Smart Fuse</td><td class="on">Missile guidance modules</td><td>Better explosion stats</td><td>Less missile range</td><td>Less CPU</td></tr>
+        <tr><td>Long Burn</td><td class="on">Missile guidance modules</td><td>More missile range</td><td>Worse explosion stats</td><td>Less CPU</td></tr>
+        <tr class="group"><td colspan="5">Propulsion</td></tr>
+        <tr><td>Overburn Injector</td><td class="on">Afterburners and microwarpdrives</td><td>More speed</td><td>More capacitor use</td><td>Smaller signature bloom</td></tr>
+        <tr><td>Quiet Plume</td><td class="on">Microwarpdrives</td><td>Smaller signature bloom</td><td>Less speed</td><td>Less capacitor use</td></tr>
+        <tr class="group"><td colspan="5">Repair and resistance</td></tr>
+        <tr><td>Overcharged Emitter</td><td class="on">Shield boosters</td><td>More shield boosted</td><td>More capacitor use</td><td>Shorter cycle</td></tr>
+        <tr><td>Dense Nanite Feed</td><td class="on">Armor and hull repairers</td><td>More repaired</td><td>Longer cycle</td><td>Less capacitor use</td></tr>
+        <tr><td>Rapid Cycle</td><td class="on">Boosters and repairers</td><td>Shorter cycle</td><td>More capacitor use</td><td>More repaired</td></tr>
+        <tr><td>Strong Flow</td><td class="on">Remote repairers and capacitor transmitters</td><td>More repaired</td><td>More capacitor use</td><td>More optimal range</td></tr>
+        <tr><td>Tuned Lattice</td><td class="on">Hardeners, amplifiers and coatings</td><td>Higher resistances</td><td>More fitting and capacitor use</td><td>Bigger overload bonus</td></tr>
+        <tr><td>Cold Lattice</td><td class="on">Hardeners</td><td>Less capacitor use</td><td>Lower resistances</td><td>Less CPU</td></tr>
+        <tr><td>Braced Frame</td><td class="on">Damage controls and reactive hardeners</td><td>Higher resistances</td><td>More CPU and capacitor use</td><td>Faster resistance shift</td></tr>
+        <tr class="group"><td colspan="5">Capacitor, tackle and electronic warfare</td></tr>
+        <tr><td>Quick Charge</td><td class="on">Capacitor boosters</td><td>Shorter cycle</td><td>Longer reload</td><td>Less powergrid</td></tr>
+        <tr><td>Heavy Drain</td><td class="on">Energy neutralizers and nosferatu</td><td>More capacitor drained</td><td>Less optimal range</td><td>Shorter cycle</td></tr>
+        <tr><td>Wide Field</td><td class="on">Most targeted modules</td><td>More optimal range</td><td>Longer cycle, more capacitor use</td><td>More falloff, less CPU</td></tr>
+        <tr><td>Deep Grip</td><td class="on">Stasis webifiers and grapplers</td><td>Stronger web</td><td>Less optimal range</td><td>Less capacitor use</td></tr>
+        <tr><td>Strong Signal</td><td class="on">ECM, sensor dampeners and weapon disruptors</td><td>Stronger effect</td><td>More capacitor use</td><td>More optimal range</td></tr>
+        <tr><td>Bright Paint</td><td class="on">Target painters</td><td>Bigger signature bloom</td><td>More capacitor use</td><td>More optimal range</td></tr>
+        <tr><td>Long Sight</td><td class="on">Sensor boosters and signal amplifiers</td><td>More targeting range</td><td>Less scan resolution</td><td>Less capacitor use</td></tr>
+        <tr><td>Quick Lock</td><td class="on">Sensor boosters and signal amplifiers</td><td>More scan resolution</td><td>Less targeting range</td><td>Less capacitor use</td></tr>
+        <tr class="group"><td colspan="5">Mining and salvage</td></tr>
+        <tr><td>Deep Cut</td><td class="on">Miners and gas harvesters</td><td>More yield</td><td>Longer cycle, more residue</td><td>Less capacitor use</td></tr>
+        <tr><td>Clean Cut</td><td class="on">Miners that leave residue</td><td>Less residue</td><td>Less yield</td><td>Less capacitor use</td></tr>
+        <tr><td>Keen Edge</td><td class="on">Salvagers</td><td>Better salvage chance</td><td>Longer cycle</td><td>More optimal range</td></tr>
+        <tr><td>Long Arm</td><td class="on">Salvagers, tractor beams and hull cutters</td><td>More range</td><td>More capacitor use</td><td>Shorter cycle</td></tr>
+        <tr class="group"><td colspan="5">Hull cutters</td></tr>
+        <tr><td>Broad Beam</td><td class="on">Hull cutters</td><td>More hull cut per cycle</td><td>Less metal kept</td><td>Less capacitor use</td></tr>
+        <tr><td>Fine Seam</td><td class="on">Hull cutters</td><td>More metal kept</td><td>Less hull cut per cycle</td><td>More salvage parts found</td></tr>
+        <tr><td>Light Touch</td><td class="on">Hull cutters which find salvage parts</td><td>More salvage parts found</td><td>Longer cycle</td><td>More optimal range</td></tr>
+        <tr class="group"><td colspan="5">Most modules</td></tr>
+        <tr><td>Efficient Coupling</td><td class="on">Most active modules</td><td>Less capacitor use</td><td>Weaker main stat</td><td>Less CPU</td></tr>
+        <tr><td>Lean Housing</td><td class="on">Most modules</td><td>Less CPU and powergrid</td><td>Weaker main stat</td><td>Less capacitor use</td></tr>
+        <tr><td>Fine Calibration</td><td class="on">Passive modules, like plates and extenders</td><td>Stronger main stat</td><td>More fitting, and a bigger drawback (such as a plate's mass)</td><td>Smaller drawback</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The hull cutter schematics need <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> 0.5.1 or later. A cutter can't keep more than 99% of a metal, and Efficient Coupling and Lean Housing work on hull cutters too. The full list of modules is in the <a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-modifications/README.md">README</a>.</p>
+</section>
+
+<section class="stack">
+  <h2>Five tiers</h2>
+  <div class="stack prose">
+    <p>Each tier has a limit to how much a module can be improved. Once your module reaches that limit, you'll need a higher tier schematic to improve it further.</p>
+    <p>Every change is a percentage of the module's own stats, so a T2 or faction module will end up stronger than a T1 module with the same modifications.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Tier</th><th class="n">Limit</th><th>Skills</th><th>Parts</th><th class="n">Cost</th></tr></thead>
+      <tbody>
+        <tr><td>I</td><td class="n">5%</td><td>Jury Rigging I</td><td>Salvage, minerals</td><td class="n">1M ISK</td></tr>
+        <tr><td>II</td><td class="n">12%</td><td>Jury Rigging II</td><td>+ spare modules</td><td class="n">5M ISK</td></tr>
+        <tr><td>III</td><td class="n">22%</td><td>Jury Rigging III, support skill III</td><td>+ tags or insignia</td><td class="n">25M ISK</td></tr>
+        <tr><td>IV</td><td class="n">35%</td><td>Jury Rigging IV, support skill IV, science skill I</td><td>+ Tier 3 planetary commodities, Sleeper components</td><td class="n">125M ISK</td></tr>
+        <tr><td>V</td><td class="n">50%</td><td>Jury Rigging V, support skill V, science skill III, Sleeper subsystem skill I</td><td>+ Tier 4 planetary commodities</td><td class="n">600M+ ISK</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Each schematic has its own support skill. For example, Gyro Mount needs Motion Prediction. The costs shown are for one application on a small module, using prices from my test server. Medium modules need twice as many parts, large modules four times as many, and extra-large modules eight times as many.</p>
+</section>
+
+<section class="stack">
+  <h2>How to find schematics</h2>
+  <ul class="under four">
+    <li><b>NPC wrecks</b><span>Tier I and II schematics drop from about one in 70 pirate frigates, and more often from bigger ships. Commanders and faction pirates can drop schematics up to tier IV. Officers drop a schematic at least half the time, usually tier IV or V.</span></li>
+    <li><b>Site containers</b><span>About one relic or data can in 25 holds a schematic in high-sec, rising to one in 8 in wormholes. Higher tier schematics are found in more dangerous space.</span></li>
+    <li><b>Salvage</b><span>About one successful salvage in a thousand finds a schematic.</span></li>
+    <li><b>Reprocessing</b><span>About one in 200 reprocessed modules will give you a schematic for that type of module. Higher tier schematics come from better modules.</span></li>
+  </ul>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Modified modules</h2>
+    <p>A modified module keeps the same type, meta level and skill requirements. The modifications stay with the module no matter who owns it, even if it's looted from your wreck.</p>
+    <p>Modified modules can't be sold on the market, but you can sell them on contracts or trade them. If a modified module is reprocessed, you'll get the normal materials and the modifications will be lost.</p>
+  </div>
+  <div class="stack">
+    <h2>Mutaplasmids</h2>
+    <p>Field Modifications replaces mutaplasmids. They no longer drop, and you can't use them on modules. Abyssal modules you already have will keep working. To keep mutaplasmids, turn off "Retire mutaplasmids" in the settings.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. All four settings are on by default, and changes are applied without a restart.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Setting</th><th>When on</th></tr></thead>
+      <tbody>
+        <tr><td>Allow module modification</td><td>You can learn and apply schematics.</td></tr>
+        <tr><td>Keep modified modules off the market</td><td>Modified modules can't be sold on the market.</td></tr>
+        <tr><td>Require skills for schematics</td><td>You need the skills to learn and apply a schematic.</td></tr>
+        <tr><td>Retire mutaplasmids</td><td>Mutaplasmids no longer drop and can't be used. Abyssal caches are updated at the next server start.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Server hosts can also edit stats, limits, parts and drop rates in <code>server/catalogue.json</code>. Changes are applied as soon as the file is saved.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Download the ZIPs for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core 0.6.3</a>, <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-client-v0.1.4">Reverie Client Data 0.1.4</a> and <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-modifications-v0.3.0">Reverie's Field Modifications 0.3.0</a>.</li>
+      <li>Close all EVE clients and stop the server.</li>
+      <li>In the EveJS Launcher, open "Mods" and use "Add ZIP" to add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Field Modifications, in that order. If you already have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, update it to 0.6.3 first with "Check mod updates".</li>
+      <li>Enable all three in the same order, choose "Apply &amp; Restart" and log in.</li>
+    </ol>
+    <p>To update EveJS from 261115.1 to 261130.2, follow the steps in the <a href="https://github.com/reverieblade/reverie-mods#updating-evejs-from-2611151-to-2611302">README</a>. EveJS 261130.2 needs Node.js 26.13.1 or later and EVE client build 3724492.</p>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Disabling the mod turns off schematics and brings mutaplasmids back. Modified modules keep their stats. Before removing the mod for good, sell or use up your schematics, because the game won't recognise them afterwards.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.4.1</td><td>Load order, windows and menus</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">0.1.1</td><td>Adds schematics to the client</td></tr>
+        <tr><td>EveJS</td><td class="val">261115.1 or 261130.2</td><td>Server builds it is tested on</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>Version 0.1.0 was the first release, which passed all its offline tests and was reviewed for anything that could lose a pilot's items.</p>
+  <p>On 30 November 2026, it was installed through the launcher on a clean EveJS 261115.1, alongside <a href="../holds/index.html">Holds and Bays</a> 0.2.2 and <a href="../salvage/index.html">Salvage and Reclamation</a> 0.3.0, and tested in a live client with no errors. The screenshots on this page come from that test. Schematics from salvage and reprocessing were also tested in the live client, with their drop chances raised so that each salvage and reprocess would give one.</p>
+  <p>On 1 December 2026, it passed its offline tests again on a clean EveJS 261130.2.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">Reverie's Field Modifications is the third piece of a much bigger conversion of EveJS, and I'm pulling that conversion apart one system at a time so you can install only the parts you want. If you've built a module you're proud of, found a schematic that's too strong or too weak, or something didn't work the way you expected, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Field Modifications is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+</body></html>

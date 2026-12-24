@@ -1,0 +1,579 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<title>Reverie&#39;s Salvage and Reclamation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with wide screenshot plates, the way a ship's fitting log reads down a page. Dark only, by choice: it is a page about EVE's dark interface. Headings carry plain names only, with no eyebrow labels or taglines. */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --line-strong: #33404f;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #ee7a3e;
+  --beam-dim: #3a2a20;
+  --alloy: #cdb07a;
+  --alloy-dim: #b39b6e;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.65 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 5.4rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; }
+.stack-lg { display: grid; gap: 1.75rem; }
+a { color: var(--alloy); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+
+/* Hero */
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.hero h1 span { color: var(--beam); }
+.lede { font-size: 1.2rem; line-height: 1.6; max-width: 62ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; font: 0.82rem/1.5 var(--mono); color: var(--muted); margin: 0; padding: 0; list-style: none; }
+.facts b { color: var(--fg); font-weight: 500; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figure img { border-color: var(--beam-dim); }
+
+/* Who it is for: four items, so two columns, never three and a lone one */
+.who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 1.25rem 2.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.who li { display: grid; gap: 0.2rem; align-content: start; padding-left: 1rem; border-left: 2px solid var(--line); min-width: 0; }
+.who b { font-family: var(--display); font-size: 1.15rem; font-weight: 600; color: var(--fg); }
+
+/* The cut, as a real sequence */
+.steps { display: grid; gap: 3.5rem; counter-reset: step; }
+.step { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+.step > .stack { min-width: 0; }
+.step h3::before { counter-increment: step; content: counter(step); color: var(--beam); font-family: var(--mono); font-size: 1rem; vertical-align: 0.25em; margin-right: 0.6rem; }
+.pair { display: grid; gap: 0.75rem; }
+@media (max-width: 820px) { .step { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cutters */
+.cutters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.cutter { background: var(--plate); padding: 1.25rem 1.25rem 1.4rem; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0.4rem 1rem; align-content: start; }
+.cutter img { width: 64px; height: 64px; grid-row: span 2; }
+.cutter h3 { font-size: 1.3rem; align-self: end; }
+.cutter .id { font: 0.75rem var(--mono); color: var(--muted); align-self: start; }
+.cutter p { grid-column: 1 / -1; font-size: 0.93rem; color: var(--soft); margin-top: 0.5rem; }
+
+/* Tables */
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+td.name-wrap { white-space: normal; min-width: 11rem; }
+th.n { text-align: right; }
+td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--alloy); white-space: nowrap; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--alloy); white-space: nowrap; }
+table.spec { min-width: 760px; }
+table.spec tr.fam td { border-top: 1px solid var(--line-strong); }
+table.spec td.t2 { color: var(--muted); font-size: 0.98rem; }
+table.spec td.n.t2 { color: var(--alloy-dim); }
+tr.group td { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--beam); background: var(--bg); padding-top: 1rem; white-space: normal; }
+td .vol { display: block; font: 0.8rem var(--mono); color: var(--alloy); margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+.skill { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+
+/* Attribute list: five items, five across on a wide screen */
+.attrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 1.25rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.attrs li { border-top: 1px solid var(--line); padding-top: 0.5rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.attrs b { font-family: var(--display); font-size: 1.15rem; font-weight: 600; }
+.attrs p { font-size: 0.9rem; color: var(--soft); }
+
+/* The order alloys form in, which is a real sequence */
+.fill { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: fill; }
+.fill li { counter-increment: fill; display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem 0.6rem; border: 1px solid var(--line); background: var(--plate); min-width: 0; }
+.fill li b { font-family: var(--display); font-size: 1.05rem; font-weight: 600; color: var(--alloy); }
+.fill li b::before { content: counter(fill); font: 0.75rem var(--mono); color: var(--beam); margin-right: 0.45rem; vertical-align: 0.1em; }
+.fill li span { font-size: 0.8rem; color: var(--muted); }
+
+.bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 0; padding: 0; list-style: none; }
+.bands li { background: var(--plate); padding: 0.9rem 1.1rem; display: grid; gap: 0.2rem; min-width: 0; }
+.bands b { font-family: var(--display); font-size: 1.15rem; font-weight: 600; }
+.bands span { font-size: 0.9rem; color: var(--soft); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; }
+.cols > div { min-width: 0; }
+
+/* The two companion packages, side by side as two plates */
+.packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.packages > div { background: var(--plate); padding: 1.4rem 1.5rem 1.6rem; display: grid; gap: 0.85rem; align-content: start; min-width: 0; }
+.packages h3 { font-size: 1.5rem; }
+.packages p { color: var(--soft); }
+
+ol.install { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem; }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem; justify-items: start; }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.75rem 1.2rem; }
+a.review:hover { background: var(--alloy); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); user-select: all; }
+footer { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie's <span>Salvage and Reclamation</span></h1>
+  <p class="lede">Reverie's Salvage and Reclamation is for pilots who want better salvage gameplay than the base game offers. The mod lets you harvest materials from a wreck in the form of valuable metal alloys, which can be reprocessed into minerals. New "Hull Cutter" turret modules cut a wreck into salvageable panels, with six major variants to choose exactly the right tool for the job. Every NPC you kill in a mission or combat site leaves a wreck worth working, and the cutters and salvagers themselves turn up in NPC loot like any other module, from plain T1 models up to rare faction, deadspace and officer variants.</p>
+  <ul class="facts">
+    <li>Version <b>0.6.0</b></li>
+    <li>Needs <b><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> 0.5.0</b> and <b><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></b></li>
+    <li>Works with <b>EveJS 261115.1</b> and <b>261130.2</b></li>
+    <li>Installs through <b>the EveJS Launcher</b></li>
+  </ul>
+  <figure>
+    <img src="img/hero.jpg" width="1280" height="720" alt="A cutting beam striking a Serpentis Watchman wreck, with slabs of hull breaking away in an orange flare.">
+    <figcaption>A hull cutter works on a Serpentis Watchman wreck as the first hull plates break away.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>Salvage and PVE</h2>
+  <div class="stack prose">
+    <p>In the base game, salvaging is a quick extra after a fight. You run a salvager over each wreck, pick up a few parts and warp off, and the rest of the ship is lost. This mod gives every wreck a fixed amount of metal based on the minerals its ship was built from, and that metal stays in the hull as alloys until you cut it out. Clearing a wreck becomes a job of its own, where you decide which cutter to fit, how long to stay and which metals are worth taking.</p>
+    <p>Each hull cutter keeps a different part of that metal. Careful cutters keep the most but work slowly, fast cutters waste most of the hull, and some go straight for the rare metals in the core, so you pick the cutter that suits the wreck and the time you have.</p>
+    <p>Because the metal comes from the ships you fight, the mod makes PVE pay in a new way. A battleship wreck holds far more than a frigate wreck, a mission or combat site leaves a whole field of wrecks to work through, and the meta, faction, deadspace and officer cutters can only be found in NPC wrecks. The Angel Cartel carries the best of them, and its four named officers each fly with a modified cutter or salvager of their own.</p>
+    <p>Different players will get different things out of it.</p>
+  </div>
+  <ul class="who">
+    <li><b>Mission runners and ratters</b>The Hold Breacher empties a wreck's cargo in its first cycle, so you can clear a site's loot quickly, and the NPCs you kill drop salvage gear among their other modules.</li>
+    <li><b>Salvagers</b>Salvaging becomes a full line of work, with six cutters, a ladder of meta, faction and deadspace variants, and T2 versions to work toward.</li>
+    <li><b>Industrialists</b>The T1 blueprints are on the market, the T2 blueprints are invented from them, and the T2 cutters are built with salvaged alloys.</li>
+    <li><b>New pilots</b>The Hull Panel Cutter I needs only Mining I, and its blueprint costs the same as the Salvager I Blueprint, so you can start cutting wrecks as soon as you can salvage them.</li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Cutting and salvaging a wreck</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="stack">
+        <h3>Cut the hull</h3>
+        <p>Fit a hull cutter to a turret hardpoint and activate it on a wreck, the same way you would use a mining laser on an asteroid. Bigger wrecks have more hull to cut, so a frigate wreck comes apart much faster than a battleship wreck, and several cutters on the same wreck work together.</p>
+        <p>Shooting a wreck still destroys it, but the metal in any part that is shot away is lost.</p>
+      </div>
+      <figure>
+        <img src="img/panels-overview.jpg" width="1920" height="1066" alt="The full EVE interface during a cut, with the wreck, a cargo container and three hull plating panels listed in the overview.">
+        <figcaption>A few minutes into the cut, the overview shows a cargo container and three Hull Plating panels next to the wreck.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Collect the panels and containers</h3>
+        <p>As the cut goes on, the wreck breaks into panels and cargo containers. Each panel is named after the ship it came from and holds alloys. Hull Plating panels carry the common metals, Core Section panels carry the rare ones, and bigger panels hold more.</p>
+        <p>The containers hold whatever the ship had in its cargo, and once the wreck is fully cut, anything left aboard drops in a loot container.</p>
+      </div>
+      <div class="pair">
+        <figure>
+          <img src="img/overview-crop.jpg" width="744" height="216" alt="Overview rows showing the wreck, a cargo container and three Serpentis Watchman Hull Plating panels, each 12 metres across.">
+        </figure>
+        <figure>
+          <img src="img/panels-targeted.jpg" width="1280" height="704" alt="Three Serpentis Watchman Hull Plating panels locked as targets, with two cargo containers in the overview and the wreck itself gone.">
+          <figcaption>With the wreck fully cut, three Hull Plating panels are locked for salvaging and two cargo containers are ready to loot.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Salvage the panels into alloys</h3>
+        <p>Use a salvager on a panel to break it down into alloys. How much you keep depends on the salvager and your Salvaging skill, and bigger panels take more than one successful cycle. Anything that doesn't fit in your hold stays on the panel until you come back for it.</p>
+        <p>Salvage goes into your cargo hold, or into a Salvage Hold first on a ship that has one.</p>
+      </div>
+      <figure>
+        <img src="img/hold-crop.jpg" width="1080" height="492" alt="The cargo hold after salvaging, holding Condensed Alloy, Crystal Compound, Gleaming Alloy, Metal Scraps and salvaged parts.">
+        <figcaption>After salvaging, the hold has Crystal Compound, Gleaming Alloy and Condensed Alloy alongside the usual salvaged parts and Metal Scraps.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Take the metal home</h3>
+        <p>Alloys can be reprocessed into minerals at a station, sold on the market or used to build T2 salvage tools. Each alloy takes up one and a half times the volume of the minerals it reprocesses into, so rare alloys like Opulent Compound (0.03 m³) carry far more value for their size than common ones like Plush Compound (77.82 m³).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>The cutters</h2>
+  <p class="prose">There are six hull cutters, and each one trades speed against how much metal it keeps and which part of the hull it keeps. The descriptions below are the ones you see in game.</p>
+  <div class="cutters">
+    <article class="cutter">
+      <img src="img/cutter_careful.png" width="64" height="64" alt="Hull Panel Cutter icon">
+      <h3>Hull Panel Cutter</h3>
+      <span class="id">Type 5241</span>
+      <p>A low-power cutting beam built on a mining laser frame. It dismantles a wreck slowly, lifting the hull away one plate at a time, which preserves more of the salvageable parts and recovers more metal from each wreck than any other cutter. It yields a large number of panels, most of them hull plating and mid-hull sections.</p>
+    </article>
+    <article class="cutter">
+      <img src="img/cutter_precision.png" width="64" height="64" alt="Precision Hull Cutter icon">
+      <h3>Precision Hull Cutter</h3>
+      <span class="id">Type 5243</span>
+      <p>A narrow, focused cutting beam designed to reach the reinforced core of a ship, where the Zydrine, Megacyte and Morphite are found. It cuts through a wreck at a steady pace and leaves few panels, although most of them are core sections, and much of the ordinary plating is burned away in the process.</p>
+    </article>
+    <article class="cutter">
+      <img src="img/cutter_breaker.png" width="64" height="64" alt="Wreck Breaker icon">
+      <h3>Wreck Breaker</h3>
+      <span class="id">Type 5235</span>
+      <p>A wide, powerful beam that shears a wreck into a few large slabs of hull plating nearly three times faster than a panel cutter. Everything beneath the plating is lost, and the violence of the cut destroys half of the salvageable parts.</p>
+    </article>
+    <article class="cutter">
+      <img src="img/cutter_torch.png" width="64" height="64" alt="Plasma Hull Torch icon">
+      <h3>Plasma Hull Torch</h3>
+      <span class="id">Type 992060</span>
+      <p>A plasma cutting torch that tears through a hull far faster than any beam, at a heavy cost in capacitor. Although it wastes most of the metal, it produces a few panels of mixed plating and core from the very first minute, which makes it well suited to pilots who cannot afford to stay for long.</p>
+    </article>
+    <article class="cutter">
+      <img src="img/cutter_reclaimer.png" width="64" height="64" alt="Field Reclaimer icon">
+      <h3>Field Reclaimer</h3>
+      <span class="id">Type 992080</span>
+      <p>A field reclamation beam that breaks a hull down into raw minerals on the spot and draws them directly into the ship's hold. It leaves no panels and requires no salvager, and the minerals take up less room than alloys, although much of the metal is lost in the process.</p>
+    </article>
+    <article class="cutter">
+      <img src="img/cutter_breacher.png" width="64" height="64" alt="Hold Breacher icon">
+      <h3>Hold Breacher</h3>
+      <span class="id">Type 992100</span>
+      <p>A breaching beam that opens the wreck's hold and fittings before it cuts anything else. Its first cycle releases everything the ship was carrying in a single container, together with more salvageable parts than an ordinary cut would find. It then works quickly through the middle of the hull, where the Mexallon, Isogen and Nocxium are found, and leaves the plating and most of the core behind.</p>
+    </article>
+  </div>
+  <figure>
+    <img src="img/info-descriptions.jpg" width="1920" height="1066" alt="Six Show Info windows side by side, one for each T1 cutter, open on the Description tab.">
+    <figcaption>Here are the six T1 cutters in Show Info. These screenshots were taken on the development server before the cutters had their own group, so the windows still say Mining Laser instead of Hull Cutter.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>Attributes and fitting</h2>
+  <p class="prose">Hull cutters have their own group and five new attributes, which show on the Attributes tab in place of the usual mining stats.</p>
+  <ul class="attrs">
+    <li><b>Hull Cut per Cycle</b><p>Shows how much hull the cutter cuts through each cycle, and the wreck is gone once all of it is cut.</p></li>
+    <li><b>Plating Metal Kept</b><p>Shows how much of the wreck's Tritanium and Pyerite the cut keeps.</p></li>
+    <li><b>Middle Metal Kept</b><p>Shows how much of the wreck's Mexallon, Isogen and Nocxium the cut keeps.</p></li>
+    <li><b>Core Metal Kept</b><p>Shows how much of the wreck's Zydrine, Megacyte and Morphite the cut keeps.</p></li>
+    <li><b>Salvage Parts Found</b><p>Shows how many salvaged parts the cut saves compared with a normal cut. Careful cutters save more, and rough ones destroy some.</p></li>
+  </ul>
+
+  <p class="prose">The first table shows what each cutter does to a wreck, with the T2 listed under the T1.</p>
+  <div class="table-scroll">
+    <table class="spec">
+      <thead><tr><th>Module</th><th class="n">Hull cut per cycle</th><th class="n">Plating kept</th><th class="n">Middle kept</th><th class="n">Core kept</th><th class="n">Parts found</th><th>What comes away</th></tr></thead>
+      <tbody>
+        <tr class="fam"><td>Hull Panel Cutter I</td><td class="n">300 HP</td><td class="n">60%</td><td class="n">45%</td><td class="n">15%</td><td class="n">×1.25</td><td>Many panels, mostly plating</td></tr>
+        <tr><td class="t2">Hull Panel Cutter II</td><td class="n t2">375 HP</td><td class="n t2">70%</td><td class="n t2">45%</td><td class="n t2">15%</td><td class="n t2">×1.25</td><td></td></tr>
+        <tr class="fam"><td>Precision Hull Cutter I</td><td class="n">480 HP</td><td class="n">20%</td><td class="n">10%</td><td class="n">95%</td><td class="n">×1</td><td>A few panels, mostly core</td></tr>
+        <tr><td class="t2">Precision Hull Cutter II</td><td class="n t2">600 HP</td><td class="n t2">20%</td><td class="n t2">10%</td><td class="n t2">96%</td><td class="n t2">×1</td><td></td></tr>
+        <tr class="fam"><td>Wreck Breaker I</td><td class="n">810 HP</td><td class="n">60%</td><td class="n">0%</td><td class="n">0%</td><td class="n">×0.5</td><td>A few large slabs of plating</td></tr>
+        <tr><td class="t2">Wreck Breaker II</td><td class="n t2">1,012 HP</td><td class="n t2">70%</td><td class="n t2">0%</td><td class="n t2">0%</td><td class="n t2">×0.5</td><td></td></tr>
+        <tr class="fam"><td>Plasma Hull Torch I</td><td class="n">3,000 HP</td><td class="n">20%</td><td class="n">10%</td><td class="n">8%</td><td class="n">×1</td><td>A few mixed panels</td></tr>
+        <tr><td class="t2">Plasma Hull Torch II</td><td class="n t2">3,750 HP</td><td class="n t2">20%</td><td class="n t2">10%</td><td class="n t2">8%</td><td class="n t2">×1</td><td></td></tr>
+        <tr class="fam"><td>Field Reclaimer I</td><td class="n">75 HP</td><td class="n">40%</td><td class="n">40%</td><td class="n">40%</td><td class="n">×1</td><td>Minerals, straight into the hold</td></tr>
+        <tr><td class="t2">Field Reclaimer II</td><td class="n t2">94 HP</td><td class="n t2">50%</td><td class="n t2">50%</td><td class="n t2">50%</td><td class="n t2">×1</td><td></td></tr>
+        <tr class="fam"><td>Hold Breacher I</td><td class="n">800 HP</td><td class="n">5%</td><td class="n">80%</td><td class="n">8%</td><td class="n">×1.3</td><td>The whole cargo in one container, then a few panels</td></tr>
+        <tr><td class="t2">Hold Breacher II</td><td class="n t2">1,000 HP</td><td class="n t2">5%</td><td class="n t2">85%</td><td class="n t2">8%</td><td class="n t2">×1.3</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">T2 improves the metal a cutter is already good at keeping, anything at 50% or more, and leaves the rest alone, so each T2 cutter works like a better version of its T1. The Field Reclaimer is the exception, because its T2 raises every share by a quarter, and it gives minerals instead of alloys.</p>
+
+  <p class="prose">The second table shows the fitting and skill requirements.</p>
+  <div class="table-scroll">
+    <table class="spec">
+      <thead><tr><th>Module</th><th class="n">CPU</th><th class="n">Powergrid</th><th class="n">Activation cost</th><th class="n">Optimal range</th><th>Skills required</th></tr></thead>
+      <tbody>
+        <tr class="fam"><td>Hull Panel Cutter I</td><td class="n">54 tf</td><td class="n">2 MW</td><td class="n">10 GJ</td><td class="n">11.2 km</td><td class="skill">Mining I</td></tr>
+        <tr><td class="t2">Hull Panel Cutter II</td><td class="n t2">62 tf</td><td class="n t2">3 MW</td><td class="n t2">12 GJ</td><td class="n t2">12.9 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+        <tr class="fam"><td>Precision Hull Cutter I</td><td class="n">48 tf</td><td class="n">2 MW</td><td class="n">10 GJ</td><td class="n">11.8 km</td><td class="skill">Mining I</td></tr>
+        <tr><td class="t2">Precision Hull Cutter II</td><td class="n t2">55 tf</td><td class="n t2">3 MW</td><td class="n t2">12 GJ</td><td class="n t2">13.6 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+        <tr class="fam"><td>Wreck Breaker I</td><td class="n">56 tf</td><td class="n">2 MW</td><td class="n">10 GJ</td><td class="n">11.8 km</td><td class="skill">Mining I</td></tr>
+        <tr><td class="t2">Wreck Breaker II</td><td class="n t2">64 tf</td><td class="n t2">3 MW</td><td class="n t2">12 GJ</td><td class="n t2">13.6 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+        <tr class="fam"><td>Plasma Hull Torch I</td><td class="n">60 tf</td><td class="n">4 MW</td><td class="n">90 GJ</td><td class="n">8.0 km</td><td class="skill">Mining I and Salvaging I</td></tr>
+        <tr><td class="t2">Plasma Hull Torch II</td><td class="n t2">69 tf</td><td class="n t2">6 MW</td><td class="n t2">108 GJ</td><td class="n t2">9.2 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+        <tr class="fam"><td>Field Reclaimer I</td><td class="n">65 tf</td><td class="n">3 MW</td><td class="n">15 GJ</td><td class="n">7.0 km</td><td class="skill">Mining I and Salvaging I</td></tr>
+        <tr><td class="t2">Field Reclaimer II</td><td class="n t2">75 tf</td><td class="n t2">5 MW</td><td class="n t2">18 GJ</td><td class="n t2">8.1 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+        <tr class="fam"><td>Hold Breacher I</td><td class="n">50 tf</td><td class="n">2 MW</td><td class="n">20 GJ</td><td class="n">9.0 km</td><td class="skill">Mining I and Salvaging I</td></tr>
+        <tr><td class="t2">Hold Breacher II</td><td class="n t2">57 tf</td><td class="n t2">3 MW</td><td class="n t2">24 GJ</td><td class="n t2">10.4 km</td><td class="skill">Mining IV and Salvaging III</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">All hull cutters use a turret hardpoint in a high slot, take up 5 m³ and run a 60-second cycle. The Hull Panel Cutter I, Precision Hull Cutter I and Wreck Breaker I are three mining lasers CCP never released, and they keep CCP's original fitting stats.</p>
+
+  <p class="prose">Salvagers keep CCP's fitting stats, and the mod only sets how much metal they keep from a panel. Middle metals are kept at the plating rate, and each level of Salvaging adds 2% to both.</p>
+  <div class="table-scroll">
+    <table class="spec">
+      <thead><tr><th>Module</th><th class="n">CPU</th><th class="n">Powergrid</th><th class="n">Activation cost</th><th class="n">Optimal range</th><th class="n">Cycle</th><th class="n">Plating and middle kept</th><th class="n">Core kept</th><th class="n">Access bonus</th><th>Skills required</th></tr></thead>
+      <tbody>
+        <tr class="fam"><td>Salvager I</td><td class="n">20 tf</td><td class="n">1 MW</td><td class="n">20 GJ</td><td class="n">5.0 km</td><td class="n">10 s</td><td class="n">85%</td><td class="n">70%</td><td class="n">5%</td><td class="skill">Salvaging I</td></tr>
+        <tr><td class="t2">Salvager II</td><td class="n t2">25 tf</td><td class="n t2">1 MW</td><td class="n t2">20 GJ</td><td class="n t2">6.0 km</td><td class="n t2">10 s</td><td class="n t2">95%</td><td class="n t2">85%</td><td class="n t2">7%</td><td class="skill">Salvaging V</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack-lg">
+  <h2>Where the metal comes from</h2>
+  <div class="stack prose">
+    <p>Every wreck holds the minerals its ship was built from, taken from the ship's own blueprint. An NPC ship that is built on a player hull, such as a pirate cruiser based on a Caracal, uses that hull's blueprint, and any other NPC ship counts as a standard T1 hull of its size, from a Rifter for a frigate up to a Tempest for a battleship. A perfect cutter could free 20% of those minerals as alloys, and each wreck can hold up to 30% more or less than that, so two wrecks of the same ship are rarely quite the same.</p>
+    <p>Each cutter reaches a different share of three bands of minerals, which are the Plating, Middle and Core Metal Kept figures in the tables above.</p>
+  </div>
+  <ul class="bands">
+    <li><b>Plating</b><span>Tritanium and Pyerite, the bulk of every hull</span></li>
+    <li><b>Middle</b><span>Mexallon, Isogen and Nocxium</span></li>
+    <li><b>Core</b><span>Zydrine, Megacyte and Morphite, found mostly in cruisers and larger ships</span></li>
+  </ul>
+  <div class="stack">
+    <p class="prose">The minerals a cutter frees then form alloys in a fixed order. Plush Compound takes the bulk of the plating first, the rare minerals go into their own alloys next, and Gleaming Alloy picks up whatever Tritanium is left at the end. Any mineral that no alloy can hold is lost.</p>
+    <ol class="fill">
+      <li><b>Plush Compound</b><span>Tritanium and Pyerite</span></li>
+      <li><b>Glossy Compound</b><span>Megacyte</span></li>
+      <li><b>Lustering Alloy</b><span>Zydrine</span></li>
+      <li><b>Opulent Compound</b><span>Morphite</span></li>
+      <li><b>Dark Compound</b><span>Nocxium</span></li>
+      <li><b>Precious Alloy</b><span>Pyerite and Isogen</span></li>
+      <li><b>Condensed Alloy</b><span>Pyerite</span></li>
+      <li><b>Crystal Compound</b><span>Mexallon</span></li>
+      <li><b>Gleaming Alloy</b><span>Tritanium</span></li>
+    </ol>
+  </div>
+  <p class="prose">A salvager then takes each panel apart and keeps its own share of the alloys on it, as shown in the salvager table, filling your hold with the rarest alloy first. Damage costs metal at every stage. If a wreck was shot before the first cut, the part of the hull that was shot away is gone from every cutter's total, and any hull shot off between cuts takes its metal with it.</p>
+
+  <div class="stack">
+    <p class="prose">The table below shows what two of the cutters free from three Minmatar hulls on an average wreck, before a salvager takes its share.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Hull</th><th>Built from</th><th>Hull Panel Cutter I</th><th>Precision Hull Cutter I</th></tr></thead>
+        <tbody>
+          <tr><td>Rifter</td><td>32,000 Tritanium, 6,000 Pyerite, 2,500 Mexallon and 500 Isogen</td><td>About 9 Crystal and 1 Gleaming, with a Plush on most wrecks<span class="vol">74 m³</span></td><td>About 2 Crystal, with an occasional Plush or Gleaming<span class="vol">21 m³</span></td></tr>
+          <tr><td>Stabber</td><td>540,000 Tritanium, 180,000 Pyerite, 36,000 Mexallon, 10,000 Isogen, 1,500 Nocxium, 350 Zydrine and 140 Megacyte</td><td>16 Plush, 4 Glossy, 4 Dark, 135 Condensed and 12 Crystal<span class="vol">1,688 m³</span></td><td>5 Plush, 14 Glossy and 45 Condensed<span class="vol">639 m³</span></td></tr>
+          <tr><td>Tempest</td><td>5.2 million Tritanium, 2.6 million Pyerite, 390,000 Mexallon, 130,000 Isogen, 15,600 Nocxium, 3,900 Zydrine and 1,950 Megacyte</td><td>152 Plush, 59 Glossy, 244 Precious and 3,120 Condensed<span class="vol">22,536 m³</span></td><td>51 Plush, 143 Glossy and 1,300 Condensed<span class="vol">8,926 m³</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">A Rifter is built almost entirely from plating, so a Precision Hull Cutter finds little in it, while a Wreck Breaker keeps nearly as much as the Hull Panel Cutter (70 m³) and cuts almost three times as fast. The core cutter pays off on cruisers and battleships, where it forms all the Glossy Compound the hull's Megacyte allows.</p>
+  </div>
+
+  <div class="stack prose">
+    <h3>Other ways to get alloys</h3>
+    <p>Salvaging a wreck without cutting it gives its salvaged parts and Metal Scraps, and the metal in the hull stays there until a cutter frees it. If you turn on Salvaged alloys in the settings, each success on an uncut wreck also has a chance to add a small stack of alloys based on the wreck's size, which is 30% for a small wreck, 45% for a medium one, 60% for a large one and 90% for a capital at ×1. Small wrecks only give the common and uncommon alloys, medium wrecks can give the rare ones, and only large and capital wrecks give Glossy and Plush Compound. Rogue drone wrecks give half as much again, since the drones are built from alloy.</p>
+    <p>NPC scavengers, which are the ships with Salvager, Scavenger, Reclaimer, Scrapper or Looter in their names, carry alloys in their cargo four times in five, and NPC haulers carry them about one time in three. Warship wrecks carry no alloys in their cargo, because their metal is in the hull.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Composite scrap</h2>
+  <div class="stack prose">
+    <p>Composite scrap gives you the moon composites of Tech II construction without mining a moon. You get it by salvaging the wreck of an advanced ship, and you reprocess it at any reprocessing facility to get the composites.</p>
+    <p>Most wrecks hold none. A Tech I hull, an ordinary NPC and a rogue drone leave no composite scrap.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Wreck</th><th>Example</th><th>What it holds</th></tr></thead>
+      <tbody>
+        <tr><td class="name-wrap">Tech II ship</td><td>A Wolf or a Cerberus</td><td>3% of the composites in its components</td></tr>
+        <tr><td class="name-wrap">Elite NPC</td><td>An Arch Gistii or a Dire Pithum</td><td>A quarter of a Tech II hull's share</td></tr>
+        <tr><td class="name-wrap">Commander NPC</td><td>A Domination or Dread Guristas ship</td><td>Half of a Tech II hull's share</td></tr>
+        <tr><td class="name-wrap">Officer</td><td>Any named officer</td><td>A Tech II battleship's full share</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose">The carbide you get depends on who built the hull.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Scrap</th><th>Hull</th><th>One unit reprocesses into</th></tr></thead>
+      <tbody>
+        <tr><td>Fernite Carbide Scrap</td><td>Minmatar and Angel Cartel</td><td>100 Fernite Carbide, 22 Sylramic Fibers and 1 Plasmonic Metamaterials</td></tr>
+        <tr><td>Titanium Carbide Scrap</td><td>Caldari and Guristas</td><td>100 Titanium Carbide, 22 Sylramic Fibers and 1 Nonlinear Metamaterials</td></tr>
+        <tr><td>Crystalline Carbonide Scrap</td><td>Gallente and Serpentis</td><td>100 Crystalline Carbonide, 22 Sylramic Fibers and 1 Photonic Metamaterials</td></tr>
+        <tr><td>Tungsten Carbide Scrap</td><td>Amarr, Blood Raiders and Sansha's Nation</td><td>100 Tungsten Carbide, 22 Sylramic Fibers and 1 Terahertz Metamaterials</td></tr>
+        <tr><td>Composite Circuitry Scrap</td><td>Any advanced hull</td><td>10 Fullerides, 9 Phenolic Composites and 4 Nanotransistors</td></tr>
+        <tr><td>Reactor Core Scrap</td><td>Any advanced hull</td><td>4 Ferrogel, 2 Hypersynaptic Fibers and 1 Fermionic Condensates</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The amounts are before the reprocessing facility's yield. A Tech II frigate's wreck holds about 14 units of its carbide scrap and 3 of Composite Circuitry Scrap. Reactor Core Scrap is rare on small hulls, and a Tech II battleship's wreck holds a few dozen units. The Salvage Hold takes composite scrap.</p>
+</section>
+
+<section class="stack">
+  <h2>Gear from NPCs</h2>
+  <div class="stack prose">
+    <p>Hull cutters and salvagers drop from NPCs the same way their other modules do. EveJS builds each loot table's module pool from the weapons, launchers, tank, capacitor and propulsion modules, and the mod adds the salvage gear to those pools in every size, since a cutter fits any hull. Each model is one more entry in its pool, so it is exactly as likely to drop as any T1 gun or shield booster in the same pool, and each loot table's own rules decide which grades it can give.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>NPC</th><th>What it can drop</th><th>Wrecks holding some salvage gear</th></tr></thead>
+      <tbody>
+        <tr><td class="name-wrap">Belt NPCs</td><td>The T1 and meta models of every cutter and the Salvager I</td><td>About 5% of frigates, 7% of cruisers and 12% of battleships</td></tr>
+        <tr><td class="name-wrap">Mission NPCs</td><td>The T1 and meta models</td><td>About 2% of frigates</td></tr>
+        <tr><td class="name-wrap">Belt commanders and deadspace overseers</td><td>Any model except T2, from the T1 cutters up to the Thukker, Domination, Gistum, officer and Civilian models</td><td>About 4% of commanders</td></tr>
+        <tr><td class="name-wrap">Angel Cartel deadspace NPCs</td><td>The Domination models and the Gistum C-Type to X-Type models</td><td>About 8%</td></tr>
+        <tr><td class="name-wrap">Angel officers</td><td>Gotan's, Hakim's, Tobias' and Mizuro's modified pieces</td><td>About 15%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The last column counts any piece of salvage gear, worked out from EveJS's own loot tables, and a single model is far rarer than that. A Wreck Breaker I, for example, turns up in about one belt frigate wreck in 500. NPCs never drop T2 cutters or salvagers, because the loot tables drop no T2 modules at all.</p>
+</section>
+
+<section class="stack">
+  <h2>Blueprints and research</h2>
+  <div class="stack prose">
+    <p>The six T1 cutter blueprints are sold wherever the Salvager I Blueprint is sold, in the same quantities and at prices based on the Salvager I Blueprint's. They work like any other T1 blueprint, so you can research their material and time efficiency, make copies and invent T2 blueprints from them.</p>
+    <p>Invention works the way it does for the Miner II. Each attempt has a 34% base chance and gives a 10-run T2 blueprint copy, and it uses two Mechanical Engineering and two Laser Physics datacores along with the Laser Physics, Mechanical Engineering and Minmatar Encryption Methods skills. Building a T2 cutter takes the T1 cutter, minerals and the rare alloys that salvaging gives, so the best salvage gear is built from salvage.</p>
+    <p>The meta, faction, deadspace and officer variants have no blueprints, and you can only get them from NPCs.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Variants</h2>
+  <p class="prose">The Hull Panel Cutter, Precision Hull Cutter, Wreck Breaker and Salvager each come in a full set of variants like EVE's own modules, with Minmatar and Angel Cartel names. The Plasma Hull Torch, Field Reclaimer and Hold Breacher come in T1 and T2, and the Hull Panel Cutter also has a civilian model.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variant</th><th>Example</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td>Civilian</td><td>Civilian Hull Panel Cutter</td><td>A starter model that needs no skills, dropped by belt commanders and deadspace overseers</td></tr>
+        <tr><td>T1</td><td>Wreck Breaker I</td><td>Built from a blueprint sold wherever the Salvager I Blueprint is sold, and dropped by belt and mission NPCs</td></tr>
+        <tr><td>Meta</td><td>Upgraded, Limited, Experimental and Prototype Wreck Breaker</td><td>Dropped by belt and mission NPCs as often as the T1 models</td></tr>
+        <tr><td>T2</td><td>Precision Hull Cutter II</td><td>Invented from the T1 blueprint and built with salvaged alloys, and never dropped by NPCs</td></tr>
+        <tr><td>Faction</td><td>Thukker Precision Hull Cutter and Domination Wreck Breaker</td><td>Dropped by belt commanders and deadspace overseers, and the Domination models by Angel Cartel deadspace NPCs too</td></tr>
+        <tr><td>Deadspace</td><td>Gistum C-Type, B-Type, A-Type and X-Type models</td><td>Dropped by Angel Cartel deadspace NPCs, belt commanders and deadspace overseers</td></tr>
+        <tr><td>Officer</td><td>Hakim's Modified Precision Hull Cutter and Tobias' Modified Wreck Breaker</td><td>Dropped by the Angel officer whose name it carries, and very rarely by belt commanders and deadspace overseers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure>
+    <img src="img/info-variations.jpg" width="1920" height="1066" alt="The Variations tab of all six T1 cutters, listing their T1, T2, faction and officer versions.">
+    <figcaption>The Variations tab lists the full set of variants for each cutter.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">You can change how the mod plays from its Configure button in the EveJS Launcher. Every setting takes effect on a running server at the next cycle or loot roll, so you never have to restart it, and your choices are kept when the mod updates.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="3">Loot</td></tr>
+        <tr><td>Cutters and salvagers in NPC loot</td><td class="val">On</td><td>Puts the salvage gear in the NPC loot pools. When it is off, NPCs never drop it.</td></tr>
+        <tr><td>Alloys from wrecks</td><td class="val">On</td><td>Turns on the alloys from salvaging and from NPC cargo. Hull cutters still free a hull's metal when it is off.</td></tr>
+        <tr class="group"><td colspan="3">Salvaging</td></tr>
+        <tr><td>Salvage success bonus</td><td class="val">15 points</td><td>Adds to the chance of every salvage attempt.</td></tr>
+        <tr><td>Empty wreck chance</td><td class="val">35%</td><td>Sets how often a wreck salvages empty, as a share of the base game's chance.</td></tr>
+        <tr><td>Metal scrap</td><td class="val">×1</td><td>Scales the chance of Metal Scraps and extra salvaged parts.</td></tr>
+        <tr><td>Salvaged alloys</td><td class="val">×0</td><td>Scales the chance of an alloy stack from salvaging a wreck you haven't cut. At 0 the roll is off.</td></tr>
+        <tr><td>Hull metal recovered by a salvager</td><td class="val">0%</td><td>Sets how much of a hull's metal a salvager takes from a wreck you haven't cut. At 0, the metal stays in the hull until you cut it.</td></tr>
+        <tr><td>Composites left in an advanced wreck</td><td class="val">3%</td><td>Sets how much of a Tech II hull's composites its wreck holds as composite scrap. At 0, no wreck holds any.</td></tr>
+        <tr><td>Salvage Hold first</td><td class="val">On</td><td>Sends salvage, alloys and scrap to a Salvage Hold before the cargo hold, on ships that have one.</td></tr>
+        <tr class="group"><td colspan="3">Cutting</td></tr>
+        <tr><td>Hull metal a cutter can free</td><td class="val">20%</td><td>Sets the share of a hull's minerals that a perfect cutter could turn into alloys.</td></tr>
+        <tr><td>Cutting speed</td><td class="val">×1</td><td>Scales how much hull every cutter cuts each cycle.</td></tr>
+        <tr><td>Salvage containers per cut wreck</td><td class="val">2</td><td>Sets how many containers a cut wreck drops its salvaged parts in.</td></tr>
+        <tr><td>Cut wreck lifetime</td><td class="val">30 minutes</td><td>Keeps a wreck in space for this long after each cut, so a long job on a big hull isn't lost.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The last two settings are under Advanced in the Configure form.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Other changes</h2>
+    <p>Salvaging a wreck without cutting it first gives its salvaged parts and Metal Scraps, while the metal in the hull waits for a cutter. Salvaging a partly cut wreck gives the parts still left on it.</p>
+    <p>Salvagers succeed more often than in stock EVE and find a wreck empty only about a third as often, and every success can roll extra Metal Scraps and salvaged parts based on hull size, so bigger wrecks are worth the time.</p>
+    <p>With <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-holds-v0.2.5">Reverie's Holds and Bays</a> installed, each salvager adds a 500 m³ Salvage Hold to your ship, or 750 m³ for T2 and above. Each Field Reclaimer adds a 1,000 m³ Mineral Hold, or 1,500 m³ for the T2.</p>
+  </div>
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Download the ZIPs for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core 0.6.3</a>, <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-client-v0.1.4">Reverie Client Data 0.1.4</a> and <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-salvage-v0.6.0">Reverie's Salvage and Reclamation 0.6.0</a>.</li>
+      <li>Close all EVE clients and stop the game server.</li>
+      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Salvage and Reclamation, in that order.</li>
+      <li>Enable all three in the same order. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> adds the new items, names and icons to your EVE client.</li>
+      <li>Start the server and log in. The six T1 cutter blueprints are on sale wherever the Salvager I Blueprint is sold, and the cutters have their own place in the market under Salvage Tools.</li>
+    </ol>
+    <p>Disabling the mod removes all of its changes from the server and the client. "Check mod updates" in the launcher finds new versions of all three mods. Close the EVE client before you update, so <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> can add the new items to it.</p>
+    <h3>Updating EveJS to 261130.2</h3>
+    <p>Update this mod to 0.3.1 or later and start the server once before you update EveJS. This moves each wreck's cutting state out of the old save, so the update's save conversion doesn't stop on it. EveJS 261130.2 also needs Node.js 26.13.1 or later and EVE client build 3724492. The full steps are in the <a href="https://github.com/reverieblade/reverie-mods#updating-evejs-from-2611151-to-2611302">README</a>.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Reverie Core and Reverie Client Data</h2>
+  <p class="prose">Two smaller packages are released alongside this mod, and it needs both of them to run.</p>
+  <div class="packages">
+    <div>
+      <h3>Reverie Core</h3>
+      <p>The EveJS Launcher installs, enables, orders and updates mods, but each mod still has to change the game on its own. When two mods change the same part of the server, they overwrite each other in whatever order they happen to load, and no mod can add new items without its own way of telling the server and the client about them.</p>
+      <p><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> is the shared framework that every Reverie mod builds on. Mods that change the same part of the game take turns in a set order instead of overwriting each other, and new items from every mod are added to the server together, with their names, icons, blueprints and market listings. The core also spots real clashes between mods, such as two mods claiming the same item, and it picks up changes to a mod's code and settings while the server is running.</p>
+    </div>
+    <div>
+      <h3>Reverie Client Data</h3>
+      <p>The EVE client keeps its own list of every item in the game, with its name, icon, attributes and blueprint. When the server adds a module the client has never heard of, the module has no name or icon, and menus that touch it can fail.</p>
+      <p><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> is the client patcher, which writes the new items from every enabled Reverie mod into your EVE client as new files placed beside CCP's, so CCP's own files are never changed. Before each launch it checks that the client still matches the mods you have enabled, and when you disable it, it puts the client back the way it was.</p>
+    </div>
+  </div>
+  <p class="prose">Reverie's Salvage and Reclamation is pulled out of a larger total conversion of EveJS, and it is designed to work together with the other systems from that conversion as they are released, with <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> keeping them in step.</p>
+</section>
+
+<section class="stack">
+  <h2>Dependencies</h2>
+  <p class="prose">The mod needs the following to run.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Requirement</th><th>Version</th><th>What it is for</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.5.0 or later</td><td>The framework every Reverie mod runs on</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">0.1.4</td><td>Puts the new items into your EVE client</td></tr>
+        <tr><td>EveJS</td><td class="val">261115.1 or 261130.2</td><td>The server builds the mod is tested on</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74 or later</td><td>Installs and removes the mods</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The launcher will not warn you if <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> is missing, but the new modules stay switched off without it.</p>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p class="prose">Version 0.4.0 adds composite scrap. On 5 December 2026 I salvaged composite scrap in game from commander and elite NPC wrecks on EveJS 261130.2, and I reprocessed it in a station. I also updated the mod to 0.4.0 with the launcher's "Update" button. The scrap items use CCP's icons.</p>
+  <p class="prose">Version 0.3.1 lets the mod run on EveJS 261130.2. That build's save refuses fields it doesn't know on a wreck record, so the mod now keeps each wreck's cutting state and each panel's alloys in a table of its own. Version 0.3.0 added the salvagers' own holds for <a href="../holds/index.html">Reverie's Holds and Bays</a>.</p>
+  <p class="prose">The mod includes hull cutting, panels, salvaging, the full set of cutters and salvagers, salvage gear in the NPC loot pools, the T1 blueprints on the market, research and invention for every T1 blueprint, and the settings in the launcher's Configure form. On 1 December 2026, version 0.3.1 passed its offline tests on clean copies of EveJS 261115.1 and 261130.2. These tests follow a pilot from buying a blueprint through invention, building, fitting, cutting, salvaging and refining, and they check the salvage gear in every loot pool.</p>
+  <p class="prose">The screenshots on this page were taken in November 2026 on the development server, before the salvage system was packaged as a mod.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">Reverie's Salvage and Reclamation is the first piece of a much bigger conversion of EveJS, and I'm pulling that conversion apart one system at a time so you can install only the parts you want, which means a lot of hours of building and testing for every mod that comes out. If you've had some fun cutting wrecks apart, or something didn't work the way you expected, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it also tells me that people are out there flying with this stuff, which keeps me going more than you'd think.</p>
+  <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+  <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+</section>
+
+<footer>Reverie's Salvage and Reclamation is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+</body></html>

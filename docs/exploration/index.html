@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie&#39;s Exploration</title>
+<meta name="description" content="A feature page for Reverie's Exploration, a fan-made mod for the EveJS server emulator. The page explains how pilots are paid to survey planets, stars, belts and systems with survey probes, how surveyed worlds turn green in the overview, what stations pay for survey data, the Stellar Log, where to buy the probes, and steps to install and remove the mod. Item and planet feature names open an information window with the game's own description and attributes. Dark page with game screenshots and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="iteminfo.css">
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero">
+  <figure class="shot">
+    <img src="img/art.jpg" alt="Artwork for Reverie's Exploration: a pilot with pink hair at a ship's console watches survey probes fly toward a blue planet, with holographic Survey Analysis and Stellar Log panels in front of her and the words Discover the unknown, get paid for finding it" width="1672" height="941">
+  </figure>
+  <h1>Reverie's Exploration</h1>
+  <div class="lede">
+    <p>Reverie's Exploration pays you to explore. You fly to a planet, send a survey probe down to it, and sell what the probe finds to any NPC station.</p>
+    <p>Every world pays you once, and a world you've surveyed turns green in your overview, so the next payday is always a planet you haven't visited yet. The same goes for stars, asteroid belts, ice fields, gas clouds and whole systems, in known space and in wormhole space. A survey records more data the further you go from high security space.</p>
+    <p class="note">Click the name of any item or feature on this page to open its information window, as you would in the game.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/flight.jpg" alt="A temperate planet seen from orbit, with the Survey Analysis window in front of it listing one probe, its time left of 1 minute 20 seconds and its destination, Jita III" width="1600" height="889">
+    <figcaption>A Planetary Survey Probe I on its way down to Jita III, a temperate planet worth 10 units of survey data.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>How to survey a planet</h2>
+  <div class="side">
+    <ol class="install">
+      <li>Fit an "Expedition Survey Probe Launcher I" and load it with Planetary Survey Probes.</li>
+      <li>Warp to a planet.</li>
+      <li>Right-click the planet and choose "Align to", then wait until your ship faces it.</li>
+      <li>Activate the launcher. The "Survey Analysis" window will open and name the planet.</li>
+      <li>Wait 90 seconds. You can warp on while the probe flies, but the probe is lost if you leave the system before the 90 seconds are up. The survey data will be placed in your ship's Data Storage, and the Survey Log button on the Neocom will blink.</li>
+      <li>Dock at any NPC station, move the data to your item hangar, right-click it and choose "Sell This Item".</li>
+    </ol>
+    <figure class="small">
+      <img src="img/analysis.jpg" alt="The Survey Analysis window with one probe, 1 minute 11 seconds left, destination Jita III, and an Open Survey Log button" width="376" height="436">
+      <figcaption>The "Survey Analysis" window while a probe is in flight.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Which worlds have I already surveyed?</h2>
+  <div class="side">
+    <ul class="plain">
+      <li>Everything you've surveyed on this character has a green icon in the overview.</li>
+      <li>Planets, stars, belts and fields with a grey icon still pay.</li>
+      <li>The icon turns green the moment the probe finishes.</li>
+      <li>A second probe at a green world tells you it's already surveyed and records nothing.</li>
+    </ul>
+    <figure class="small">
+      <img src="img/overview.jpg" alt="The overview with Jita III at the top, its planet icon in green, above other planets and moons with grey icons" width="582" height="326">
+      <figcaption>Jita III is surveyed and green. Every grey planet below it is still worth a probe.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>What does a survey pay?</h2>
+  <p class="prose">A survey records units of survey data, and stations pay for each unit. A temperate planet records 10 units of Planetary Survey Data, which sell for 60,000 ISK.</p>
+  <div class="cols">
+    <div class="table-scroll">
+      <table class="board stack-t">
+        <thead><tr><th>Surveyed</th><th>Units</th></tr></thead>
+        <tbody>
+          <tr><td>Shattered planet</td><td class="val">12</td></tr>
+          <tr><td>Temperate planet</td><td class="val">10</td></tr>
+          <tr><td>Oceanic planet</td><td class="val">7</td></tr>
+          <tr><td>Lava, storm or plasma planet</td><td class="val">5</td></tr>
+          <tr><td>Ice planet</td><td class="val">3</td></tr>
+          <tr><td>Gas or barren planet</td><td class="val">2</td></tr>
+          <tr><td>Star</td><td class="val">2 to 30</td></tr>
+          <tr><td>Asteroid belt</td><td class="val">4</td></tr>
+          <tr><td>Gas cloud</td><td class="val">5</td></tr>
+          <tr><td>Ice field</td><td class="val">15</td></tr>
+          <tr><td>System</td><td class="val">6, plus its features</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table class="board stack-t">
+        <thead><tr><th>Data</th><th>Station pays, each</th></tr></thead>
+        <tbody>
+          <tr><td>Planetary Survey Data</td><td class="val">6,000 ISK</td></tr>
+          <tr><td>Geological Survey Data</td><td class="val">5,000 ISK</td></tr>
+          <tr><td>Cryogenic Survey Data</td><td class="val">6,000 ISK</td></tr>
+          <tr><td>Gas Cloud Survey Data</td><td class="val">6,000 ISK</td></tr>
+          <tr><td>Stellar Survey Data</td><td class="val">8,000 ISK</td></tr>
+          <tr><td>Astrometric Survey Data</td><td class="val">10,000 ISK</td></tr>
+          <tr><td>Xenobiological Survey Data</td><td class="val">20,000 ISK</td></tr>
+          <tr><td>Sleeper Survey Data</td><td class="val">30,000 ISK</td></tr>
+          <tr><td>Archaeological Survey Data</td><td class="val">40,000 ISK</td></tr>
+          <tr><td>Conduit Survey Data</td><td class="val">45,000 ISK</td></tr>
+          <tr><td>Anomaly Survey Data</td><td class="val">75,000 ISK</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="side">
+    <div class="stack">
+      <h3>Selling your data</h3>
+      <ul class="plain">
+        <li>Dock at any NPC station and move the data from Data Storage to your item hangar.</li>
+        <li>Right-click the data and choose "Sell This Item".</li>
+        <li>One station in every solar system bids for every kind, and each buy order covers its region, so you can sell from any station there.</li>
+        <li>The five kinds at the bottom of the table are rare. You record them on unusual planets and in dangerous space.</li>
+      </ul>
+    </div>
+    <figure class="small">
+      <img src="img/sell.jpg" alt="The Sell Items window at Azedi II - Hedion University with 4 Planetary Survey Data at 6,000 ISK each, 24,000 ISK before tax and 23,190 ISK after" width="536" height="406">
+      <figcaption>Four units of Planetary Survey Data sell for 24,000 ISK at a station in Genesis.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>How do I earn more?</h2>
+  <div class="side">
+    <ul class="plain">
+      <li>Leave high security space. A survey in null security space records twice as much, and a survey in Pochven records three times as much.</li>
+      <li>Be first. The first pilot on the server to survey a place records twice as much.</li>
+      <li>Find new kinds. The first time you survey a kind of planet, star, field or feature, you record 5 more units.</li>
+      <li>Look for features. A planet can have up to two, such as a ring system or a native biosphere. Each adds 2 to 4 units, or units of rare survey data.</li>
+      <li>Finish the system. When you've surveyed every planet, the star and the system itself, you record 25% more of everything you recorded there.</li>
+      <li>Fly a ship with strong sensors, which records up to 125% of the units in the table.</li>
+    </ul>
+    <figure>
+      <img src="img/report.jpg" alt="A survey report for the gas planet HLW-HP VI with two lines about its atmosphere and ring, and three rewards: 4 units, 4 units for the first survey on record and 10 units for kinds new to the catalogue" width="1266" height="816">
+      <figcaption>This gas planet with a ring recorded 4 units, 4 more for the first survey on record, and 10 more because the planet type and the ring were both new to the pilot.</figcaption>
+    </figure>
+  </div>
+  <p class="note">If Data Storage is full, the units which didn't fit are kept for you. Make room and launch another probe at the same place to collect them.</p>
+</section>
+
+<section class="stack">
+  <h2>What can a planet survey find?</h2>
+  <p class="prose">A planet can carry up to two features, which stay hidden until your probe reaches the planet. Each feature adds its own units to the survey, and six of them record rare survey data. Click a feature to read what the survey report says about it.</p>
+  <ul class="ii-grid">
+    <li><button type="button" class="ii-card" data-item="trait-tidal"><b>Tidally Locked</b><span>A world which keeps one face turned toward its star.</span></button></li>
+    <li><button type="button" class="ii-card" data-item="trait-rings"><b>Ring System</b><span>Rings of ice and dust around the planet's equator.</span></button></li>
+    <li><button type="button" class="ii-card" data-item="trait-retrograde"><b>Retrograde Orbit</b><span>A captured world which orbits against its neighbours.</span></button></li>
+    <li><button type="button" class="ii-card" data-item="trait-magnetosphere"><b>Intense Magnetosphere</b><span>A magnetic field far stronger than the planet's size suggests.</span></button></li>
+    <li><button type="button" class="ii-card" data-item="trait-cryovolcanic"><b>Cryovolcanism</b><span>Volcanoes and geysers of ice on a frozen world.</span></button></li>
+    <li><button type="button" class="ii-card" data-item="trait-shattered"><b>Shattered Crust</b><span>A crust broken into plates by an old collision.</span></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-subsurface"><b>Subsurface Ocean</b><span>An ocean of liquid water under the planet's crust.</span><em>Xenobiological</em></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-biosphere"><b>Native Biosphere</b><span>Complex life which evolved without human settlers.</span><em>Xenobiological</em></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-wreckage"><b>Orbital Wreckage</b><span>The remains of ships which match no public registry.</span><em>Archaeological</em></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-ruins"><b>Ancient Ruins</b><span>Buildings and roads abandoned thousands of years ago.</span><em>Archaeological</em></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-signal"><b>Surface Signal</b><span>A broadcast from the surface which nobody can decode.</span><em>Anomaly</em></button></li>
+    <li><button type="button" class="ii-card rare" data-item="trait-monolith"><b>Monolithic Structure</b><span>A smooth structure several kilometres tall.</span><em>Anomaly</em></button></li>
+  </ul>
+  <p class="note">The features with a gold label record that kind of rare survey data.</p>
+</section>
+
+<section class="stack">
+  <h2>Where does a survey record more?</h2>
+  <div class="side">
+    <div class="stack">
+      <p>A survey records more units the harder its system is to reach. The same planet is worth twice as much in null security space as in high security space, and three times as much in Pochven.</p>
+      <p>The report shows the added units on a line of their own, and rare survey data from a planet is multiplied the same way.</p>
+    </div>
+    <ol class="ladder" aria-label="Units a survey records in each kind of space">
+      <li style="--p: 33.3"><b>High security</b><i></i><span>100%</span></li>
+      <li style="--p: 50"><b>Low security</b><i></i><span>150%</span></li>
+      <li style="--p: 66.7"><b>Null security</b><i></i><span>200%</span></li>
+      <li style="--p: 83.3"><b>Wormhole space</b><i></i><span>250%</span></li>
+      <li style="--p: 100"><b>Shattered wormhole systems</b><i></i><span>300%</span></li>
+      <li style="--p: 100"><b>Pochven</b><i></i><span>300%</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Rare survey data</h2>
+  <p class="prose">Some discoveries are written as a kind of data of their own, beside the probe's usual data. Stations pay far more for these kinds.</p>
+  <div class="cols">
+    <div class="stack">
+      <h3>From planets</h3>
+      <div class="table-scroll">
+        <table class="board stack-t">
+          <thead><tr><th>Planet feature</th><th>Data</th><th>Units</th></tr></thead>
+          <tbody>
+            <tr><td>Subsurface Ocean</td><td>Xenobiological</td><td class="val">2</td></tr>
+            <tr><td>Native Biosphere</td><td>Xenobiological</td><td class="val">3</td></tr>
+            <tr><td>Orbital Wreckage</td><td>Archaeological</td><td class="val">2</td></tr>
+            <tr><td>Ancient Ruins</td><td>Archaeological</td><td class="val">3</td></tr>
+            <tr><td>Surface Signal</td><td>Anomaly</td><td class="val">2</td></tr>
+            <tr><td>Monolithic Structure</td><td>Anomaly</td><td class="val">3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The units are multiplied for dangerous space and for the first survey on record.</p>
+    </div>
+    <div class="stack">
+      <h3>From wormhole space and Pochven</h3>
+      <div class="table-scroll">
+        <table class="board stack-t">
+          <thead><tr><th>Space</th><th>Chance</th><th>Data</th></tr></thead>
+          <tbody>
+            <tr><td>Wormhole space</td><td class="val">15%</td><td>Sleeper</td></tr>
+            <tr><td>Shattered wormhole systems</td><td class="val">30%</td><td>Sleeper</td></tr>
+            <tr><td>Pochven</td><td class="val">15%</td><td>Conduit</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Any survey probe can record 1 to 3 units of this data on its way. Only a survey you are paid for can record rare data.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Which stars record the most?</h2>
+    <p>A Stellar Survey Probe I records more data the fewer stars of its kind there are on the map.</p>
+    <div class="table-scroll">
+      <table class="board stack-t">
+        <thead><tr><th>Star</th><th>On the map</th><th>Units</th></tr></thead>
+        <tbody>
+          <tr><td>Radiant orange, small yellow</td><td>Over 1,000 each</td><td class="val">2</td></tr>
+          <tr><td>Orange, yellow, bright orange, red giant</td><td>700 to 900 each</td><td class="val">3</td></tr>
+          <tr><td>Pink, small pink</td><td>About 640 each</td><td class="val">4</td></tr>
+          <tr><td>White dwarf, blue, small blue</td><td>About 240 each</td><td class="val">7</td></tr>
+          <tr><td>Bright blue, white</td><td>About 200 each</td><td class="val">8</td></tr>
+          <tr><td>Turbulent blue subgiant</td><td>106</td><td class="val">12</td></tr>
+          <tr><td>The four stars of Pochven</td><td>27 in all</td><td class="val">20</td></tr>
+          <tr><td>Disrupted or captured small blue</td><td>1 each</td><td class="val">30</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="stack">
+    <h2>System features</h2>
+    <p>An Astrometric Survey Probe I also records what sets a system apart. Each feature adds its units to the survey and is named in the report.</p>
+    <div class="table-scroll">
+      <table class="board stack-t">
+        <thead><tr><th>Feature</th><th>Found in</th><th>Units</th></tr></thead>
+        <tbody>
+          <tr><td>Pulsar, Magnetar, Wolf-Rayet Star, Cataclysmic Variable, Red Giant</td><td>Wormhole systems</td><td class="val">12</td></tr>
+          <tr><td>Black Hole</td><td>Wormhole systems</td><td class="val">14</td></tr>
+          <tr><td>Shattered System</td><td>Shattered wormhole systems</td><td class="val">18</td></tr>
+          <tr><td>Pochven System</td><td>Pochven</td><td class="val">20</td></tr>
+          <tr><td>Thera</td><td>Thera</td><td class="val">30</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The system's page in the Stellar Log lists its features under the astrometric survey.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Finds</h2>
+  <p class="prose">A survey of a field can find a second site in the same system, which you and anyone else there can go and mine.</p>
+  <ul class="under pair">
+    <li><b>Ore deposits</b><span>A Geological Survey Probe I has a 5% chance to find an ore deposit. The deposit shows in your scanner as a cosmic anomaly, and you can warp to it.</span></li>
+    <li><b>Better ore</b><span>A deposit holds ore one or two tiers above what is usual in the system, and six asteroids of moon ore which an ordinary mining laser can mine.</span></li>
+    <li><b>Gas sites</b><span>A Gas Cloud Survey Probe I has a 5% chance to find another gas site of the same kind. You need scanner probes to warp to it.</span></li>
+    <li><b>Twelve hours</b><span>A found site is removed after 12 hours. Anyone in the system can scan and mine it.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>The Stellar Log</h2>
+  <p class="prose">The Stellar Log is your record of every system you've surveyed in. Open it from the Neocom.</p>
+  <figure>
+    <img src="img/stellar-jita.jpg" alt="The Stellar Log on Jita's page: a banner with the star, the security status, 8 planets and 2 surveys, a row of the eight planets with Jita IV marked, and the astrometric fix with its date and 11 units" width="1266" height="816">
+    <figcaption>Jita's page shows its eight planets in orbit order. The planets you haven't surveyed are dimmed.</figcaption>
+  </figure>
+  <ul class="under pair">
+    <li><b>"Main Page"</b><span>Every system is listed with its region and security status, newest first. Click a system to open its page.</span></li>
+    <li><b>A system's page</b><span>The page shows the star, every planet and the fields you've surveyed, with the units, the date and the features of each survey.</span></li>
+    <li><b>"Survey Log"</b><span>The left column lists your reports. Click a report to read it, then click "Open" to go to its system.</span></li>
+    <li><b>"Catalogue"</b><span>The catalogue lists the kinds of planet, star, field, planet feature and system feature you've found. Click a planet type to list only those planets.</span></li>
+  </ul>
+  <figure>
+    <img src="img/catalogue.jpg" alt="The Stellar Log's Planetary Catalogue with 15 planets surveyed, 7 planet types, 2 star types and 15 firsts, cards for Gas, Temperate, Ice, Storm, Oceanic, Lava and Barren planets, and a list of surveyed planets in Syndicate with their units and features such as Subsurface Ocean and Ring System" width="1116" height="776">
+    <figcaption>The "Catalogue" after a full survey of PF-346 in Syndicate, with seven planet types on record.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>Which probe surveys what?</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Probe</th><th>Surveys</th><th>Reach</th><th>Flight</th></tr></thead>
+      <tbody>
+        <tr><td>Planetary Survey Probe I</td><td>The planet ahead of your ship</td><td class="val">100,000 km</td><td class="val">90 s</td></tr>
+        <tr><td>Geological Survey Probe I</td><td>The asteroid belt nearest your heading</td><td class="val">5,000 km</td><td class="val">45 s</td></tr>
+        <tr><td>Cryogenic Survey Probe I</td><td>The ice field nearest your heading</td><td class="val">5,000 km</td><td class="val">45 s</td></tr>
+        <tr><td>Gas Cloud Survey Probe I</td><td>The gas cloud nearest your heading</td><td class="val">5,000 km</td><td class="val">45 s</td></tr>
+        <tr><td>Stellar Survey Probe I</td><td>The star ahead of your ship</td><td class="val">2 AU</td><td class="val">120 s</td></tr>
+        <tr><td>Astrometric Survey Probe I</td><td>The system you are in</td><td class="val">Any</td><td class="val">180 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure>
+    <img src="img/probes.jpg" alt="An item hangar with the six survey probes and the Expedition Survey Probe Launcher I" width="1196" height="416">
+    <figcaption>The six survey probes and the launcher.</figcaption>
+  </figure>
+  <p class="prose">The probes need Astrometrics I and Survey I, which a new character already has. A probe which finds nothing within its reach is used up and records nothing.</p>
+</section>
+
+<section class="stack">
+  <h2>Where do I get probes?</h2>
+  <div class="side">
+    <ul class="plain">
+      <li>Every school station sells the launcher and the Planetary, Geological, Stellar and Astrometric probes, so a new pilot can start surveying on day one.</li>
+      <li>You build the Cryogenic and Gas Cloud probes from blueprints. Blueprints for all six probes and the launcher are sold wherever the game's own survey probe and probe launcher blueprints are sold.</li>
+      <li>NPC wrecks sometimes hold 2 to 6 survey probes of one kind, and more rarely the launcher.</li>
+    </ul>
+    <figure>
+      <img src="img/market.jpg" alt="The market window for the Expedition Survey Probe Launcher I in Genesis, with five sellers at 43,337.20 ISK, all of them school stations such as Hedion University and the Imperial Academy" width="950" height="325">
+      <figcaption>The launcher on sale at the school stations in Genesis.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>The launcher</h2>
+    <ul class="plain">
+      <li>The Expedition Survey Probe Launcher I is a high-slot module which needs 25 tf and 1 MW, so a frigate can fit it.</li>
+      <li>The launcher takes every survey probe from this mod, the game's own moon survey probes and Core Scanner Probes.</li>
+      <li>Combat scanner probes still need an Expanded Probe Launcher.</li>
+      <li>Recover your scanner probes before you load survey probes.</li>
+      <li>You can fit one survey probe launcher on a ship.</li>
+    </ul>
+  </div>
+  <div class="stack">
+    <h2>With other Reverie mods</h2>
+    <ul class="under one">
+      <li><b><a href="../data/index.html">Reverie's Data</a></b><span>You need this mod. <a href="../data/index.html">Reverie's Data</a> adds Data Storage, the bay which holds your survey data.</span></li>
+      <li><b><a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a></b><span>A Prospecting Field Assembler builds survey probes in space from their blueprints. A Planetary Survey Probe I takes 45 seconds.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. The pay settings and the loot chances apply without a restart. The others apply the next time you launch the client.</p>
+  <div class="cols">
+  <div class="stack">
+  <h3>Pay</h3>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Survey data per survey, in percent</td><td class="val">100</td></tr>
+        <tr><td>First survey on record (multiplier)</td><td class="val">2</td></tr>
+        <tr><td>Units for a kind new to the pilot</td><td class="val">5</td></tr>
+        <tr><td>Fully surveyed system, in percent</td><td class="val">25</td></tr>
+        <tr><td>Planets have traits</td><td class="val">On</td></tr>
+        <tr><td>Systems have features</td><td class="val">On</td></tr>
+        <tr><td>Surveys record more outside high security space</td><td class="val">On</td></tr>
+        <tr><td>Low security space, in percent</td><td class="val">150</td></tr>
+        <tr><td>Null security space, in percent</td><td class="val">200</td></tr>
+        <tr><td>Wormhole space, in percent</td><td class="val">250</td></tr>
+        <tr><td>Shattered wormhole systems, in percent</td><td class="val">300</td></tr>
+        <tr><td>Pochven, in percent</td><td class="val">300</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </div>
+  <div class="stack">
+  <h3>Discoveries and supply</h3>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Sleeper or Conduit Survey Data from a survey, in percent</td><td class="val">15</td></tr>
+        <tr><td>Ore deposit from a geological survey, in percent</td><td class="val">5</td></tr>
+        <tr><td>Second gas site from a gas survey, in percent</td><td class="val">5</td></tr>
+        <tr><td>Hours a find stays</td><td class="val">12</td></tr>
+        <tr><td>Found deposits hold moon ore</td><td class="val">On</td></tr>
+        <tr><td>Surveyed objects are green in the overview</td><td class="val">On</td></tr>
+        <tr><td>Probe and launcher blueprints on the market</td><td class="val">On</td></tr>
+        <tr><td>Survey equipment on sale at school stations</td><td class="val">On</td></tr>
+        <tr><td>Chance of survey probes in NPC loot, in percent</td><td class="val">1.5</td></tr>
+        <tr><td>Chance of the launcher in NPC loot, in percent</td><td class="val">0.5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </div>
+  </div>
+  <p class="note">The form also has a price for each kind of survey data.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-exploration-v0.2.0">Reverie's Exploration 0.2.0</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a>, <a href="../holds/index.html">Reverie's Holds and Bays</a> and <a href="../data/index.html">Reverie's Data</a> yet, add them first.</li>
+      <li>Turn on <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, then <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a>, then <a href="../holds/index.html">Holds and Bays</a>, then <a href="../data/index.html">Reverie's Data</a>, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Client Data</a> will write the new items into your EVE client when it launches.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher.</p>
+    <ul class="plain">
+      <li>Survey probes, survey data, the launcher and the mod's blueprints are deleted from your saved game, because your client can't show them once the mod is gone.</li>
+      <li>Core Scanner Probes loaded in the launcher move to the ship's cargo hold.</li>
+      <li>The buy orders and the school station stock leave the market.</li>
+      <li>Each pilot's survey record is kept. If you install the mod again, the places you've surveyed still count as surveyed.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.6.2+</td><td>Item types, buy orders and school stock</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">Any</td><td>New items and windows in your client</td></tr>
+        <tr><td><a href="../holds/index.html">Reverie's Holds and Bays</a></td><td class="val">0.2.5+</td><td>Needed by <a href="../data/index.html">Reverie's Data</a></td></tr>
+        <tr><td><a href="../data/index.html">Reverie's Data</a></td><td class="val">0.1.0+</td><td>Data Storage</td></tr>
+        <tr><td>EveJS</td><td class="val">261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>I played version 0.2.0 on EveJS 261130.2. I surveyed all of PF-346, a null security system, in 12 minutes in a Heron, and the data came to 3.95 million ISK at station prices. A planet with ancient ruins there recorded Archaeological Survey Data.</p>
+  <p>Two geological surveys and a gas survey in Azedi each found a second site, and astrometric surveys in wormhole space recorded a Black Hole and a Shattered System.</p>
+  <p>In version 0.1.0 I bought the launcher and probes at a school station in Genesis, filled Data Storage and got the units back with a second probe, and built a survey probe in space with a Prospecting Field Assembler.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If a survey paid too little, a probe was hard to aim, or the Stellar Log left out something you wanted to see, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Exploration is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+<script src="items.js"></script>
+<script src="iteminfo.js"></script>
+</body>
+</html>

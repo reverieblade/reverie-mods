@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie's Field Assemblers and Deployables</title>
+<meta name="description" content="A feature page for Reverie's Field Assemblers and Deployables, a mod for the EveJS EVE Online server emulator, covering mid-slot modules that build supplies in space, a mobile refinery, planetary deployables, a Mobile Manufacturing Plant and a Mobile Shipyard that builds a ship beside itself and launches it into space. Dark game-styled page with client screenshots, tables and install steps.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   IDEA a ship's workshop manifest: what each module in the mid slots turns out, posted like a station's industry board
+   PICTURE the Mobile Field Refinery deployed in space, then the eight assemblers as a ruled board
+   COLOUR EVE-dark ground, pale ink, reactor orange as the accent (shared with Ship Fuel)
+   TYPE Saira Condensed display + IBM Plex Sans text + IBM Plex Mono numbers
+   LAYOUT title and lede, the refinery shot full width; below, text beside screenshots, stacked on phones */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #ff9d47;
+  --beam-dim: #3a2a1c;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--body); padding: 0 max(5vw, 16px) 4rem; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; max-width: 64ch; }
+.shot { border: 1px solid var(--beam-dim); background: var(--plate); }
+.shot img { border: 0; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figcaption { padding: 0 0.2rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; align-items: start; }
+.side { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+@media (max-width: 820px) { .side { grid-template-columns: minmax(0, 1fr); } }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+td.skill { font-family: var(--mono); font-size: 0.85rem; color: var(--soft); white-space: nowrap; }
+.board td:first-child { color: var(--fg); }
+.board tr:hover td { background: #151c26; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+ol.install, ol.order { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker, ol.order li::marker { color: var(--beam); font-family: var(--mono); }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+ul.plain li::marker { color: var(--beam); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.85rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  table { font-size: 0.85rem; }
+  .stack-t thead { display: none; }
+  .stack-t tr { display: grid; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+  .stack-t tr:last-child { border-bottom: 0; }
+  .stack-t td { display: flow-root; border: 0; padding: 0.2rem 0.9rem 0.2rem 8.5em; white-space: normal; }
+  .stack-t td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.6em; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+}
+</style>
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie's Field Assemblers and Deployables</h1>
+  <div class="lede">
+    <p>Reverie's Field Assemblers and Deployables adds mid-slot modules which build ammunition, drones, fuel and other supplies from your ship's holds, and deployables which let you refine, manufacture and build ships wherever you anchor them.</p>
+    <p>The mod is made for pilots who want to stay out longer. You can carry blueprints and raw materials instead of finished goods, build whatever you run short of while you fly, and refine what you mine without a trip back to a station. The Mobile Shipyard builds a ship beside itself as you bring it materials, and launches the finished ship into space.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/yard-launched.jpg" alt="A Mobile Shipyard's gantry in space, with a newly built Rifter floating below it against a green and gold nebula" width="1600" height="1332">
+    <figcaption>A Mobile Shipyard with the Rifter it has just built and launched.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <ul class="under">
+    <li><b>A blueprint in the module</b><span>Each assembler builds from a blueprint you load into it. Drag one from any of your ship's holds onto the module, or right-click the module and choose "Load blueprint", which lists every blueprint that module can use.</span></li>
+    <li><b>Run after run</b><span>When you activate the module, it takes the materials for one run from your holds and builds while it cycles, and carries on until the materials run out, the product won't fit, or you stop it.</span></li>
+    <li><b>Faster than a station</b><span>A job which takes an hour in a station takes 9 minutes in an assembler, and your blueprint's material and time efficiency still count.</span></li>
+    <li><b>Warp doesn't stop it</b><span>Every module in the mod keeps running when you warp, and you can start one while you're in warp.</span></li>
+    <li><b>Stopping part way</b><span>If you stop an assembler part way through a job, the job is cancelled and its materials go back to your holds. If you dock, log off or leave the ship instead, the job and its materials are lost.</span></li>
+    <li><b>Where to buy them</b><span>The modules and their blueprints are sold wherever the market sells Salvager I. The deployables and their blueprints are sold wherever the Mobile Depot Blueprint is sold. With Reverie Core 0.6.0 every region has at least one station which sells them.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Which assembler builds what?</h2>
+  <p class="prose">There are eight assemblers, one for each kind of supply. The Field Reactor loads reaction formulas instead of blueprints, which lets you run reactions out in space.</p>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Assembler</th><th>Builds</th><th>Skill</th></tr></thead>
+      <tbody id="board"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Loading a blueprint</h2>
+  <div class="stack prose">
+      <p>Only one blueprint fits in an assembler at a time. If you load another one, the first goes back to the hold it came from, and a message tells you which one it was. To take a blueprint out, right-click the module and choose "Unload blueprint". The same menu shows which blueprint is loaded and how long the current job has left.</p>
+      <p>You can also load a blueprint while docked. Open the Fitting window and drop the blueprint on the assembler, from the station hangar or from one of the ship's holds.</p>
+      <ul class="plain">
+        <li>Each job uses one run of a blueprint copy, but originals and reaction formulas are never used up.</li>
+        <li>Finished products go to the hold made for them, then to the cargo hold. If there isn't room, they're put in a container beside the ship.</li>
+        <li>A ship with a loaded assembler still fits in a Ship Maintenance Bay, and the blueprint stays loaded.</li>
+      </ul>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Ice Centrifuge and Field Reprocessor</h2>
+  <div class="cols">
+    <div class="stack">
+      <h3>Ice Centrifuge I</h3>
+      <p>The Ice Centrifuge takes one unit of ice from your holds each cycle and gives you the isotopes in it, but none of the other ice products. One centrifuge keeps up with one Ice Harvester II. When there's no ice left it waits, and it starts again when you mine more.</p>
+    </div>
+    <div class="stack">
+      <h3>Field Reprocessor I</h3>
+      <p>The Field Reprocessor takes salvaged alloys and Metal Scraps from your holds each cycle and turns them into minerals, with a bonus from your Scrapmetal Processing skill. The module stops when there's nothing left to reprocess.</p>
+    </div>
+  </div>
+  <p class="prose">If you stop either module, it finishes the cycle it's on first. If you dock, log off or leave the ship part way through a cycle, the centrifuge loses the unit of ice it was working on, and the reprocessor puts its alloys back in the hold they came from.</p>
+</section>
+
+<section class="stack">
+  <h2>Mobile Field Refinery</h2>
+  <div class="stack prose">
+      <p>You launch the refinery from your cargo hold the way you launch a mobile depot, and it comes online after a minute. After that only you can open it, from within 2,500 m. Put ore, ice or salvaged alloys in its 30,000 m³ cargo bay, compressed or not, along with isotopes of any kind for fuel. The refinery will refine them over time using your reprocessing skills, without any tax, and put the minerals back in the same bay.</p>
+      <p>To open its window, right-click the refinery and choose "Open Refinery". The window shows your ore on the left, what's being refined in the middle and what's been made on the right. Choose "Stop Refining" to pause it, and "Start Refining" to carry on where it left off. You can also drop items straight onto the window to load them.</p>
+      <p>The refinery takes ore in whole portions, as a station does, and it doesn't burn any fuel while it's waiting. A unit of ice gives back far more isotopes than it costs to refine, so a refinery which is fed ice can keep itself running.</p>
+  </div>
+  <p class="note">In every other way the refinery works like a mobile depot, and so do the other deployables below. A deployable stops while it's reinforced and decays if it's abandoned for thirty days. A deployable can't be launched within 50 km of a station or stargate, 40 km of a control tower or 6 km of a Mobile Depot, but the mod's deployables can sit as close to one another as you like.</p>
+</section>
+
+<section class="stack">
+  <h2>Planetary deployables</h2>
+  <p class="prose">With <a id="mining-link" href="../mining/index.html">Reverie's Mining</a> installed, three more deployables turn the trace materials you mine into planetary commodities. They run CCP's planetary industry schematics with the same inputs, outputs and cycle times as a colony's factories, and each one uses the model of an old starbase array.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Deployable</th><th>Runs</th><th>Fuel an hour</th><th>Cargo bay</th></tr></thead>
+      <tbody>
+        <tr><td>Mobile Planetary Refinery</td><td>Raw resources into basic commodities</td><td class="val">10 isotopes</td><td class="val">10,000 m³</td></tr>
+        <tr><td>Mobile Planetary Factory</td><td>Refined and specialized commodities</td><td class="val">15 isotopes</td><td class="val">10,000 m³</td></tr>
+        <tr><td>Mobile High-Tech Assembly Plant</td><td>Advanced commodities</td><td class="val">25 isotopes</td><td class="val">20,000 m³</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="side">
+    <div class="stack">
+      <p>Right-click the structure in space and choose "Open Planetary Refinery", "Open Planetary Factory" or "Open Assembly Plant". The schematics the structure can run are listed down the left side of the window, and you click one to choose it. No blueprint is needed.</p>
+      <p>The schematics whose materials are already in the cargo bay are listed at the top, under "Materials in Cargo Bay". Put the inputs and some isotopes in the bay, or drop them on the window, and a cycle will start once the bay holds enough for a whole cycle. The product goes into the same bay.</p>
+      <p>"Stop Production" pauses the cycle, and "Start Production" carries on from the same point. If you click another schematic part way through a cycle, the window asks first.</p>
+    </div>
+    <figure>
+      <img src="img/factory-window.jpg" alt="The Mobile Planetary Factory window, with a schematic list on the left and Superconductors in production from Plasmoids and Water" width="1200" height="861">
+      <figcaption>A Mobile Planetary Factory making Superconductors from Plasmoids and Water.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <img src="img/planetary-structures.jpg" alt="Two planetary deployables anchored in space against a green nebula" width="690" height="460" style="max-width: 690px">
+    <figcaption>Two of the planetary deployables anchored side by side.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>Manufacturing and shipbuilding</h2>
+  <p class="prose">The Mobile Manufacturing Plant and the Mobile Shipyard build from blueprints in space, and you don't need any other Reverie mod to use them.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Deployable</th><th>Builds</th><th>Fuel an hour</th><th>Cargo bay</th></tr></thead>
+      <tbody>
+        <tr><td>Mobile Manufacturing Plant</td><td>Anything but ships</td><td class="val">10 isotopes</td><td class="val">30,000 m³</td></tr>
+        <tr><td>Mobile Shipyard</td><td>Ships, except capitals and freighters</td><td class="val">20 isotopes</td><td class="val">60,000 m³</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="side">
+    <div class="stack">
+      <p>Right-click the structure and choose "Open Manufacturing Plant" or "Open Shipyard". Put a blueprint in its cargo bay, or drop it on the window, and click the blueprint in the list to choose it.</p>
+      <p>The Mobile Manufacturing Plant runs whole jobs, as a station's factory does. A run starts once the bay holds its materials and the fuel for its build time, and the product goes into the same bay.</p>
+      <p>The Mobile Shipyard builds a ship a little at a time. The yard works while it has fuel, and builds as far as the materials in its bay allow. When the materials run out, the yard waits and carries on when you deliver more.</p>
+      <p>Everyone nearby can see the unfinished hull beside the yard, which fills in as the build goes on. When the ship is finished, the yard launches it into space beside itself, ready for you to board.</p>
+      <ul class="plain">
+        <li>Build times are 0.15 times a station's, less the blueprint's time efficiency, and material efficiency applies as it does in a station.</li>
+        <li>If you choose another blueprint or scoop the yard, the materials the yard has used go back in its bay.</li>
+        <li>If a yard decays after thirty days abandoned, the unfinished hull and its materials are lost with it.</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="img/yard-stages.jpg" alt="Three views of a Rifter hull beside a shipyard: only engine glows at the start, half the hull at the halfway point, and almost the whole hull near the end" width="780" height="912">
+      <figcaption>A Rifter's hull beside the yard at the start of the build, halfway through and near the end.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Which holds the modules use</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>The modules take materials from your holds in this order.</p>
+      <ol class="order">
+        <li>The holds made for that material, such as a Mineral Hold for minerals.</li>
+        <li>The cargo hold.</li>
+        <li>The Fuel Bay, last of all, because your ship runs on what's in it.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <p>A job can take part of a material from one hold and the rest from the next. The modules never take anything from the Drone Bay, a Fighter Bay or Data Storage.</p>
+      <p>Products go to the hold made for them while it has room, and then to the cargo hold. Drones go to the Drone Bay first, and ice products such as isotopes go to the Fuel Bay first.</p>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <ul class="under">
+    <li><b><a href="../holds/index.html">Reverie's Holds and Bays</a></b><span>The Drone Field Assembler gives your ship a Drone Bay, the Ice Centrifuge gives it a Fuel Bay and the Field Reprocessor gives it a Mineral Hold. The modules also use every bay which Holds and Bays adds, in that mod's priority order.</span></li>
+    <li><b><a href="../ship-fuel/index.html">Reverie's Ship Fuel</a></b><span>The Fuel Field Assembler builds pressurized fuels and fuel polymers for your ship, and the Field Reprocessor cracks the polymers into fuel in whole portions of 100, as a station does. Without Ship Fuel, the Fuel Field Assembler builds fuel blocks. Every deployable burns ship fuel as well as isotopes, and each unit counts for the energy it holds, so one Volatile Condensate Fuel does the work of 2.25 isotopes. The least energetic fuel in the bay is burned first.</span></li>
+    <li><b><a href="../mining/index.html">Reverie's Mining</a></b><span>Stations sell the three planetary deployables, which turn the trace materials you mine into planetary commodities. Without Mining, a planetary deployable already in space stops, and you can still open its cargo bay and scoop it.</span></li>
+    <li><b><a href="../salvage/index.html">Reverie's Salvage and Reclamation</a></b><span>The Field Reprocessor and the refinery take the composite scrap from advanced wrecks and give you back its composites. This needs Salvage 0.4.1 or later.</span></li>
+    <li><b><a href="../field-ammo/index.html">Reverie's Field Ammunition</a></b><span>The Munitions Field Assembler's right-click menu has a "Design Ammunition" option, which opens the Ammunition Workbench. You can load a design instead of a blueprint, and the assembler will build as many batches as you enter. <a href="../field-ammo/index.html">Read about Field Ammunition</a>.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. Most changes are applied without a restart, and the market setting is applied the next time the EVE client is launched.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Field modules and deployables work</td><td class="val">On</td></tr>
+        <tr><td>Sell the modules, deployables and blueprints on the market</td><td class="val">On</td></tr>
+        <tr><td>Build time multiplier</td><td class="val">0.15</td></tr>
+        <tr><td>Reaction time multiplier</td><td class="val">0.15</td></tr>
+        <tr><td>Ice Centrifuge yield in percent</td><td class="val">75</td></tr>
+        <tr><td>Field Reprocessor efficiency in percent</td><td class="val">40</td></tr>
+        <tr><td>Field Reprocessor m³ a cycle</td><td class="val">20</td></tr>
+        <tr><td>Refining speed in m³ an hour</td><td class="val">40,000</td></tr>
+        <tr><td>Isotopes burned for each hour of refining</td><td class="val">100</td></tr>
+        <tr><td>Base efficiency in percent</td><td class="val">50</td></tr>
+        <tr><td>Hours of refining caught up after a pause</td><td class="val">1</td></tr>
+        <tr><td>Refine ore, ice and salvaged alloys, one switch each</td><td class="val">On</td></tr>
+        <tr><td>Planetary cycle time multiplier</td><td class="val">1</td></tr>
+        <tr><td>Planetary fuel multiplier</td><td class="val">1</td></tr>
+        <tr><td>Manufacturing build time multiplier</td><td class="val">0.15</td></tr>
+        <tr><td>Manufacturing fuel multiplier</td><td class="val">1</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-field-assemblers-v0.3.0">Reverie's Field Assemblers and Deployables 0.3.0</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have Reverie Core 0.5.0 and Reverie Client Data yet, add them first.</li>
+      <li>Turn on Reverie Core, then Reverie Client Data, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. Client Data will write the new items into your EVE client when it launches.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher. The launcher refuses while the server runs.</p>
+    <p>The mod's own items and their blueprints will be deleted from your saved game, because your client can't show them once the mod is gone. Anything they were holding is moved somewhere safe first.</p>
+    <ul class="plain">
+      <li>A blueprint loaded in an assembler goes to its ship's cargo hold, or to the station hangar if the ship is docked and its cargo is full.</li>
+      <li>Anything inside one of the mod's deployables in space goes to your hangar at the nearest station in the same system. If the system has no station, it stays where it is, and the removal message tells you.</li>
+      <li>A ship half built in a Mobile Shipyard is lost, with the materials already worked into it.</li>
+      <li>Whatever no longer fits in a bay the modules gave a ship goes to its cargo hold, or to the station hangar if the ship is docked and its cargo is full.</li>
+    </ul>
+    <p>A copy of the saved game from before is kept in <code>_local/reverie/purges/</code>, and the launcher's message names the folder.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Reverie Core</td><td class="val">0.5.0+</td><td>Item types, reprocessing and removal</td></tr>
+        <tr><td>Reverie Client Data</td><td class="val">Any</td><td>New items in your client</td></tr>
+        <tr><td>EveJS</td><td class="val">261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The mod runs on the launcher's Native and Docker backends. On Docker the saved game is out of the mod's reach, so removal leaves it as it is.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If an assembler ran dry when you needed it, a blueprint wouldn't load, or a refinery or shipyard felt too slow or too generous, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Field Assemblers and Deployables is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  const board = [
+    ['Munitions Field Assembler', 'Ammunition, crystals, rockets and missiles', 'Industry'],
+    ['Drone Field Assembler', 'Combat, logistic and EWAR drones', 'Industry'],
+    ['Supply Field Assembler', 'Capacitor charges and nanite paste', 'Industry'],
+    ['Electronics Field Assembler', 'Probes, scripts and command burst charges', 'Industry'],
+    ['Prospecting Field Assembler', 'Mining crystals, mining drones and survey probes', 'Industry'],
+    ['Fuel Field Assembler', 'Ship fuels and fuel blocks', 'Industry'],
+    ['Booster Field Assembler', 'Boosters', 'Drug Manufacturing'],
+    ['Field Reactor', 'Reaction materials', 'Reactions'],
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('board').innerHTML = board.map(([name, builds, skill]) =>
+    `<tr><td data-l="Assembler">${esc(name)}</td><td data-l="Builds">${esc(builds)}</td><td class="skill" data-l="Skill">${esc(skill)}</td></tr>`).join('');
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>

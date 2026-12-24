@@ -1,0 +1,91 @@
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   IDEA a survey office's ledger: what the bay holds, what a probe records, what a station pays
+   COLOUR EVE-dark ground, pale ink, the client's window blue as the accent
+   TYPE Saira Condensed display + IBM Plex Sans text + IBM Plex Mono numbers
+   LAYOUT title and lede, one screenshot full width; below, text beside screenshots, stacked on phones */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #6cc0ee;
+  --beam-dim: #1c2f3d;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--body); padding: 0 max(5vw, 16px) 4rem; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; max-width: 64ch; }
+.shot { border: 1px solid var(--beam-dim); background: var(--plate); }
+.shot img { border: 0; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; align-content: start; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figure.small img { width: auto; max-width: 100%; }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figcaption { padding: 0 0.2rem 0.4rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; align-items: start; }
+.side { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+@media (max-width: 820px) { .side { grid-template-columns: minmax(0, 1fr); } }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+.board tr:hover td { background: #151c26; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+ol.install { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+ul.plain li::marker { color: var(--beam); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.85rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  table { font-size: 0.85rem; }
+  .stack-t thead { display: none; }
+  .stack-t tr { display: grid; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+  .stack-t tr:last-child { border-bottom: 0; }
+  .stack-t td { display: flow-root; border: 0; padding: 0.2rem 0.9rem 0.2rem 8.5em; white-space: normal; }
+  .stack-t td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.6em; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+}

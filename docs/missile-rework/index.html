@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie&#39;s Missile Rework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   IDEA a gunnery notice: what a launcher does now, set beside what it did
+   PICTURE missiles in flight with their flares and ribbons, then the changed numbers as a ruled board
+   COLOUR EVE-dark ground, pale ink, a thermal warhead's orange-red as the accent
+   TYPE Saira Condensed display + IBM Plex Sans text + IBM Plex Mono numbers
+   LAYOUT title and lede beside the tall flight shot; below, boards and lists, stacked on phones */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #ff7350;
+  --beam-dim: #3a211c;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--body); padding: 0 max(5vw, 16px) 4rem; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; max-width: 64ch; }
+.shot { border: 1px solid var(--beam-dim); background: var(--plate); }
+.shot img { border: 0; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figcaption { padding: 0 0.2rem; }
+.heroside { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 2rem 3rem; align-items: start; }
+.heroside .stack { gap: 1.75rem; }
+@media (max-width: 820px) { .heroside { grid-template-columns: minmax(0, 1fr); } }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; align-items: start; }
+.side { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+@media (max-width: 820px) { .side { grid-template-columns: minmax(0, 1fr); } }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+.board td:first-child { color: var(--fg); }
+.board tr:hover td { background: #151c26; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+ol.install, ol.order { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker, ol.order li::marker { color: var(--beam); font-family: var(--mono); }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+ul.plain li::marker { color: var(--beam); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+.sw { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.05em; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.85rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  table { font-size: 0.85rem; }
+  .stack-t thead { display: none; }
+  .stack-t tr { display: grid; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+  .stack-t tr:last-child { border-bottom: 0; }
+  .stack-t td { display: flow-root; border: 0; padding: 0.2rem 0.9rem 0.2rem 8.5em; white-space: normal; }
+  .stack-t td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.6em; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+}
+</style>
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero heroside">
+  <div class="stack">
+    <h1>Reverie's Missile Rework</h1>
+    <div class="lede">
+      <p>Reverie's Missile Rework makes every launcher fire a quarter as often and every missile deal six times the damage, so a single launcher can still hit hard.</p>
+      <p>The mod is for pilots who want each volley to be worth waiting for. Missiles also get a new look in flight, with an exhaust, a flare and a ribbon in the colour of their damage.</p>
+      <p>The Missile Rework now has its own section on the <a href="../field-ammo/index.html#missile-rework">Field Ammunition page</a>, which is kept up to date for version 0.1.3.</p>
+    </div>
+  </div>
+  <figure class="shot">
+    <img src="img/volley.jpg" alt="Missiles climbing away from a small ship against a starfield: a white flare with a curved white streak near the ship, pale blue ribbons, an orange flare higher up and an amber streak at the top" width="900" height="1332">
+    <figcaption>Heavy missiles leaving a Gnosis in Jita. The white flare is a kinetic missile, the orange flare is a thermal one and the amber streak at the top is an explosive one.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>What changes?</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Stat</th><th>EVE</th><th>With the rework</th></tr></thead>
+      <tbody>
+        <tr><td>Time between shots</td><td class="val">1×</td><td class="val">4×</td></tr>
+        <tr><td>Damage of each missile</td><td class="val">1×</td><td class="val">6×</td></tr>
+        <tr><td>Damage over time</td><td class="val">1×</td><td class="val">1.5×</td></tr>
+        <tr><td>Material to build a missile</td><td class="val">1×</td><td class="val">6×</td></tr>
+        <tr><td>Base price of a missile</td><td class="val">1×</td><td class="val">6×</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="under">
+    <li><b>Every launcher</b><span>The rework changes every launcher a ship can fit, from rocket launchers to XL torpedo launchers, including rapid launchers.</span></li>
+    <li><b>Every missile</b><span>The rework changes every missile those launchers fire, including Tech II and auto-targeting missiles.</span></li>
+    <li><b>NPC missiles</b><span>NPCs fire their missiles a quarter as often, and each one deals six times the damage.</span></li>
+    <li><b>Blueprints</b><span>A missile blueprint takes six times the material for the same run and the same time.</span></li>
+    <li><b>What stays the same</b><span>Flight, explosion radius, explosion velocity and reload time aren't changed, and neither are defender missiles, bombs, probes and structure missiles.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>The new look</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>Each missile's exhaust burns in the colour of the damage type it deals most of.</p>
+      <div class="table-scroll">
+        <table class="stack-t">
+          <thead><tr><th>Colour</th><th>Damage</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sw" style="background:#4aa3ff"></span>Blue</td><td>EM</td></tr>
+            <tr><td><span class="sw" style="background:#ff5a3c"></span>Orange-red</td><td>Thermal</td></tr>
+            <tr><td><span class="sw" style="background:#f2f5f8"></span>White</td><td>Kinetic</td></tr>
+            <tr><td><span class="sw" style="background:#ffb53c"></span>Amber</td><td>Explosive</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <ul class="plain">
+      <li>The exhaust is a long streak behind the missile.</li>
+      <li>The warhead carries a flare, which you can see from several kilometres away.</li>
+      <li>A thin ribbon follows the missile's path and fades behind it.</li>
+      <li>The smoke is thinner and clears sooner.</li>
+      <li>Missiles leave the launcher faster and weave more on the way in.</li>
+      <li>The explosion is larger.</li>
+    </ul>
+  </div>
+  <p class="prose">The new look doesn't change what a missile does, and it has its own setting, so you can keep the new look with EVE's stats, or the new stats with EVE's look.</p>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <ul class="under">
+    <li><b><a href="../field-ammo/index.html">Reverie's Field Ammunition</a></b><span>The rework changes the missiles you design at the Ammunition Workbench in the same way as EVE's own missiles. Each one deals six times the damage and takes six times the material to build, but projectile rounds, hybrid charges and crystals aren't changed.</span></li>
+    <li><b>Fabricated missiles in flight</b><span>With the new look on, a fabricated missile has a white core in its ribbon. A pulse warhead glows brighter, a thruster changes the ribbon's length and colour, and a seeker changes the weave.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. Changes are applied the next time you start the server and the game from the launcher.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead>
+      <tbody>
+        <tr><td>Missiles are reworked</td><td class="val">On</td><td></td></tr>
+        <tr><td>Missile damage multiplier</td><td class="val">6</td><td class="val">1 to 50</td></tr>
+        <tr><td>Launcher cycle time multiplier</td><td class="val">4</td><td class="val">1 to 20</td></tr>
+        <tr><td>Missiles have the new look</td><td class="val">On</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The damage multiplier also changes a missile's material and base price by the same amount.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-missile-rework-v0.1.3">Reverie's Missile Rework 0.1.3</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> and <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> yet, add them first.</li>
+      <li>Turn on <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, then <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a>, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Client Data</a> will write the changes into your EVE client when it launches.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher and start the game from the launcher.</p>
+    <p>Launchers, missiles and blueprints will go back to EVE's stats. Nothing is taken out of your saved game, because the mod doesn't add any items.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.5.0+</td><td>Changes to launchers and missiles</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">Any</td><td>The new stats and look in your client</td></tr>
+        <tr><td>EveJS</td><td class="val">261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>I played version 0.1.0 on EveJS 261130.2 through the real launcher on 5 December 2026. I fired heavy missiles of all four damage types at an NPC battleship, one of them fabricated, and its own missiles destroyed my Gnosis in a few volleys.</p>
+  <p>The mod's offline tests pass.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If a volley felt too slow, a missile hit too hard, or the new look got in the way, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Missile Rework is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>

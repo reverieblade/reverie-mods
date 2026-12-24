@@ -1,0 +1,364 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<title>Reverie&#39;s Wingmen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   IDEA the fighter-squadron HUD: each crew member is a card in a row, and the page reads like that row
+   PICTURE real screenshots from the test: the HUD row with the crew out, then the helm
+   COLOUR EVE-dark ground, pale ink, fleet violet as the accent (hired pilots show in fleet colours)
+   TYPE Saira Condensed display + IBM Plex Sans text + IBM Plex Mono numbers
+   LAYOUT one reading column with wide screenshot plates; steps as text beside a shot, stacked on phones */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --line-strong: #33404f;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #b59cff;
+  --beam-dim: #2e2843;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.65 var(--body);
+  padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+  overflow-x: clip;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 5.4rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; min-width: 0; max-width: 64ch; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figure img { border-color: var(--beam-dim); }
+.hero .cover { display: block; width: 100%; height: auto; border: 1px solid var(--beam-dim); background: var(--plate); }
+.duo { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.duo.matched { grid-template-columns: minmax(0, var(--a)) minmax(0, var(--b)); }
+@media (max-width: 560px) { .duo, .duo.matched { grid-template-columns: minmax(0, 1fr); } }
+
+.steps { display: grid; gap: 3.5rem; counter-reset: step; }
+.step { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; }
+.step h3::before { counter-increment: step; content: counter(step); color: var(--beam); font-family: var(--mono); font-size: 1rem; vertical-align: 0.25em; margin-right: 0.6rem; }
+.step.solo { grid-template-columns: minmax(0, 1fr); max-width: 66ch; }
+.under.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 820px) { .step { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 821px) { .step > .stack { position: sticky; top: 1.5rem; } }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+.roles li { border-top: 2px solid var(--beam); }
+.roles b { font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.roles em { font: 500 0.82rem var(--mono); font-style: normal; color: var(--beam); }
+
+.table-scroll {
+  overflow-x: auto; border: 1px solid var(--line);
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(181, 156, 255, 0.28), transparent) left / 0.8rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(181, 156, 255, 0.28), transparent) right / 0.8rem 100% no-repeat scroll,
+    var(--bg);
+}
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; }
+.cols > * { min-width: 0; }
+ol.install { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { min-width: 0; max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; min-width: 0; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.75rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <img class="cover" src="img/cover.jpg" alt="Cover art for Reverie's Wingmen: three pilots relax in a hangar while their ships fly out past a planet, beside crew cards reading Mining, Following and Engaging and the buttons Hire Your Pilots, Launch All, Recall All and Give Orders" width="1672" height="941">
+  <h1>Reverie's Wingmen</h1>
+  <div class="lede">
+    <p>Have you ever wanted to launch your own fleet of bot-piloted ships from your maintenance bay? Reverie's Wingmen lets you hire bot pilots who live aboard your ship and fly the fitted ships in its Ship Maintenance Bay, with a row of cards beside your HUD to launch them and give them orders.</p>
+    <p>Fill your Orca's bay with Ventures, and your crew will mine the belt around you and bring the ore home. Load a carrier with Rifters and Tristans, and they'll fight whatever you target or jump on anything which locks you. You can bring salvagers along to strip the wrecks afterwards, and when you want to fly a frigate yourself, a crew member will take the helm of your big ship and bring it to you when you call.</p>
+  </div>
+  <figure>
+    <img src="img/crew.jpg" alt="A Rifter flown by a wingman cuts a wreck with a bright beam beside an Orca, while a Catalyst flown by a second wingman comes in behind it, with the wingmen's cards in a row beside the HUD" width="1600" height="1000">
+    <figcaption>Akemi Raitaru cuts a Blood Raider wreck in a Rifter from the Orca's bay, while Aritsu Kaiho brings a Catalyst in to salvage the panels.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>What can your crew do?</h2>
+  <p class="prose">Each pilot flies whatever ship you give it, so the fit decides the job. Right-click a card and pick an order, and the pilot will get on with it until you call it home.</p>
+  <ul class="under roles">
+    <li><b>Miners</b><em>"Mine"</em><span>Give a pilot a Venture or a mining barge, and it will work the asteroids, ice or gas around you until its hold is nearly full. The pilot then flies home, empties the ore into your ship's mining hold and goes straight back out. Mining pilots take the crystals you carry and load the one which suits the rock, and if your Orca's compressor is running, they'll compress their ore before they unload it.</span></li>
+    <li><b>Fighters</b><em>"Engage Target"</em><span>Put a pilot in a Rifter or a Tristan, and it will fight your active target with its guns, launchers and up to five drones. The ship orbits at the range its loaded ammo reaches, and reloads from its cargo in the middle of the fight.</span></li>
+    <li><b>Salvagers</b><em>"Salvage Wrecks" and "Loot Wrecks"</em><span>A pilot with salvagers will loot the wrecks around you and then salvage them, and it'll pull them in with a tractor beam if it has one. Everything it takes goes into your ship when it comes home. Pilots only take from wrecks which belong to you, your crew, your fleet or an NPC.</span></li>
+    <li><b>Escorts</b><em>"Guard Me"</em><span>A guarding pilot stays at your side and fights anything which locks you or another crew member. Fit remote repairers to an escort, and it'll repair you and the rest of the crew while they take damage.</span></li>
+    <li><b>Wingmen</b><em>"Follow Me"</em><span>Your pilots will fly with you through warps and stargates. They join your fleet, so they show in fleet colours and in the Fleet window.</span></li>
+  </ul>
+  <div class="duo matched" style="--a: 1.25fr; --b: 1.6fr">
+    <figure>
+      <img src="img/fight.jpg" alt="A Rifter flown by a wingman fighting Blood Raider frigates, lit from behind by rays of sunlight through a nebula" width="1200" height="960">
+      <figcaption>Akemi Raitaru on "Guard Me", fighting the Blood Raiders who locked the Orca.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/hero.jpg" alt="An Orca keeping at range in an asteroid belt while a Venture flown by a wingman mines a nearby rock" width="1600" height="1000">
+      <figcaption>Aritsu Kaiho mines Scordite in a Venture from the Orca's bay.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="stack">
+        <h3>Hiring a crew</h3>
+        <p>Any bot docked in your station can join your crew. Open the "Wingmen" window from the Neocom, and you'll find them listed under "Pilots for Hire".</p>
+        <p>Choose "Hire" beside a pilot to pay the signing fee, which is 500,000 ISK by default. The ISK goes into the pilot's own wallet, and the pilot will serve until you dismiss it.</p>
+        <p>Each crew member flies a ship from your Ship Maintenance Bay, and you choose which one from the list in the pilot's row. Any fitted ship the bay takes will do, and the pilot will use its guns, launchers, drones, mining lasers and salvagers.</p>
+        <p>Every pilot flies with all skills at V while it serves, so a fit flies the same whoever is aboard. Its own skills come back when you dismiss it.</p>
+      </div>
+      <figure>
+        <img src="img/window.jpg" alt="The Wingmen window with three crew members, each with a ship list and a Dismiss button, above a list of pilots for hire" width="576" height="636">
+        <figcaption>The crew at the top, each with the ship it flies, and the pilots docked in the station below.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Launching</h3>
+        <p>Undock, and a card for each crew member will show beside your HUD. Choose "Launch All" to put the whole crew into space at once, or right-click a card and choose "Launch". The ship will leave your bay with the pilot aboard.</p>
+        <p>As it launches, the pilot takes eight reloads for each gun and launcher from your fleet hangar, cargo or ammo hold. Each card shows the pilot's ship with its shield, armour and hull, how full its hold is, what it's doing and how far away it is.</p>
+      </div>
+      <figure>
+        <img src="img/launch.jpg" alt="Four wingman cards beside the ship HUD, with Launch All, Recall All and Wingmen buttons to their left" width="870" height="232">
+        <figcaption>Two pilots are out, one mining and one following, and two wait aboard with no ship.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Giving orders</h3>
+        <p>Right-click a card for its orders. The "All Wingmen" submenu gives an order to everyone it suits, and you can Ctrl-click or Shift-click cards to give an order to several pilots at once.</p>
+        <p>The right-click menu of a ship, asteroid or wreck in space also has a "Wingmen" entry, which sends one pilot or all of them to engage it, mine it, salvage it or loot it.</p>
+      </div>
+      <div class="stack">
+        <figure>
+          <img src="img/wreckmenu.jpg" alt="The right-click menu of a Blood Raider wreck with the sun behind it, its Wingmen submenu open on Salvage, Loot and each pilot by name" width="1280" height="848">
+          <figcaption>The "Wingmen" entry on a wreck sends the whole crew or one pilot to salvage or loot it.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/orders.jpg" alt="The right-click menu of a wingman card, listing All Wingmen, Engage Target, Guard Me, Mine, Salvage Wrecks, Loot Wrecks, Follow Me and Return to Ship" width="960" height="495">
+          <figcaption>A card's right-click menu.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="step solo">
+      <div class="stack">
+        <h3>Coming home</h3>
+        <p>Choose "Recall All", or "Return to Ship" on a card. The pilot will fly back and empty its holds into your ship, and the ship will go back into your bay.</p>
+        <p>If you dock while pilots are out, they'll dock in the same station after you. Their ships will go into your bay there, and any ore they mined will go into your ship's mining hold.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Leaving a pilot at the helm</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>You can fly any ship in your bay yourself while one of your crew flies your big ship. Right-click the ship in your bay and choose "Launch Ship from Bay", then board it, and a crew member will take the helm within a few seconds. You can then take a frigate out to scout a site or work a belt while your Orca holds position somewhere safe, and call it to you when you need it.</p>
+      <p>The helm pilot's card shows "At the helm". Its menu has "Come to Me", "Hold Position", "Cloak" and "Dock at Nearest Station". You can also send it to align or warp to anything from that object's right-click menu.</p>
+      <p>"Take the Helm Back" brings your big ship to you, puts you back aboard and stores the ship you were flying. The option works from your pod too.</p>
+      <p>The other pilots follow the ship you're flying. When you order them to mine, salvage or loot, they'll work near you, and they'll still empty their holds into your big ship.</p>
+    </div>
+    <figure>
+      <img src="img/helm.jpg" alt="An Orca held in space by a crew member, with the helm pilot's card menu open showing Come to Me, Hold Position, Cloak, Dock at Nearest Station and Take the Helm Back" width="1290" height="855">
+      <figcaption>Daemi Endashi holds the Orca while you fly a Probe, and the rest of the crew follow you.</figcaption>
+    </figure>
+  </div>
+  <div class="cols">
+    <ul class="under one">
+      <li><b>If you dock</b><span>The helm pilot's row in the "Wingmen" window will show "Dock Here", and the pilot will bring your big ship into the same station.</span></li>
+      <li><b>If you cloak</b><span>The cloak will only engage when nothing is within 2,000 m of your ship and nothing has it locked, as in EVE. The card will read "Cloaking" until it does, and you'll be told what's stopping it.</span></li>
+      <li><b>If you leave the system</b><span>When you jump away in the ship you're flying, the other pilots will stay with your big ship. Their cards will read "Staying behind", and they'll follow you again when you come back.</span></li>
+      <li><b>If you log off</b><span>The pilot waits three minutes and then docks your ship. You'll be told where it is when you log back in.</span></li>
+      <li><b>If your big ship is destroyed</b><span>The crew aboard will eject in their pods and dock at the nearest station, along with any pilots who were out. Dock there in another ship with a maintenance bay, and they'll move aboard it.</span></li>
+    </ul>
+    <figure>
+      <img src="img/dockhere.jpg" alt="The Wingmen window seen from a station, with Dock Here beside the crew member at the helm and Return to Ship beside the others" width="576" height="636">
+      <figcaption>From a station, the helm pilot's row offers "Dock Here".</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>How do they fly?</h2>
+  <p class="prose">Your pilots fly their fits the way a player would, without you having to manage their modules.</p>
+  <ul class="under">
+    <li><b>Ammunition</b><span>A pilot loads an empty gun with the ammo it used last, or the biggest stack which fits, and reloads when a gun runs dry.</span></li>
+    <li><b>Modules</b><span>Pilots run their propulsion, hardeners, damage control, ECCM, tackle and electronic warfare, as well as command bursts while they're out with you.</span></li>
+    <li><b>Capacitor and heat</b><span>A pilot uses a capacitor booster when its capacitor runs low, and overheats its tank when a fight turns against it.</span></li>
+    <li><b>Smartbombs</b><span>A smartbomb only goes off when nothing but the enemy is in the blast, so your ship and crew are never caught in it.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <p class="prose">Wingmen will use these mods when they're turned on, with nothing to set up. If one is missing, your pilots will simply work without it.</p>
+  <ul class="under">
+    <li><b><a href="../salvage/index.html">Reverie Salvage</a></b><span>Fit a hull cutter beside the salvagers, and a pilot on "Salvage Wrecks" will cut the wrecks around you. Its salvagers will take apart the panels which come off while the cutter works, and it'll loot the containers the cut leaves behind. A pilot with only salvagers will leave a wreck to a crewmate who's cutting it, and salvage the panels instead.</span></li>
+    <li><b><a href="../holds/index.html">Reverie Holds and Bays</a></b><span>Pilots will put what they loot and salvage into their ship's own bays, such as a Salvage Hold, and load ammunition into an Ammo Hold at launch. When they come home, each item will go into the bay of your ship which takes it before anything goes into your fleet hangar or cargo. A salvage pilot's card shows how full its Salvage Hold is.</span></li>
+  </ul>
+  <div class="duo matched" style="--a: 1.1fr; --b: 1.07fr">
+    <figure>
+      <img src="img/cutting.jpg" alt="A Blood Raider wreck bursting into hull panels under a hull cutter's beam against a bright sun, with two wingman cards below reading Salvaging" width="980" height="890">
+      <figcaption>Akemi's hull cutter opens a wreck while both pilots salvage the panels.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/salvagehold.jpg" alt="The Orca's Salvage Hold window listing salvaged materials such as Metal Scraps, Crystal Compound, Tripped Power Circuit and Gleaming Alloy" width="616" height="576">
+      <figcaption>The salvage from six wrecks in the Orca's Salvage Hold, after the crew came home.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Which ships can carry wingmen?</h2>
+  <p class="prose">Any ship with a Ship Maintenance Bay can carry wingmen. That means the Orca, Odysseus, Bowhead and Rorqual, as well as dreadnoughts, force auxiliaries, carriers, supercarriers and titans. An Orca holds about 13 fitted frigates. The Rorqual's bay only takes industrial ships.</p>
+</section>
+
+<section class="stack">
+  <h2>Good to know</h2>
+  <ul class="under">
+    <li><b>What it costs</b><span>Each pilot asks a signing fee when it signs on, and nothing after that. Everything your crew mine, salvage and loot comes home to your ship.</span></li>
+    <li><b>How many pilots</b><span>You can hire as many pilots as you like. Each one needs its own ship in your bay to launch, and a pilot without one waits aboard until you assign it a ship.</span></li>
+    <li><b>Working under fire</b><span>Miners and salvagers keep working while they're shot at. Put another pilot on "Guard Me" to deal with it.</span></li>
+    <li><b>Unarmed ships</b><span>A pilot whose ship has no weapons and no drones will refuse "Engage Target" and "Guard Me", and you'll be told why.</span></li>
+    <li><b>Losing a ship</b><span>A ship your pilot loses is your loss, as with any ship you lend. The pilot will fly home in its pod and come aboard, and you can give it another ship from the bay.</span></li>
+    <li><b>What comes home</b><span>A ship in a maintenance bay can only carry charges, modules, drones and a few fuels. Anything else in its holds goes into your fleet hangar or cargo hold before the ship is stored.</span></li>
+    <li><b>Leaving without them</b><span>If you leave the system, your pilots will follow you through the gate when they can. Otherwise they'll wait a minute and then dock at the nearest station until you come back for them.</span></li>
+    <li><b>Changing ships</b><span>Your crew stay aboard their ship when you board another one in a station. "Move Aboard" in the "Wingmen" window brings them over to the ship you're in, if it has a bay.</span></li>
+    <li><b>Logging off</b><span>Hired pilots are in your fleet, so "Log Off Safely" won't work while you have crew, but an ordinary logoff will.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. Changes are applied at the next order or hire, without a restart.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Setting</th><th>Default</th><th>What it changes</th></tr></thead>
+      <tbody>
+        <tr><td>Signing fee</td><td class="val">500,000 ISK</td><td>What each pilot asks when it signs on</td></tr>
+        <tr><td>Most crew a ship can carry</td><td class="val">0</td><td>0 means no limit</td></tr>
+        <tr><td>Pilot skill level</td><td class="val">5</td><td>0 lets pilots use their own skills</td></tr>
+        <tr><td>Follow distance</td><td class="val">1,500 m</td><td>How close pilots stay to you</td></tr>
+        <tr><td>Work distance</td><td class="val">30,000 m</td><td>How far pilots go to mine, salvage or loot</td></tr>
+        <tr><td>Wait before docking</td><td class="val">60 s</td><td>How long a pilot left behind waits</td></tr>
+        <tr><td>Reloads taken at launch</td><td class="val">8</td><td>0 launches with only what the ship carries</td></tr>
+        <tr><td>Orbit targets in combat</td><td class="val">On</td><td>Off keeps pilots at range instead</td></tr>
+        <tr><td>Compress ore before unloading</td><td class="val">On</td><td>Needs a running compressor</td></tr>
+        <tr><td>Helm docks after you log off</td><td class="val">180 s</td><td>How long the helm pilot waits</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>In the EveJS Launcher, open "Mods" and turn on Playerbots, if you don't have it yet. Its own page explains how to set it up.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-wingmen-v0.1.4">Reverie's Wingmen 0.1.4</a>, and add it with "Add ZIP". If you don't have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> yet, add it first.</li>
+      <li>Turn on Reverie's Wingmen. The launcher will refuse while the Playerbots add-on is missing, and say so.</li>
+      <li>Choose "Apply &amp; Restart" and log in.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Dismiss your crew while you're docked before you turn the mod off, so every pilot goes back to its own life in the bot economy with its own skills. Ships still in your bay stay there as ordinary ships.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.4.5+</td><td>Load order, windows and menus</td></tr>
+        <tr><td>EveJS Playerbots add-on</td><td class="val">Any</td><td>The pilots you hire</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The mod doesn't ask for a particular version of EveJS or the add-on. Wingmen was tested with Playerbots 0.2.152.19 on EveJS 261130.2.</p>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>This is the first release. On 2 December 2026 it was installed through the EveJS Launcher on a fresh EveJS 261130.2 with Playerbots 0.2.152.19 and <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> 0.4.5. Every order and every part of the helm was then tried in game, including a logoff with a pilot at the helm and the loss of both a wingman's ship and the Orca itself.</p>
+  <p>Capacitor boosters, overheating, crystals and compression were tried on my own server while the mod was built.</p>
+  <p>The work with other mods was played on the same server with <a href="../salvage/index.html">Reverie Salvage</a> 0.3.1 and <a href="../holds/index.html">Reverie Holds and Bays</a> 0.2.2. A Rifter with a hull cutter and a Catalyst with salvagers cut and salvaged six Blood Raider wrecks, and they unloaded everything into the Orca's Salvage Hold when they came home.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">Reverie's Wingmen is the first Reverie mod which isn't a piece of the bigger EveJS conversion I've been pulling apart. If your crew did something clever, did something daft, or a fit didn't fly the way you expected, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Wingmen is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+</body></html>

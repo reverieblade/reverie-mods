@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie&#39;s Field Ammunition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   IDEA an armourer's bench sheet: the round on the bench, its slots, and what each part trades
+   PICTURE the Ammunition Workbench with a missile design, then the slots as a ruled board
+   COLOUR EVE-dark ground, pale ink, the workbench's schematic blue as the accent
+   TYPE Saira Condensed display + IBM Plex Sans text + IBM Plex Mono numbers
+   LAYOUT title and lede, the workbench shot full width; below, text beside screenshots, stacked on phones */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #6cc0ee;
+  --beam-dim: #1c2f3d;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--body); padding: 0 max(5vw, 16px) 4rem; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; max-width: 64ch; }
+.shot { border: 1px solid var(--beam-dim); background: var(--plate); }
+.shot img { border: 0; }
+
+figure { margin: 0; display: grid; gap: 0.6rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figcaption { padding: 0 0.2rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; align-items: start; }
+.side { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+.side.tall { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); }
+@media (max-width: 820px) { .side, .side.tall { grid-template-columns: minmax(0, 1fr); } }
+.optional { border: 1px solid var(--line); border-top: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1.5rem; }
+.optional h2 { border-top: 0; padding-top: 0; }
+.optional .tag { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--beam); }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+.board td:first-child { color: var(--fg); }
+.board tr:hover td { background: #151c26; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+ol.install, ol.order { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker, ol.order li::marker { color: var(--beam); font-family: var(--mono); }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+ul.plain li::marker { color: var(--beam); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+.sw { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.05em; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.85rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  table { font-size: 0.85rem; }
+  .stack-t thead { display: none; }
+  .stack-t tr { display: grid; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+  .stack-t tr:last-child { border-bottom: 0; }
+  .stack-t td { display: flow-root; border: 0; padding: 0.2rem 0.9rem 0.2rem 8.5em; white-space: normal; }
+  .stack-t td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.6em; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+}
+</style>
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie's Field Ammunition</h1>
+  <div class="lede">
+    <p>Reverie's Field Ammunition adds an Ammunition Workbench which lets you design your own projectile rounds, hybrid charges, frequency crystals and missiles, and build them in space from materials in your holds.</p>
+    <p>The mod is for pilots who want ammunition built for the fight they're heading into. You choose a part for each slot of a round, and each part improves one stat at the cost of another.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/workbench-missile.jpg" alt="The Ammunition Workbench with a Heavy Missile design: a drawing of the missile with four labelled slots, the materials for one batch on the left and the changed numbers on the right" width="1571" height="690">
+    <figcaption>The Ammunition Workbench with a Heavy Missile design, which has a Graviton Pulse Warhead, a Fullerene Thruster and a Mexallon Casing.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <ul class="under">
+    <li><b>A design in the assembler</b><span>You load a design into a Munitions Field Assembler instead of a blueprint. The assembler comes from <a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a>.</span></li>
+    <li><b>One part for each slot</b><span>A round has three slots and a missile has four. You pick one part for each slot, and the round's stats change with each part you pick.</span></li>
+    <li><b>Tech I ammunition goes in</b><span>Each batch takes Tech I ammunition of the same kind and size, plus the materials for your parts. Any Tech I ammunition of that kind and size will do.</span></li>
+    <li><b>Parts you learn</b><span>You start with the standard part for every slot, and you learn the others from schematics which you can find in NPC wrecks.</span></li>
+    <li><b>Batches</b><span>You enter how many batches you want, and the assembler builds that many and then stops. Each batch takes 45 seconds.</span></li>
+    <li><b>Not for sale</b><span>Fabricated ammunition isn't sold on the market. There are 5,424 different rounds you can build, or 8,484 with <a href="../ship-fuel/index.html">Reverie's Ship Fuel</a>.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>What can you build?</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Ammunition</th><th>Slots</th><th>Sizes</th><th>One batch</th></tr></thead>
+      <tbody>
+        <tr><td>Projectile rounds</td><td>Cartridge, Filler, Charge</td><td>Small, Medium, Large</td><td class="val">100</td></tr>
+        <tr><td>Hybrid charges</td><td>Core, Jacket, Sabot</td><td>Small, Medium, Large</td><td class="val">100</td></tr>
+        <tr><td>Frequency crystals</td><td>Lattice, Dopant, Mount</td><td>Small, Medium, Large</td><td class="val">1</td></tr>
+        <tr><td>Missiles</td><td>Warhead, Thruster, Casing, Seeker</td><td>Rocket to Torpedo</td><td class="val">10 to 100</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose">Each round is named after its kind with a code for its parts, such as "Heavy Missile GP-7-M-0". Each part is named after what it's made of, such as "Nocxium Casing" or "Fulleride Jacket".</p>
+</section>
+
+<section class="stack">
+  <h2>What does each slot change?</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Slot</th><th>Ammunition</th><th>Changes</th></tr></thead>
+      <tbody>
+        <tr><td>Filler</td><td>Projectile</td><td>Damage types</td></tr>
+        <tr><td>Cartridge</td><td>Projectile</td><td>Tracking, falloff and damage</td></tr>
+        <tr><td>Charge</td><td>Projectile</td><td>Range against damage</td></tr>
+        <tr><td>Core</td><td>Hybrid</td><td>Damage types</td></tr>
+        <tr><td>Jacket</td><td>Hybrid</td><td>Capacitor use, tracking and damage</td></tr>
+        <tr><td>Sabot</td><td>Hybrid</td><td>Range against damage</td></tr>
+        <tr><td>Lattice</td><td>Crystal</td><td>EM and thermal share</td></tr>
+        <tr><td>Dopant</td><td>Crystal</td><td>Range against damage</td></tr>
+        <tr><td>Mount</td><td>Crystal</td><td>Shots before it breaks</td></tr>
+        <tr><td>Warhead</td><td>Missile</td><td>Damage type and explosion radius</td></tr>
+        <tr><td>Thruster</td><td>Missile</td><td>Velocity, flight time and volume</td></tr>
+        <tr><td>Casing</td><td>Missile</td><td>Damage, explosion radius and volume</td></tr>
+        <tr><td>Seeker</td><td>Missile</td><td>Explosion velocity and flight</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Lasers deal only EM and thermal damage. A crystal you build will wear out, and its mount decides how many shots it lasts, from 150 to 1,000.</p>
+</section>
+
+<section class="stack">
+  <h2>Building a round</h2>
+  <div class="side">
+    <ol class="install">
+      <li>Fit a Munitions Field Assembler and undock.</li>
+      <li>Right-click the module and choose "Design Ammunition".</li>
+      <li>Pick the kind of ammunition and its size on the left.</li>
+      <li>Click a section of the drawing, or its label.</li>
+      <li>Pick a part on the "Schematics" tab. Each row shows what the part changes and which materials are needed for one batch. Any material you don't have enough of will show in red.</li>
+      <li>Check "Outcome" at the top right, which shows every stat that differs from the standard round.</li>
+      <li>Enter the number of batches in "Batches".</li>
+      <li>Click "Load Design", then activate the module.</li>
+    </ol>
+    <figure>
+      <img src="img/workbench-crystal.jpg" alt="The Ammunition Workbench with a Medium crystal design: a hexagonal crystal drawing with Mount, Lattice and Dopant labels, and Batches, Batch Size and Build Time beside the Load Design button" width="1571" height="640">
+      <figcaption>A Medium crystal on the workbench, with "Batches" set to 2 beside "Batch Size" and "Build Time".</figcaption>
+    </figure>
+  </div>
+  <p class="prose">The assembler will stop early if it runs out of Tech I ammunition or materials, or if you stop it. Activate it again to build the same number of batches again. To change the design, load another one, and to take it out, right-click the module and choose "Clear design".</p>
+</section>
+
+<section class="stack">
+  <h2>Finding schematics</h2>
+  <div class="side">
+    <div class="stack">
+      <p>A schematic teaches you one part, such as "Fernite Cartridge Schematic". Right-click it in your hold or hangar and choose "Learn Schematic". The schematic will be used up, and its part will appear on the workbench's "Schematics" tab.</p>
+      <ul class="plain">
+        <li>NPC wrecks sometimes hold a schematic. Elite, faction and officer ships hold one more often, and so do larger ships.</li>
+        <li>You'll sometimes find one when you salvage an NPC wreck, too.</li>
+        <li>Pirates mostly carry schematics for the ammunition they use. Blood Raiders and Sansha carry crystal parts, Guristas carry missile and hybrid parts, Serpentis carry hybrid parts, and Angels carry projectile and missile parts.</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="img/cargo-rounds.jpg" alt="A cargo hold with fabricated projectile rounds, hybrid charges, a crystal and missiles, each with a coloured glowing section, and five gold schematic icons" width="980" height="348">
+      <figcaption>Fabricated rounds and gold schematics in a Gnosis's cargo hold, beside the materials they take.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Icons</h2>
+  <p class="prose">Fabricated ammunition has its own icons. Each icon has a glowing section in the colour of the damage the round mostly deals.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Colour</th><th>Damage</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sw" style="background:#4aa3ff"></span>Blue</td><td>EM</td></tr>
+        <tr><td><span class="sw" style="background:#ff5a3c"></span>Red</td><td>Thermal</td></tr>
+        <tr><td><span class="sw" style="background:#c9d6e2"></span>Pale steel</td><td>Kinetic</td></tr>
+        <tr><td><span class="sw" style="background:#ffb53c"></span>Amber</td><td>Explosive</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <ul class="under">
+    <li><b><a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a></b><span>Field Ammunition needs this mod, which adds the Munitions Field Assembler that builds your designs.</span></li>
+    <li><b><a href="../missile-rework/index.html">Reverie's Missile Rework</a></b><span>The optional rework makes your fabricated missiles hit six times as hard and take six times the material, and shows their parts in flight. <a href="#missile-rework">Read about it below</a>.</span></li>
+    <li><b><a href="../ship-fuel/index.html">Reverie's Ship Fuel</a></b><span>With <a href="../ship-fuel/index.html">Ship Fuel</a>, the workbench has three more thrusters for missiles and three more charges for projectile rounds. Each one burns one of <a href="../ship-fuel/index.html">Ship Fuel</a>'s better fuels as its propellant, and it's better than the standard part.</span></li>
+  </ul>
+  <p class="note">If you remove <a href="../ship-fuel/index.html">Ship Fuel</a> later, the rounds you built with fuel parts keep working. You can't build more of them until you install <a href="../ship-fuel/index.html">Ship Fuel</a> again.</p>
+</section>
+
+<section class="optional" id="missile-rework">
+  <div class="stack">
+    <p class="tag">Optional side mod</p>
+    <h2>Reverie's Missile Rework</h2>
+    <p class="prose"><a href="../missile-rework/index.html">Reverie's Missile Rework</a> is a small side mod which makes every launcher fire a quarter as often and every missile hit six times as hard, so each volley is worth waiting for. The rework is optional, and Field Ammunition works the same without it.</p>
+  </div>
+  <div class="side tall">
+    <div class="stack">
+      <ul class="plain">
+        <li>Launchers take four times as long between shots and each missile deals six times the damage, so damage over time comes to 1.5 times EVE's.</li>
+        <li>The rework changes every launcher a ship can fit, from rocket launchers to XL torpedo launchers, and every missile they fire, including Tech II and NPC missiles.</li>
+        <li>Missile blueprints and the missiles you design at the workbench take six times the material.</li>
+        <li>Flight, explosion radius, explosion velocity and reload time aren't changed.</li>
+        <li>Defender missiles, bombs, probes and structure missiles keep EVE's stats.</li>
+        <li>Missiles get a new look in flight, with an exhaust, a flare on the warhead and a thin ribbon in the colour of their damage.</li>
+        <li>Each effect is sized for its missile. A rocket has a small flare and a short ribbon, and a torpedo has a large flare and a long one.</li>
+        <li>Each charge you fire is one missile in flight, while EVE shows several missiles for some launchers.</li>
+        <li>A missile you design shows its parts in flight. Its ribbon has a white core, a pulse warhead glows brighter, a thruster changes the ribbon's length and colour, and a seeker changes the weave.</li>
+      </ul>
+      <div class="table-scroll">
+        <table class="stack-t">
+          <thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead>
+          <tbody>
+            <tr><td>Missiles are reworked</td><td class="val">On</td><td></td></tr>
+            <tr><td>Missile damage multiplier</td><td class="val">6</td><td class="val">1 to 50</td></tr>
+            <tr><td>Launcher cycle time multiplier</td><td class="val">4</td><td class="val">1 to 20</td></tr>
+            <tr><td>Missiles have the new look</td><td class="val">On</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The stats and the look have separate settings, so you can keep the new look with EVE's stats, or the new stats with EVE's look. Changes are applied the next time you start the server and the game from the launcher.</p>
+      <p>To add it, download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-missile-rework-v0.1.3">Reverie's Missile Rework 0.1.3</a> and add it with "Add ZIP" before Field Ammunition. To take it out, stop the game server and click "Remove". Launchers, missiles and blueprints will go back to EVE's stats, and nothing is taken out of your saved game because the rework adds no items.</p>
+    </div>
+    <figure>
+      <img src="img/volley.jpg" alt="Missiles climbing away from a small ship against a starfield: a white flare with a curved white streak near the ship, pale blue ribbons, an orange flare higher up and an amber streak at the top" width="900" height="1332" loading="lazy">
+      <figcaption>Heavy missiles leaving a Gnosis in Jita. The white flare is a kinetic missile, the orange flare is a thermal one and the amber streak at the top is an explosive one.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. Changes are applied without a restart.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Ammunition can be designed and built</td><td class="val">On</td></tr>
+        <tr><td>Build time multiplier</td><td class="val">1</td></tr>
+        <tr><td>Chance of a schematic in a wreck</td><td class="val">4%</td></tr>
+        <tr><td>Chance of a schematic from salvage</td><td class="val">2%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-field-ammo-v0.1.4">Reverie's Field Ammunition 0.1.4</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and <a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a> 0.2.0 yet, add them first.</li>
+      <li>Turn on <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, then <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a>, then <a href="../field-assemblers/index.html">Field Assemblers and Deployables</a>, then the <a href="../missile-rework/index.html">Missile Rework</a> if you want it, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Client Data</a> will write the new items into your EVE client when it launches.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher.</p>
+    <p>Every fabricated round and schematic will be deleted from your saved game, because your client can't show them once the mod is gone. The Tech I ammunition and materials used to build them aren't given back.</p>
+    <p>The parts your pilots have learned are kept in <code>_local/reverie-field-ammo/pilots.json</code>, so your pilots will still know them if you install the mod again.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.5.0+</td><td>Item types and removal</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">Any</td><td>New items in your client</td></tr>
+        <tr><td><a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a></td><td class="val">0.2.0+</td><td>The Munitions Field Assembler</td></tr>
+        <tr><td>EveJS</td><td class="val">261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>I played version 0.1.0 on EveJS 261130.2 through the real launcher on 5 December 2026. I designed, built and fired a round of each kind, learned schematics from a hold, and set a design to two batches, which built two and stopped.</p>
+  <p>I also removed <a href="../ship-fuel/index.html">Ship Fuel</a> and put it back with fuel rounds in the hold, and they kept working. The mod's offline tests pass.</p>
+  <p>Version 0.1.1 lets bots and roaming traders sell the schematics they find.</p>
+  <p>I played the <a href="../missile-rework/index.html">Missile Rework</a> with heavy missiles from a Caracal and a Gnosis. Version 0.1.2 sizes the look for each missile and fires one missile for each charge.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If a part felt useless, a round came out too strong, or schematics turned up too rarely, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Field Ammunition is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>

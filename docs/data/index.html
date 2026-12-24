@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie&#39;s Data</title>
+<meta name="description" content="A feature page for Reverie's Data, a fan-made mod for the EveJS server emulator. The page explains Data Storage, the bay the mod adds to every ship for blueprints and other data, with tables for bay sizes, data chips, Data Storage Extensions and station prices, and steps to install and remove the mod. Dark page with game screenshots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie's Data</h1>
+  <div class="lede">
+    <p>Reverie's Data adds Data Storage to every ship, a bay which lets you carry blueprints, navigation logs, Sleeper and Triglavian records and every other kind of data outside your cargo hold.</p>
+    <p>The mod is for explorers and industrialists who haul data. Data chips and Data Storage Extensions let you carry more of it, and NPC stations buy every kind.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/data-storage.jpg" alt="The Inventory window with a Heron's Data Storage selected, holding survey data, Communications Logs, navigation logs, Encrypted Data, a Recovered Data Core, Sleeper data, a Rifter Blueprint and a Triglavian survey" width="1196" height="416">
+    <figcaption>Data Storage on a Heron, with survey data, navigation logs, a Rifter Blueprint and Sleeper and Triglavian records in it.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <ul class="under">
+    <li><b>Data Storage on every ship</b><span>Open it from the Inventory window, or right-click your ship and choose "Open Data Storage".</span></li>
+    <li><b>Data goes to Data Storage</b><span>Drag data onto your ship or its cargo hold and it will go to Data Storage. The cargo hold and the other holds don't take data.</span></li>
+    <li><b>Data chips</b><span>A chip is a small container for data which you carry in the cargo hold. Assemble it, then drag data onto it.</span></li>
+    <li><b>Data Storage Extensions</b><span>An extension is a low-slot module which makes Data Storage larger while it's online.</span></li>
+    <li><b>Starship Datacores</b><span>When your ship is destroyed, its data can survive in a Starship Datacore beside the wreck.</span></li>
+    <li><b>Stations buy data</b><span>NPC stations have a buy order for every kind of data.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>What counts as data?</h2>
+  <ul class="plain prose">
+    <li>Blueprints, both originals and copies</li>
+    <li>Interstellar Navigation Logs</li>
+    <li>Encrypted Data Crystals, Communications Logs and Recovered Data Cores</li>
+    <li>Sleeper Data Libraries, Neural Network Analyzers, Ancient Coordinates Databases and Sleeper Drone AI Nexuses</li>
+    <li>Triglavian Survey Databases and the other Triglavian data items</li>
+    <li>Data from other Reverie mods, such as survey data from <a href="../exploration/index.html">Reverie's Exploration</a></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>How large is Data Storage?</h2>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Hull</th><th>Data Storage</th></tr></thead>
+      <tbody>
+        <tr><td>Frigates and destroyers</td><td class="val">6 m³</td></tr>
+        <tr><td>Cruisers and battlecruisers</td><td class="val">10 m³</td></tr>
+        <tr><td>Battleships, industrials and barges</td><td class="val">15 m³</td></tr>
+        <tr><td>Capitals and freighters</td><td class="val">30 m³</td></tr>
+        <tr><td>Heron, Probe, Imicus, Magnate, Zephyr</td><td class="val">50 m³</td></tr>
+        <tr><td>Covert Ops frigates</td><td class="val">80 m³</td></tr>
+        <tr><td>Astero</td><td class="val">100 m³</td></tr>
+        <tr><td>Nestor</td><td class="val">150 m³</td></tr>
+        <tr><td>Stratios</td><td class="val">200 m³</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">A capsule has no Data Storage. Version 0.1.1 doubled Data Storage on the exploration hulls and doubled every Data Storage Extension.</p>
+</section>
+
+<section class="stack">
+  <h2>Carrying more data</h2>
+  <figure>
+    <img src="img/chips.jpg" alt="An item hangar with a Giant, Huge, Large, Medium and Small Data Chip in pink, orange, yellow, green and blue, beside a Large, Medium and Small Data Storage Extension" width="1196" height="416">
+    <figcaption>The five data chips and the three sizes of Data Storage Extension in an item hangar. Each chip's icon shows how many m³ it holds.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="stack">
+      <h3>Data chips</h3>
+      <div class="table-scroll">
+        <table class="board stack-t">
+          <thead><tr><th>Chip</th><th>Holds</th></tr></thead>
+          <tbody>
+            <tr><td>Small Data Chip</td><td class="val">2 m³</td></tr>
+            <tr><td>Medium Data Chip</td><td class="val">4 m³</td></tr>
+            <tr><td>Large Data Chip</td><td class="val">8 m³</td></tr>
+            <tr><td>Huge Data Chip</td><td class="val">16 m³</td></tr>
+            <tr><td>Giant Data Chip</td><td class="val">32 m³</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="plain">
+        <li>Every chip takes 0.5 m³ of your cargo hold.</li>
+        <li>You'll find chips on the market under "Data Chips". Their blueprints are sold with the container blueprints.</li>
+        <li>You build chips from Isogen and other minerals. The larger chips also need salvaged components, and the Giant Data Chip needs Sleeper components.</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <h3>Data Storage Extensions</h3>
+      <div class="table-scroll">
+        <table class="board stack-t">
+          <thead><tr><th>Size</th><th>T1</th><th>Best meta</th><th>T2</th></tr></thead>
+          <tbody>
+            <tr><td>Small</td><td class="val">12 m³</td><td class="val">14.4 m³</td><td class="val">18 m³</td></tr>
+            <tr><td>Medium</td><td class="val">24 m³</td><td class="val">28.8 m³</td><td class="val">36 m³</td></tr>
+            <tr><td>Large</td><td class="val">48 m³</td><td class="val">57.6 m³</td><td class="val">72 m³</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="plain">
+        <li>You build T1 extensions from blueprints sold on the market.</li>
+        <li>You'll find meta extensions in NPC wrecks. Sleepers, Drifters and Triglavians drop them more often.</li>
+        <li>You invent T2 blueprints from the T1 blueprints.</li>
+        <li>Extensions are on the market under "Bay Extensions".</li>
+        <li>You can't unfit an extension or take it offline while its room is in use.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>What happens to data when I lose my ship?</h2>
+  <div class="prose stack">
+    <p>The game makes one roll for everything in Data Storage. Half of the time all of it is left in a Starship Datacore beside the wreck, and the rest of the time all of it is destroyed.</p>
+    <p>Open a Starship Datacore like any container in space and take the data. You can't scoop a datacore or put anything into it, and it leaves space once it's empty.</p>
+    <p>A chip in your cargo hold drops like any other container in the hold.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Selling data</h2>
+  <p class="prose">Move the data to your item hangar, right-click it and choose "Sell This Item". Most data already had a station buy order in EveJS. The mod adds buy orders for three kinds which had none, and lists them on the market under "Industrial Goods".</p>
+  <div class="table-scroll">
+    <table class="board stack-t">
+      <thead><tr><th>Data</th><th>Station pays, each</th></tr></thead>
+      <tbody>
+        <tr><td>Communications Logs</td><td class="val">15,000 ISK</td></tr>
+        <tr><td>Encrypted Data Crystals</td><td class="val">25,000 ISK</td></tr>
+        <tr><td>Recovered Data Core</td><td class="val">60,000 ISK</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">You can change the three prices in <code>server/defaults.json</code> under <code>bids</code>.</p>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <ul class="under">
+    <li><b><a href="../holds/index.html">Reverie's Holds and Bays</a></b><span>This mod needs it. Data Storage shows on its bay meters, and "Loot All" sends data to Data Storage.</span></li>
+    <li><b><a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a></b><span>You can load an assembler with a blueprint from Data Storage or from a data chip. A blueprint you unload goes back to Data Storage.</span></li>
+    <li><b><a href="../exploration/index.html">Reverie's Exploration</a></b><span>Survey probes write their survey data into Data Storage, and stations buy every kind.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. The first three settings apply without a restart, and the blueprint setting applies the next time you launch the client.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Chance a Starship Datacore survives, in percent</td><td class="val">50</td></tr>
+        <tr><td>Data Storage Extensions in NPC loot (multiplier)</td><td class="val">1</td></tr>
+        <tr><td>NPC stations bid for data</td><td class="val">On</td></tr>
+        <tr><td>Chip and T1 extension blueprints on the market</td><td class="val">On</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-data-v0.1.1">Reverie's Data 0.1.1</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and <a href="../holds/index.html">Reverie's Holds and Bays</a> yet, add them first.</li>
+      <li>Turn on <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, then <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a>, then <a href="../holds/index.html">Holds and Bays</a>, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Client Data</a> will write the new items into your EVE client when it launches.</li>
+    </ol>
+    <p class="note">Data which is in a cargo hold when you install the mod stays there. You can move it to Data Storage or sell it, and you can't move it to another hold.</p>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher.</p>
+    <ul class="plain">
+      <li>Data in Data Storage moves to the ship's cargo hold, even past the hold's size. EveJS won't let a ship undock with an overfull cargo hold, so move the extra to a hangar first.</li>
+      <li>Data on a chip stays where the chip was.</li>
+      <li>Chips, extensions, datacores and the mod's blueprints are deleted from your saved game, because your client can't show them once the mod is gone. Data in a Starship Datacore in space is lost with it.</li>
+      <li>The mod's buy orders leave the market.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.6.1+</td><td>Item types and removal</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">Any</td><td>New items in your client</td></tr>
+        <tr><td><a href="../holds/index.html">Reverie's Holds and Bays</a></td><td class="val">0.2.4+</td><td>The bay itself</td></tr>
+        <tr><td>EveJS</td><td class="val">261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>I played version 0.1.0 on EveJS 261130.2 through the real launcher on 8 December 2026. I moved data into Data Storage from a hangar and from a Starship Datacore, filled a chip, fitted an extension, and sold data at a station.</p>
+  <p>I also lost a ship with data aboard and took all of it back out of the datacore it left. The mod's offline tests pass.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If Data Storage felt too small on your hull, a chip cost too much to build, or a station paid too little, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Data is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>

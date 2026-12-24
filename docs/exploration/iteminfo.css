@@ -1,0 +1,50 @@
+/* Item information windows (iteminfo.js): names in the text which open a window in the style of
+   the game's "Show Info". The colours are the client's own window colours, whatever the page uses. */
+
+/* A name in the text */
+.ii { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit;
+  text-decoration: underline dotted; text-decoration-color: #6cc0ee; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.ii:hover { color: #9fdcff; text-decoration-style: solid; }
+.ii:focus-visible, .ii-card:focus-visible, .ii-window button:focus-visible { outline: 2px solid #6cc0ee; outline-offset: 2px; }
+.ii-pic { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+.ii-pic img { width: 32px; height: 32px; flex: none; background: #0a1016; border: 1px solid #263544; }
+.ii-pic:hover img { border-color: #6cc0ee; }
+
+/* A card which opens a window */
+.ii-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.6rem; }
+.ii-card { width: 100%; height: 100%; display: grid; gap: 0.3rem; align-content: start; text-align: left; cursor: pointer; font: inherit; color: inherit;
+  background: var(--plate, #121821); border: 1px solid var(--line, #222b37); border-left: 2px solid #3d5f78; padding: 0.85rem 1rem 0.95rem; transition: border-color 0.15s, background 0.15s; }
+.ii-card:hover { border-color: #6cc0ee; background: #162230; }
+.ii-card b { font: 600 1.2rem/1.15 var(--display, inherit); }
+.ii-card span { font-size: 0.9rem; line-height: 1.45; color: var(--soft, #c3c9d2); }
+.ii-card em { font: 500 0.78rem/1.3 var(--mono, monospace); font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; color: #e6b450; }
+.ii-card.rare { border-left-color: #e6b450; }
+@media (prefers-reduced-motion: reduce) { .ii-card { transition: none; } }
+
+/* The window */
+.ii-window { width: min(540px, calc(100vw - 1.5rem)); max-height: min(640px, calc(100dvh - 2rem)); padding: 0; margin: auto; overflow: hidden;
+  color: #cfd6dd; background: rgba(13, 19, 26, 0.97); border: 1px solid #2c3e4d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px rgba(0, 0, 0, 0.6);
+  font: 400 0.92rem/1.55 var(--body, system-ui, sans-serif); }
+.ii-window[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); }
+.ii-window::backdrop { background: rgba(4, 7, 10, 0.62); }
+.ii-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.35rem 0.4rem 0.35rem 0.9rem; background: rgba(108, 192, 238, 0.07); border-bottom: 1px solid #1f2c38; }
+.ii-bar span { font: 500 0.95rem var(--display, inherit); letter-spacing: 0.06em; color: #9aa7b4; }
+.ii-close { font: inherit; color: #9aa7b4; background: none; border: 0; width: 2rem; height: 2rem; cursor: pointer; }
+.ii-close:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.ii-head { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0.9rem; align-items: center; padding: 0.9rem 0.9rem 0.8rem; }
+.ii-icon { width: 64px; height: 64px; background: #070b10; border: 1px solid #263544; display: grid; place-items: center; color: #6cc0ee; }
+.ii-icon img, .ii-icon svg { width: 100%; height: 100%; display: block; }
+.ii-name { font: 600 1.45rem/1.1 var(--display, inherit); color: #f1f4f7; letter-spacing: 0.01em; }
+.ii-group { color: #8b98a6; font-size: 0.88rem; margin-top: 0.2rem; }
+.ii-tabs { display: flex; gap: 1.3rem; padding: 0 0.9rem; border-bottom: 1px solid #1f2c38; overflow-x: auto; }
+.ii-tabs button { font: 500 1rem var(--display, inherit); letter-spacing: 0.05em; color: #8b98a6; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.45rem 0; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.ii-tabs button:hover { color: #e6ebf0; }
+.ii-tabs button[aria-selected="true"] { color: #f1f4f7; border-bottom-color: #6cc0ee; }
+.ii-body { overflow-y: auto; padding: 0.9rem; display: grid; gap: 0.75rem; align-content: start; min-height: 11rem; }
+.ii-body:focus { outline: none; }
+.ii-body p { margin: 0; }
+.ii-body dl { margin: 0; display: grid; }
+.ii-body dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.42rem 0.6rem; }
+.ii-body dl div:nth-child(odd) { background: rgba(255, 255, 255, 0.035); }
+.ii-body dt { color: #9aa7b4; }
+.ii-body dd { margin: 0; color: #f1f4f7; text-align: right; }

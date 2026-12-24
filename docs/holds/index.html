@@ -1,0 +1,451 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<title>Reverie&#39;s Holds and Bays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* The Reverie mod pages share one look: a single reading column with wide screenshot plates, dark only because it is a page about EVE's dark interface. Headings carry plain names, with no eyebrow labels or taglines. */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --line-strong: #33404f;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #ee7a3e;
+  --beam-dim: #3a2a20;
+  --alloy: #cdb07a;
+  --alloy-dim: #b39b6e;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.65 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 5.4rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--alloy); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+
+/* Hero */
+.hero { display: grid; gap: 1.75rem; padding-top: 2rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hero h1 span { color: var(--beam); }
+.intro { display: grid; gap: 1.75rem 3rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .intro { grid-template-columns: minmax(0, 60ch) minmax(15rem, 19rem); justify-content: space-between; } }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; min-width: 0; max-width: 64ch; }
+.facts { margin: 0; border: 1px solid var(--line); border-top: 2px solid var(--beam); background: var(--plate); padding: 0.3rem 1.15rem; display: grid; }
+.facts div { padding: 0.75rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.2rem; }
+.facts div:last-child { border-bottom: 0; }
+.facts dt { font: 500 0.7rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.facts dd { margin: 0; font-size: 0.98rem; line-height: 1.45; }
+.facts dd b { font-family: var(--mono); font-weight: 500; color: var(--alloy); }
+@media (min-width: 561px) and (max-width: 899px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+  .facts div:nth-last-child(2) { border-bottom: 0; }
+}
+
+figure { margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figure img { border-color: var(--beam-dim); }
+/* Two shots side by side. A matched pair takes each shot's width over height as its column share (--a, --b), so both come out the same height */
+.duo { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.duo.matched { grid-template-columns: minmax(0, var(--a)) minmax(0, var(--b)); }
+@media (max-width: 520px) { .duo, .duo.matched { grid-template-columns: minmax(0, 1fr); } .duo.tree-menu img:last-child { max-width: 260px; } }
+/* A readable enlargement laid over the corner of a full screenshot */
+.loupe { position: relative; }
+.loupe .zoom { position: absolute; top: 6%; left: 27%; width: 50%; border: 1px solid var(--beam); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65); }
+@media (max-width: 600px) { .loupe .zoom { position: static; width: 100%; max-width: 564px; } }
+
+/* Using a bay, as a real sequence */
+.steps { display: grid; gap: 3.5rem; counter-reset: step; }
+.step { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: start; }
+.step > .stack { min-width: 0; }
+.step h3::before { counter-increment: step; content: counter(step); color: var(--beam); font-family: var(--mono); font-size: 1rem; vertical-align: 0.25em; margin-right: 0.6rem; }
+@media (max-width: 820px) { .step { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 821px) { .step > .stack { position: sticky; top: 1.5rem; } }
+
+/* The seven bays */
+/* Seven cards and the intro make eight cells, two even rows of four on a wide screen */
+.bays { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.75rem; }
+.bays-intro { align-self: center; font-size: 1.08rem; color: var(--soft); padding: 0.5rem 1rem 0.5rem 0; min-width: 0; }
+.bay { background: var(--plate); border: 1px solid var(--line); padding: 1.1rem 1.15rem 1.2rem; display: grid; gap: 0.2rem; align-content: start; min-width: 0; }
+.bay img { width: 56px; height: 56px; margin-bottom: 0.5rem; }
+.bay h3 { font-size: 1.3rem; }
+@media (max-width: 560px) {
+  .bays { gap: 0.5rem; }
+  .bays-intro { padding: 0 0 0.5rem; }
+  .bay { grid-template-columns: 48px minmax(0, 1fr); column-gap: 1rem; align-items: center; padding: 0.85rem 1rem; }
+  .bay img { width: 48px; height: 48px; margin: 0; grid-row: span 3; }
+}
+.bay .holds { color: var(--alloy); font-size: 0.88rem; }
+.bay .id { font: 0.72rem var(--mono); color: var(--muted); }
+
+/* Underneath: a grid of short feature cells */
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+/* Tables */
+/* A table wider than the screen scrolls sideways, and an orange glow at the cut edge shows there is more */
+.table-scroll {
+  overflow-x: auto; border: 1px solid var(--line);
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(238, 122, 62, 0.28), transparent) left / 0.8rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(238, 122, 62, 0.28), transparent) right / 0.8rem 100% no-repeat scroll,
+    var(--bg);
+}
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+td[rowspan] { vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+td.name-wrap { white-space: normal; min-width: 11rem; }
+th.n { text-align: right; }
+td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--alloy); white-space: nowrap; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--alloy); white-space: nowrap; }
+table.spec { min-width: 700px; }
+table.spec tr.fam td { border-top: 1px solid var(--line-strong); }
+table.spec td.t2 { color: var(--muted); font-size: 0.98rem; }
+table.spec td.n.t2 { color: var(--alloy-dim); }
+tr.group td { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--beam); background: var(--bg); padding-top: 1rem; white-space: normal; }
+.skill { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+.tables { display: grid; gap: 1.25rem; }
+.tables h3 { font-size: 1.2rem; color: var(--soft); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; }
+.cols > div { min-width: 0; }
+ol.install { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+
+.status { border: 1px solid var(--line); background: var(--plate); padding: 1.5rem; display: grid; gap: 0.9rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.status h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; grid-column: 1 / -1; }
+.status p { min-width: 0; max-width: 70ch; color: var(--soft); }
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; min-width: 0; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+  .support .addr { white-space: nowrap; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.75rem 1.2rem; }
+a.review:hover { background: var(--alloy); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); user-select: all; }
+footer { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <h1 class="sr-only">Reverie's Holds and Bays</h1>
+  <figure>
+    <img src="img/keyart.jpg" width="1672" height="941" alt="Reverie's Holds and Bays artwork: a pilot points at a ship as a Mining Hold, an Ammo Hold and a Salvage Hold are added to it, beside an inventory window listing all three under a Rifter. The tagline reads Turn any ship into a specialized hauler, over panels for mining in a battleship, salvaging in a probe and hauling more, all with Bay Extensions.">
+  </figure>
+  <div class="intro">
+  <div class="lede">
+    <p>Reverie's Holds and Bays adds new modules which let you add and expand special cargo holds on any ship, and create fits that wouldn't be practical in normal EVE. Want to mine in a battleship, salvage in a Probe or build a small, fast hauling frigate? That's what this mod is for.</p>
+    <p>There are Bay Extensions for the Mining Hold, Ammo Hold, Salvage Hold and four other special holds, and each one adds its hold to a ship that doesn't have one or expands the one it already has.</p>
+    <p>The mod also sorts items into the right hold as you play, so Loot All sends salvage to the Salvage Hold, mining lasers fill the Mining Hold and weapons reload from the Ammo Hold. Other Reverie mods can build on the same system to give their own modules and ships holds which fill the same way.</p>
+  </div>
+  <dl class="facts">
+    <div><dt>Version</dt><dd><b>0.2.5</b></dd></div>
+    <div><dt>Needs</dt><dd><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> <b>0.3.0</b> and <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> <b>0.1.1</b></dd></div>
+    <div><dt>Works with</dt><dd>EveJS <b>261115.1</b> and <b>261130.2</b></dd></div>
+    <div><dt>Installs through</dt><dd>The EveJS Launcher</dd></div>
+  </dl>
+  </div>
+</header>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="stack">
+        <h3>Fitting an extension</h3>
+        <p>Bay Extensions fit in low slots and use the Hull Upgrades skill, and they come in Small, Medium and Large sizes which are balanced for frigates, cruisers and battleships but will fit on any ship with enough CPU and powergrid.</p>
+        <p>Like the Expanded Cargohold, each extension costs some top speed and hull strength in exchange for the space it adds.</p>
+      </div>
+      <figure>
+        <img src="img/fitting.jpg" width="1584" height="778" alt="The fitting window of a Rifter with a Small Mining Hold Extension I and a Small Ammo Hold Extension I in its low slots">
+        <figcaption>This Rifter is fitted with a Small Mining Hold Extension I and a Small Ammo Hold Extension I in its low slots.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Opening the hold</h3>
+        <p>Once the extension is fitted, the new hold shows up in your inventory and in the ship's right-click menu alongside the cargo hold, and you can open it from either one.</p>
+      </div>
+      <figure>
+        <div class="duo matched tree-menu" style="--a: 1.364fr; --b: 0.382fr">
+          <img src="img/tree.jpg" width="900" height="660" alt="The inventory window with an Ammo Hold, a Salvage Hold and a Mining Hold listed under the Rifter, open on the Salvage Hold">
+          <img src="img/menu.jpg" width="340" height="890" alt="The Rifter's right-click menu, with Open General Mining Hold, Open Salvage Hold and Open Ammo Hold below Open Cargohold">
+        </div>
+        <figcaption>This Rifter has a Mining Hold and an Ammo Hold from its extensions, along with a Salvage Hold from the two salvagers it has fitted.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Filling it</h3>
+        <p>You can drag items into the new hold like any other, and mining lasers and Loot All will fill it for you as you work.</p>
+      </div>
+      <figure>
+        <div class="duo matched" style="--a: 1.322fr; --b: 1.364fr">
+          <img src="img/fill-ore.jpg" width="924" height="699" alt="The Rifter's Mining Hold with 300 Veldspar in it, using 30 of its 1,050 m³">
+          <img src="img/fill-loot.jpg" width="900" height="660" alt="The Rifter's Salvage Hold after Loot All, with a stack of 10 Alloyed Tritanium Bars from the can beside the 20 already there">
+        </div>
+        <figcaption>The Rifter's 1,050 m³ Mining Hold has 300 Veldspar in it on the left, and on the right Loot All has sent salvage from a can straight into the Salvage Hold.</figcaption>
+      </figure>
+    </div>
+
+    <div class="step">
+      <div class="stack">
+        <h3>Removing an extension</h3>
+        <p>You can't unfit an extension while its hold is too full, and the game tells you exactly how much to move out before it will come off.</p>
+      </div>
+      <figure>
+        <div class="loupe">
+          <img src="img/refusal.jpg" width="1323" height="801" alt="The message shown when unfitting the extension: That module cannot be removed while the Mining Hold is this full. The Mining Hold carries 730 m3 and the ship would be left with room for 0 m3. Move some of it out first.">
+          <img class="zoom" src="img/refusal-message.jpg" width="564" height="172" alt="">
+        </div>
+        <figcaption>The Rifter's Mining Hold still had 730 m³ of ore in it, so the game wouldn't let the extension come off until some of it was moved out.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Available holds</h2>
+  <div class="bays">
+    <p class="bays-intro">There are extensions for seven of EVE's special holds, and each hold only takes its own kind of cargo.</p>
+    <article class="bay"><img src="img/bay_mining.png" width="56" height="56" alt=""><h3>Mining Hold</h3><span class="holds">Ore, ice and gas</span><span class="id">993000 to 993017</span></article>
+    <article class="bay"><img src="img/bay_fuel.png" width="56" height="56" alt=""><h3>Fuel Bay</h3><span class="holds">Fuel blocks and isotopes</span><span class="id">993020 to 993037</span></article>
+    <article class="bay"><img src="img/bay_expedition.png" width="56" height="56" alt=""><h3>Expedition Hold</h3><span class="holds">Probes, deployables, boosters and blueprints</span><span class="id">993040 to 993057</span></article>
+    <article class="bay"><img src="img/bay_salvage.png" width="56" height="56" alt=""><h3>Salvage Hold</h3><span class="holds">Salvage and hull alloys</span><span class="id">993060 to 993077</span></article>
+    <article class="bay"><img src="img/bay_ammo.png" width="56" height="56" alt=""><h3>Ammo Hold</h3><span class="holds">Ammunition and charges</span><span class="id">993080 to 993097</span></article>
+    <article class="bay"><img src="img/bay_mineral.png" width="56" height="56" alt=""><h3>Mineral Hold</h3><span class="holds">Minerals</span><span class="id">993100 to 993117</span></article>
+    <article class="bay"><img src="img/bay_planetary.png" width="56" height="56" alt=""><h3>Planetary Commodities Hold</h3><span class="holds">Planetary commodities</span><span class="id">993120 to 993137</span></article>
+  </div>
+  <figure>
+    <div class="duo">
+      <img src="img/info-description.jpg" width="774" height="924" alt="Show Info for the Small Mining Hold Extension I on its Description tab">
+      <img src="img/info-attributes.jpg" width="774" height="924" alt="The Attributes tab, showing Bay Capacity Added 1,000 m3, Bay Capacity Bonus 5%, Max Velocity -15% and Structure HP Bonus -20%">
+    </div>
+    <figcaption>Show Info lists the space each extension adds and its percentage bonus on the Attributes tab.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>Features</h2>
+  <ul class="under">
+    <li><b>Loot All</b><span>Each item you loot goes to the hold that takes it, and anything left over goes to your cargo hold.</span></li>
+    <li><b>Mining</b><span>Lasers fill an Ice or Gas Hold first if the ship has one and then the Mining Hold, with a setting that lets ore spill over into your cargo hold once they're full.</span></li>
+    <li><b>Ammunition</b><span>Weapons reload from the Ammo Hold whenever your cargo hold runs out of a charge, so you can carry spare ammunition without filling your cargo.</span></li>
+    <li><b>Missions</b><span>Agents count what's in all of your holds when you hand in a delivery, so ore in a Mining Hold counts the same as ore in your cargo.</span></li>
+    <li><b>Cargo safety</b><span>You can't unfit, offline, strip or repackage an extension if it would leave a hold overfull, and a hold that does end up overfull takes nothing more and keeps you docked until you empty it. A hold also stays in your inventory for as long as it has items in it, even after the extension behind it is gone.</span></li>
+    <li><b>Bay meters</b><span>Ring meters above the HUD, like the one mining barges have for their ore hold, show how full your cargo hold and each special hold are.</span></li>
+    <li><b>NPC loot</b><span>NPC miners, haulers, salvagers and warships drop extensions that suit their job and hull size, so a mining barge is more likely to drop a Medium Mining Hold Extension than anything else.</span></li>
+    <li><b>Blueprints</b><span>T1 blueprints are sold wherever the Expanded Cargohold I Blueprint is and can be researched, copied and invented into T2, while meta variants only come from NPC loot.</span></li>
+    <li><b>For modders</b><span>Other mods can give their own modules and ships a hold or add new kinds of hold which work with everything above, and a module that builds from a blueprint can take its materials from any hold on the ship. The <a href="https://github.com/reverieblade/reverie-mods/blob/main/reverie-holds/GUIDE.md">modder guide</a> explains how, and a small test mod that ships with Holds shows every step of adding a hold of your own.</span></li>
+  </ul>
+  <div class="duo matched" style="--a: 2.069fr; --b: 1.322fr">
+    <figure>
+      <img src="img/meters.jpg" width="600" height="290" alt="Three ring meters above the ship display: the empty cargo hold, the Ammo Hold about three-fifths full and the Mining Hold about seven-tenths full">
+      <figcaption>The meters read left to right for the cargo hold, Ammo Hold and Mining Hold.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/salvagers.jpg" width="924" height="699" alt="The inventory window open on a Salvage Hold of 1,000 m³ from two Salvager I modules, holding Alloyed Tritanium Bars, Burned Logic Circuits and Tripped Power Circuits">
+      <figcaption>With <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> 0.3.0 or later installed, each salvager adds a 500 m³ Salvage Hold, or 750 m³ for T2, and Field Reclaimers add a Mineral Hold. This frigate's two salvagers give it 1,000 m³ of space for salvage.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Sizes and fitting</h2>
+  <p class="prose">Each extension adds a fixed amount of space and then raises the hold's total by a percentage, so a Small Mining Hold Extension I gives a Rifter a 1,050 m³ Mining Hold while a Medium one takes a Retriever's 27,500 m³ ore hold up to 32,025 m³.</p>
+  <div class="tables">
+    <h3>Capacity added</h3>
+    <div class="table-scroll">
+      <table class="spec">
+        <thead><tr><th>Hold</th><th class="n">Small</th><th class="n">Medium</th><th class="n">Large</th><th class="n">Bonus</th></tr></thead>
+        <tbody>
+          <tr class="fam"><td>Mining Hold I</td><td class="n">1,000 m³</td><td class="n">3,000 m³</td><td class="n">6,000 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Mining Hold II</td><td class="n t2">1,250 m³</td><td class="n t2">3,750 m³</td><td class="n t2">7,500 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Fuel Bay I</td><td class="n">10 m³</td><td class="n">50 m³</td><td class="n">250 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Fuel Bay II</td><td class="n t2">13 m³</td><td class="n t2">63 m³</td><td class="n t2">313 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Expedition Hold I</td><td class="n">150 m³</td><td class="n">600 m³</td><td class="n">2,500 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Expedition Hold II</td><td class="n t2">188 m³</td><td class="n t2">750 m³</td><td class="n t2">3,125 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Salvage Hold I</td><td class="n">1,000 m³</td><td class="n">4,000 m³</td><td class="n">12,000 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Salvage Hold II</td><td class="n t2">1,250 m³</td><td class="n t2">5,000 m³</td><td class="n t2">15,000 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Ammo Hold I</td><td class="n">100 m³</td><td class="n">400 m³</td><td class="n">1,500 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Ammo Hold II</td><td class="n t2">125 m³</td><td class="n t2">500 m³</td><td class="n t2">1,875 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Mineral Hold I</td><td class="n">1,000 m³</td><td class="n">3,000 m³</td><td class="n">6,000 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Mineral Hold II</td><td class="n t2">1,250 m³</td><td class="n t2">3,750 m³</td><td class="n t2">7,500 m³</td><td class="n t2">7.5%</td></tr>
+          <tr class="fam"><td>Planetary Commodities Hold I</td><td class="n">1,000 m³</td><td class="n">3,000 m³</td><td class="n">6,000 m³</td><td class="n">5%</td></tr>
+          <tr><td class="t2">Planetary Commodities Hold II</td><td class="n t2">1,250 m³</td><td class="n t2">3,750 m³</td><td class="n t2">7,500 m³</td><td class="n t2">7.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Variants</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Variant</th><th class="n">Capacity added</th><th class="n">Bonus</th><th class="n">CPU</th><th class="n">Powergrid</th><th class="n">Max velocity</th><th class="n">Structure</th><th>Skill required</th></tr></thead>
+        <tbody>
+          <tr><td>T1</td><td class="n">×1</td><td class="n">5%</td><td class="n">×1</td><td class="n">×1</td><td class="n">−15%</td><td class="n">−20%</td><td class="skill">Hull Upgrades I</td></tr>
+          <tr><td>Upgraded</td><td class="n">×1.05</td><td class="n">5.5%</td><td class="n">×0.97</td><td class="n">×1</td><td class="n">−15%</td><td class="n">−20%</td><td class="skill">Hull Upgrades I</td></tr>
+          <tr><td>Reinforced</td><td class="n">×1.10</td><td class="n">6%</td><td class="n">×0.94</td><td class="n">×1</td><td class="n">−15%</td><td class="n">−20%</td><td class="skill">Hull Upgrades I</td></tr>
+          <tr><td>Experimental</td><td class="n">×1.15</td><td class="n">6.5%</td><td class="n">×0.91</td><td class="n">×1</td><td class="n">−15%</td><td class="n">−20%</td><td class="skill">Hull Upgrades I</td></tr>
+          <tr><td>Prototype</td><td class="n">×1.20</td><td class="n">7%</td><td class="n">×0.88</td><td class="n">×1</td><td class="n">−15%</td><td class="n">−20%</td><td class="skill">Hull Upgrades I</td></tr>
+          <tr><td>T2</td><td class="n">×1.25</td><td class="n">7.5%</td><td class="n">×1.15</td><td class="n">×1.5</td><td class="n">−18%</td><td class="n">−23%</td><td class="skill">Hull Upgrades IV</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Fitting cost</h3>
+    <div class="table-scroll">
+      <table class="spec">
+        <thead><tr><th>Size</th><th class="n">CPU</th><th class="n">Powergrid</th><th>Intended for</th></tr></thead>
+        <tbody>
+          <tr class="fam"><td>Small I</td><td class="n">20 tf</td><td class="n">5 MW</td><td rowspan="2">Frigates and destroyers</td></tr>
+          <tr><td class="t2">Small II</td><td class="n t2">23 tf</td><td class="n t2">8 MW</td></tr>
+          <tr class="fam"><td>Medium I</td><td class="n">35 tf</td><td class="n">25 MW</td><td rowspan="2">Cruisers, mining barges and haulers</td></tr>
+          <tr><td class="t2">Medium II</td><td class="n t2">40 tf</td><td class="n t2">38 MW</td></tr>
+          <tr class="fam"><td>Large I</td><td class="n">50 tf</td><td class="n">120 MW</td><td rowspan="2">Battleships, larger haulers and the Orca</td></tr>
+          <tr><td class="t2">Large II</td><td class="n t2">58 tf</td><td class="n t2">180 MW</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="duo matched" style="--a: 1.168fr; --b: 0.838fr">
+    <figure>
+      <img src="img/market.jpg" width="1374" height="1176" alt="The market tree open at Ship Equipment, Hull Upgrades, Bay Extensions, with seven groups beneath it, one for each bay, each with its icon">
+      <figcaption>Bay Extensions have their own market group under Hull Upgrades, with a group inside it for each hold.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/variations.jpg" width="774" height="924" alt="The Variations tab of the Small Mining Hold Extension I, listing the T1 model, the Upgraded, Reinforced, Experimental and Prototype models and the Small Mining Hold Extension II">
+      <figcaption>Each extension comes in a T1 version, four meta variants and a T2 version.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>NPC loot</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>NPC</th><th class="n">Drop chance</th><th>Holds</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td class="name-wrap">Miners</td><td class="n">About 14%</td><td>Mostly Mining Hold, then Mineral Hold, Fuel Bay and Expedition Hold</td><td>Small, or Medium from barges and exhumers</td></tr>
+        <tr><td class="name-wrap">Haulers</td><td class="n">About 16%</td><td>Mostly Mineral and Planetary Commodities Holds, then Fuel Bay, Ammo Hold, Mining Hold and Expedition Hold</td><td>Mostly Medium</td></tr>
+        <tr><td class="name-wrap">Salvagers and scavengers</td><td class="n">About 20%</td><td>Mostly Salvage Hold, then Fuel Bay and Ammo Hold</td><td>By hull size</td></tr>
+        <tr><td class="name-wrap">Warships</td><td class="n">About 3.5%</td><td>Mostly Ammo Hold and Fuel Bay, then Expedition, Salvage and Planetary Commodities Holds</td><td>By hull size</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Most drops are T1, but commanders, officers and faction NPCs drop meta variants more often and sometimes drop a T2. You can change the drop rate or turn drops off in the settings.</p>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">You can change these from the mod's Configure button in the EveJS Launcher, and they're kept when the mod updates.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Setting</th><th>Default</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="3">Item placement</td></tr>
+        <tr><td>Loot All sends items to their hold</td><td class="val">On</td><td>Loot All puts items in the hold that takes them as long as there's room.</td></tr>
+        <tr><td>Mining lasers spill into cargo</td><td class="val">Off</td><td>Mining carries on into the cargo hold once every hold that takes the ore is full, instead of the laser stopping.</td></tr>
+        <tr><td>Module output that does not fit goes into a can</td><td class="val">On</td><td>Anything a module from another Reverie mod makes that won't fit in any hold goes into a can next to your ship, instead of the module stopping.</td></tr>
+        <tr class="group"><td colspan="3">Loot and market</td></tr>
+        <tr><td>Bay extensions in NPC loot</td><td class="val">×1</td><td>Changes how often NPCs drop extensions, and setting it to 0 turns drops off.</td></tr>
+        <tr><td>T1 extension blueprints on the market</td><td class="val">On</td><td>Sells T1 blueprints wherever the Expanded Cargohold I Blueprint is sold.</td></tr>
+        <tr class="group"><td colspan="3">Other mods</td></tr>
+        <tr><td>Bays on other mods' modules</td><td class="val">On</td><td>Lets modules from other Reverie mods add holds, like the Salvage Hold on salvagers.</td></tr>
+        <tr class="group"><td colspan="3">Bay meters</td></tr>
+        <tr><td>Show bay meters</td><td class="val">On</td><td>Shows the meters above the HUD.</td></tr>
+        <tr><td>Meters per row</td><td class="val">6</td><td>Sets how many meters fit in each row (Advanced).</td></tr>
+        <tr><td>Most meters shown</td><td class="val">12</td><td>Sets the most meters shown at once (Advanced).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Item placement and loot settings take effect straight away on a running server, while the others change client data and apply the next time you start the game from the launcher.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Download the ZIPs for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-core-v0.6.3">Reverie Core 0.6.3</a>, <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-client-v0.1.4">Reverie Client Data 0.1.4</a> and <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-holds-v0.2.5">Reverie's Holds and Bays 0.2.5</a>.</li>
+      <li>Close all EVE clients and stop the server.</li>
+      <li>In the EveJS Launcher, open Mods and use Add ZIP to add <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> and Reverie's Holds and Bays, in that order. If you already have <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a>, update it with Check mod updates first.</li>
+      <li>Enable all three in the same order, then start the server and log in.</li>
+    </ol>
+    <p>To update EveJS from 261115.1 to 261130.2, follow the steps in the <a href="https://github.com/reverieblade/reverie-mods#updating-evejs-from-2611151-to-2611302">README</a>. EveJS 261130.2 needs Node.js 26.13.1 or later and EVE client build 3724492.</p>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Disabling the mod undoes all of its changes to the server and client. Before you remove it for good, empty any holds that come from extensions and unfit the extensions, because the game won't recognise those modules once the mod is gone.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Requirement</th><th>Version</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a></td><td class="val">0.3.0 or later</td><td>Loads Reverie mods that change the same part of the game in a set order, so they don't overwrite each other.</td></tr>
+        <tr><td><a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a></td><td class="val">0.1.1</td><td>Adds the new modules to the EVE client as separate files beside CCP's, and puts the client back as it was when the mod is disabled.</td></tr>
+        <tr><td>EveJS</td><td class="val">261115.1 or 261130.2</td><td>The mod is tested on these server builds.</td></tr>
+        <tr><td>EveJS Launcher</td><td class="val">1.0.74 or later</td><td>Installs and removes the mod.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="status">
+  <h2>Status</h2>
+  <p>Version 0.2.2 tells you where the cargo is when a Ship Maintenance Bay refuses a ship. EVE's message now also names the holds that still have items in them, such as "Rifter still has items in its Mining Hold and Salvage Hold". Version 0.2.1 lets you see and empty the holds on a ship you aren't flying, whether it's in your hangar, a Fleet Hangar or a Ship Maintenance Bay.</p>
+  <p>Version 0.2.0 makes Holds a sturdier base for other mods. Gas and salvage now go to the Mining Hold and the Salvage Hold before the Expedition Hold, ships without a mod's hold put its items in cargo instead of having nowhere to put them, and a mod's own hold now appears and disappears in the inventory window as you fit and unfit its module. Modders also get a way to take a whole list of materials from every hold at once, which the <a href="../field-assemblers/index.html">Field Assemblers</a> use to build from the minerals in your Mineral Hold.</p>
+  <p>On 1 December 2026, version 0.2.2 passed its offline tests on clean copies of EveJS 261115.1 and 261130.2. These include the compatibility test with <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> and a test that runs a small test mod with a hold of its own through every part of Holds.</p>
+  <p>On 26 November 2026 version 0.2.0 was installed through the EveJS Launcher over 0.1.1, beside <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-core">Reverie Core</a> 0.3.0, <a href="https://github.com/reverieblade/reverie-mods/tree/main/reverie-client">Reverie Client Data</a> 0.1.1 and <a href="../salvage/index.html">Reverie's Salvage and Reclamation</a> 0.3.0, and passed an 80-step automated test in a live EVE client with no errors. That test checks the inventory window after every fit, unfit, offline, online, undock, dock and change of ship, and every screenshot on this page comes from it.</p>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">Reverie's Holds and Bays is the second piece of a much bigger conversion of EveJS, and I'm pulling that conversion apart one system at a time so you can install only the parts you want. If you've found a new use for a hull with a hold it was never meant to have, or something didn't work the way you expected, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next, and it keeps me going more than you'd think.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Holds and Bays is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+</body></html>

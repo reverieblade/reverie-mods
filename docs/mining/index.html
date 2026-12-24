@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie's Mining</title>
+<meta name="description" content="A feature page for Reverie's Mining, a mod for the EveJS EVE Online server emulator that adds planetary materials to asteroids and ice as thirty trace ores. The page shows the trace ores with their icons, rocks of trace ore in space, how belts, rich veins and moon ore seams work, and how to install the mod. Dark game-styled page with screenshots from the client.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday: a mod feature article for EVE players, the same family as the other Reverie pages
+   PICTURE a belt with a Galena rock in it, then the thirty trace ore icons and the rocks they become
+   COLOUR EVE-dark ground, pale ink, crystal green as the accent */
+:root {
+  --bg: #0b0e12;
+  --plate: #121821;
+  --line: #222b37;
+  --fg: #d8dde4;
+  --soft: #c3c9d2;
+  --muted: #8b95a4;
+  --beam: #8ee0a8;
+  --beam-dim: #1f3a2b;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--body); padding: 0 max(5vw, 16px) 4rem; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 4.5rem; }
+.prose { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+h2 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); border-top: 2px solid var(--beam); padding-top: 0.9rem; }
+h3 { font-size: 1.45rem; }
+p { margin: 0; }
+.stack { display: grid; gap: 1rem; align-content: start; }
+a { color: var(--beam); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--beam); outline-offset: 3px; }
+.hero { display: grid; gap: 1.75rem; padding-top: 3.5rem; }
+.lede { font-size: 1.2rem; line-height: 1.6; display: grid; gap: 0.9rem; max-width: 64ch; }
+.shot { border: 1px solid var(--beam-dim); background: var(--plate); }
+.shot img { border: 0; }
+figure { margin: 0; display: grid; gap: 0.6rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--plate); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 70ch; }
+.hero figcaption { padding: 0 0.2rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 2rem 3rem; align-items: start; }
+.side { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; }
+@media (max-width: 820px) { .side { grid-template-columns: minmax(0, 1fr); } }
+
+.under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.under li { background: var(--plate); border: 1px solid var(--line); padding: 1rem 1.2rem 1.1rem; display: grid; gap: 0.3rem; align-content: start; }
+.under b { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.under span { font-size: 0.93rem; color: var(--soft); }
+
+.rocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0.75rem; }
+.rocks figure { gap: 0.4rem; }
+.rocks figcaption { font-family: var(--display); font-size: 1.1rem; font-weight: 600; color: var(--fg); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); background: var(--plate); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+td.val { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--beam); white-space: nowrap; }
+td.ore { white-space: nowrap; }
+td.ore img { width: 40px; height: 40px; vertical-align: middle; margin-right: 0.6rem; }
+.note { font-size: 0.88rem; color: var(--muted); max-width: 75ch; }
+ol.install { margin: 0; padding-left: 2rem; display: grid; gap: 0.6rem; }
+ol.install li::marker { color: var(--beam); font-family: var(--mono); }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+ul.plain li::marker { color: var(--beam); }
+code { font: 0.88em var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+
+.support { border: 1px solid var(--line); border-left: 2px solid var(--beam); background: var(--plate); padding: 1.5rem; display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, 1fr); }
+.support h2 { border-top: 0; padding-top: 0; font-size: 1.6rem; }
+.support p { color: var(--soft); }
+.support .act { display: grid; gap: 0.75rem; justify-items: start; align-content: center; }
+@media (min-width: 900px) {
+  .support { grid-template-columns: minmax(0, 56ch) minmax(0, 1fr); }
+  .support h2 { grid-column: 1 / -1; }
+  .support .act { border-left: 1px solid var(--line); padding-left: 2.5rem; align-self: stretch; }
+}
+a.review { display: inline-block; background: var(--beam); color: var(--bg); font: 600 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; padding: 0.85rem 1.2rem; }
+a.review:hover { background: var(--fg); }
+.support .addr { font: 0.85rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+footer { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  table { font-size: 0.85rem; }
+  .stack-t thead { display: none; }
+  .stack-t tr { display: grid; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
+  .stack-t tr:last-child { border-bottom: 0; }
+  .stack-t td { display: flow-root; border: 0; padding: 0.2rem 0.9rem 0.2rem 8.5em; white-space: normal; }
+  .stack-t td::before { content: attr(data-l); float: left; width: 7.5em; margin-left: -7.6em; font: 500 0.7rem/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .stack-t td.ore { padding-left: 0.9rem; }
+  .stack-t td.ore::before { display: none; }
+}
+</style>
+</head>
+<body><p style="margin:0;padding:8px 16px;font:14px system-ui,sans-serif"><a href="../index.html" style="color:inherit">All Reverie mods</a></p>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Reverie's Mining</h1>
+  <div class="lede">
+    <p>Reverie's Mining adds planetary materials to every asteroid and ice chunk as thirty new trace ores, which let you gather planetary materials as you mine, without setting up a colony.</p>
+    <p>Each belt holds its own mix, so two belts of the same ore can hold quite different materials. Some rocks hold so much of one trace ore that they become rocks of that ore, with their own name and colour, and now and then a belt holds a rich vein or a seam of moon ore.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/wolframite-belt.jpg" alt="An asteroid crowned with large gold crystals among ordinary grey rocks in a golden nebula" width="1600" height="833">
+    <figcaption>A rock of Wolframite among ordinary ore, drawn with the gold crystals of its trace ore.</figcaption>
+  </figure>
+</header>
+
+<section class="stack">
+  <h2>How it works</h2>
+  <ul class="under">
+    <li><b>Mine as usual</b><span>Each time your mining laser takes ore from a rock, you also get the rock's share of trace ore.</span></li>
+    <li><b>Into the mining hold</b><span>The trace ore goes into your mining hold beside the rock's own ore, or into cargo if your ship has no mining hold.</span></li>
+    <li><b>Refine it</b><span>Trace ore refines at a station into planetary materials, with a little of a mineral and a moon material. A batch of 100 takes 10 m³.</span></li>
+    <li><b>How much you get</b><span>A belt gives about 13 units of planetary materials for each cubic metre of ore. An unskilled Miner I gathers about as much as a fully built planet extracts at the start of a program.</span></li>
+    <li><b>Skills count</b><span>Mining skills, ship bonuses and strip miners raise the trace ore by the same amount they raise the ore.</span></li>
+    <li><b>Belts stay the same</b><span>A belt always holds the same mix, even after a server restart.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>The trace ores</h2>
+  <p class="prose">Fifteen trace ores hold one main planetary material each. The four found in ice are the only source of living materials such as Microorganisms and Autotrophs. Eleven can also take over a rock in an ore belt.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Trace ore</th><th>Main material</th><th>Second material</th><th>Found in</th></tr></thead>
+      <tbody id="singles"></tbody>
+    </table>
+  </div>
+  <p class="prose">Fifteen more hold a mix. Each one refines into two planetary materials and a larger amount of minerals, ice products or moon materials. A compound lies mostly in the ores listed beside it, and a little of any compound can turn up in any belt.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Trace ore</th><th>Refines into</th><th>Found mostly in</th></tr></thead>
+      <tbody id="compounds"></tbody>
+    </table>
+  </div>
+  <p class="note">The trace ores are listed on the market under "Raw Materials", in "Trace Ores". They refine with Simple Ore Processing, and the four from ice refine with Ice Processing.</p>
+</section>
+
+<section class="stack">
+  <h2>Rocks of trace ore</h2>
+  <p class="prose">A rock that holds more of a trace ore than of its own ore becomes a rock of that trace ore. The overview, Show Info and the survey scanner name it after the trace ore, and mining it gives the trace ore with some of the rock's ore. A single trace ore's rock takes the colours of its icon, and a compound's rock is drawn in two colours, with its veins and crystals in the second.</p>
+  <div class="rocks" id="rocks"></div>
+</section>
+
+<section class="stack">
+  <h2>What's in a belt?</h2>
+  <div class="side">
+    <div class="stack">
+      <p>Each belt holds one to three trace ores, drawn mostly from what its own ores lean towards, so you find Magnetite in Veldspar belts and Pitchblende in Arkonor belts more often than anywhere else. About one belt in three also holds a trace ore that none of its rocks usually carries. A system's security makes no difference to which trace ores you find.</p>
+      <p>A trace ore lies in a belt in one of three ways.</p>
+      <div class="table-scroll">
+        <table class="stack-t">
+          <thead><tr><th>How it lies</th><th>Chance</th><th>What you find</th></tr></thead>
+          <tbody>
+            <tr><td>Spread</td><td class="val">50%</td><td>A little in most rocks</td></tr>
+            <tr><td>Gathered</td><td class="val">33%</td><td>One to four rich rocks</td></tr>
+            <tr><td>Both</td><td class="val">17%</td><td>Half of each</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <figure>
+      <img src="img/mining-hold.jpg" alt="An Inventory window showing a Venture's Mining Hold with 92 Rhyolite, 38 Siderite and 3,840 Veldspar" width="596" height="446">
+      <figcaption>A Venture's mining hold after mining Veldspar, with Rhyolite and Siderite beside the ore.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Rich veins and moon ore seams</h2>
+  <div class="cols">
+    <div class="stack">
+      <h3>Rich veins</h3>
+      <p>Each trace ore in a belt has a chance of being far richer than usual. A vein always lies in rocks of its own, so a belt with many rocks of one trace ore holds a vein.</p>
+      <div class="table-scroll">
+        <table class="stack-t">
+          <thead><tr><th>Vein</th><th>Chance</th><th>Size</th></tr></thead>
+          <tbody>
+            <tr><td>Rich vein</td><td class="val">1 in 10</td><td>3 to 5 times as much</td></tr>
+            <tr><td>Motherlode</td><td class="val">1 in 100</td><td>10 times as much</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="stack">
+      <h3>Moon ore seams</h3>
+      <p>Some belts hold a seam of one of CCP's moon ores, which takes over two to six rocks. A seam rock shows as its moon ore in the overview and in space, and a seam can be any moon ore wherever the belt is.</p>
+      <div class="table-scroll">
+        <table class="stack-t">
+          <thead><tr><th>Space</th><th>Belts with a seam</th></tr></thead>
+          <tbody>
+            <tr><td>High-sec</td><td class="val">1 in 25</td></tr>
+            <tr><td>Low-sec</td><td class="val">1 in 12</td></tr>
+            <tr><td>Null-sec</td><td class="val">1 in 8</td></tr>
+            <tr><td>Wormhole</td><td class="val">1 in 5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <p class="note">Now and then any rock also holds 1% to 4% of one of CCP's higher moon ores, such as Otavite, Cinnabar or Xenotime. No message tells you about a find, so you'll only see it in your hold. Where your overview preset shows asteroids, the mod adds the moon ore groups to it.</p>
+</section>
+
+<section class="stack">
+  <h2>Which rocks are worth mining?</h2>
+  <ul class="plain prose">
+    <li>Rocks which have taken a trace ore's colour hold the most. Look for those first, then use the survey scanner on the rocks around them.</li>
+    <li>Most belts are close to average. About one belt in ten is twice as rich, and about one in a hundred is four times as rich.</li>
+    <li>II-Grade, III-Grade and IV-Grade ores hold 5%, 10% and 15% more, and 0-Grade ores hold half as much.</li>
+    <li>Banidine, Augumene, Mercium, Lyavite, Pithix, Green Arisite, Oeryl, Geodite, Polygypsum and Zuthrine hold three times as much as other ores.</li>
+    <li>Gas clouds, Mutanite, Nephrite, event resources, mission rocks and the tutorial's rocks carry no planetary materials.</li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>With other Reverie mods</h2>
+  <ul class="under">
+    <li><b><a href="../holds/index.html">Reverie's Holds and Bays</a></b><span>Holds and Bays is required, and its mining holds take every trace ore.</span></li>
+    <li><b><a href="../field-assemblers/index.html">Reverie's Field Assemblers and Deployables</a></b><span>Stations sell three planetary deployables, which turn the materials you mine into planetary commodities in space, from basic commodities up to advanced ones. <a id="fa-link" href="../field-assemblers/index.html">Read about Field Assemblers</a>.</span></li>
+  </ul>
+</section>
+
+<section class="stack">
+  <h2>Settings</h2>
+  <p class="prose">Use the mod's "Configure" button in the EveJS Launcher. Changes are applied without a restart, and reach new belts and the next mining cycle.</p>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Rocks carry planetary materials</td><td class="val">On</td></tr>
+        <tr><td>Planetary materials per cubic metre mined</td><td class="val">1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Server owners can change the weights in <code>server/weights.json</code>, and the rock sizes, belt makeup, veins, seams and rare finds in <code>server/defaults.json</code>.</p>
+</section>
+
+<section class="cols">
+  <div class="stack">
+    <h2>Installing</h2>
+    <ol class="install">
+      <li>Close all EVE clients and stop the server.</li>
+      <li>Download the ZIP for <a href="https://github.com/reverieblade/reverie-mods/releases/tag/reverie-mining-v0.3.0">Reverie's Mining 0.3.0</a>, and add it with "Add ZIP" in the launcher's "Mods" page. If you don't have Reverie Core, Reverie Client Data and Reverie's Holds and Bays yet, add them first.</li>
+      <li>Turn on Reverie Core, then Reverie Client Data, then Reverie's Holds and Bays, then this mod.</li>
+      <li>Choose "Apply &amp; Restart" and log in. Client Data will write the trace ores into your EVE client when it launches.</li>
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Removing</h2>
+    <p>Stop the game server, then click "Remove" in the EveJS Launcher. The launcher refuses while the server runs.</p>
+    <p>Every stack of trace ore in your saved game will be turned into its main planetary material, at 20 units for each unit of ore. Stacks in a mining hold are moved to the same ship's cargo hold, because a mining hold takes no planetary materials.</p>
+    <p>If you only disable the mod, the trace ores stay in the game, and mining gives ore and ice only until you enable it again.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>Requirements</h2>
+  <div class="table-scroll">
+    <table class="stack-t">
+      <thead><tr><th>Requirement</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Reverie Core</td><td>Item types, refining and removal</td></tr>
+        <tr><td>Reverie Client Data</td><td>Trace ores in your client</td></tr>
+        <tr><td>Reverie's Holds and Bays</td><td>Mining holds for trace ore</td></tr>
+        <tr><td>EveJS 261130.2</td><td>The game server</td></tr>
+        <tr><td>EveJS Launcher 1.0.74+</td><td>Installs the mod</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="support">
+  <h2>Leave a review</h2>
+  <p class="prose">If a belt felt too rich or too poor, a trace ore never turned up, or a rock looked wrong in space, I'd love it if you left a review in the mod's discussions on GitHub. Every review tells me what to fix and what to build next.</p>
+  <div class="act">
+    <a class="review" href="https://github.com/reverieblade/reverie-mods/discussions">Leave a review on GitHub</a>
+    <p class="addr">github.com/reverieblade/reverie-mods/discussions</p>
+  </div>
+</section>
+
+<footer>Reverie's Mining is a fan-made mod for the EveJS server emulator. EVE Online and its assets belong to CCP Games.</footer>
+</div>
+
+<script>
+{
+  const singles = [
+    ['siderite', 'Siderite', 'Base Metals', 'Heavy Metals', 'Ore and ice'],
+    ['galena', 'Galena', 'Heavy Metals', 'Base Metals', 'Ore and ice'],
+    ['calaverite', 'Calaverite', 'Noble Metals', 'Heavy Metals', 'Ore and ice'],
+    ['rhyolite', 'Rhyolite', 'Felsic Magma', 'Non-CS Crystals', 'Ore and ice'],
+    ['tridymite', 'Tridymite', 'Non-CS Crystals', 'Felsic Magma', 'Ore and ice'],
+    ['mirabilite', 'Mirabilite', 'Aqueous Liquids', 'Ionic Solutions', 'Ore and ice'],
+    ['halite', 'Halite', 'Ionic Solutions', 'Aqueous Liquids', 'Ore and ice'],
+    ['anthracite', 'Anthracite', 'Carbon Compounds', 'Reactive Gas', 'Ore and ice'],
+    ['fulgurite', 'Fulgurite', 'Suspended Plasma', 'Noble Gas', 'Ore and ice'],
+    ['cleveite', 'Cleveite', 'Noble Gas', 'Reactive Gas', 'Ore and ice'],
+    ['nitratine', 'Nitratine', 'Reactive Gas', 'Noble Gas', 'Ore and ice'],
+    ['cryoconite', 'Cryoconite', 'Microorganisms', 'Planktic Colonies', 'Ice'],
+    ['frazil', 'Frazil Ice', 'Planktic Colonies', 'Microorganisms', 'Ice'],
+    ['firn', 'Algal Firn', 'Autotrophs', 'Planktic Colonies', 'Ice'],
+    ['permafrost', 'Permafrost', 'Complex Organisms', 'Microorganisms', 'Gelidus and Krystallos'],
+  ];
+  const compounds = [
+    ['magnetite', 'Magnetite', 'Base Metals, Heavy Metals, Tritanium, Pyerite', 'Veldspar, Scordite, Pyroxeres'],
+    ['sphalerite', 'Sphalerite', 'Heavy Metals, Base Metals, Mexallon, Isogen', 'Scordite, Hemorphite, Hedbergite'],
+    ['kimberlite', 'Kimberlite', 'Non-CS Crystals, Felsic Magma, Nocxium, Zydrine', 'Jaspet, Gneiss, Spodumain'],
+    ['pitchblende', 'Pitchblende', 'Suspended Plasma, Noble Metals, Zydrine, Megacyte', 'Arkonor, Bistot, Mercoxit'],
+    ['ilmenite', 'Ilmenite', 'Base Metals, Felsic Magma, Titanium, Silicates', 'Omber, Pyroxeres, Veldspar'],
+    ['wolframite', 'Wolframite', 'Heavy Metals, Noble Metals, Tungsten, Scandium', 'Crokite, Dark Ochre, Hemorphite'],
+    ['erythrite', 'Erythrite', 'Aqueous Liquids, Base Metals, Cobalt, Evaporite Deposits', 'Kernite, Omber, Mercoxit'],
+    ['columbite', 'Columbite', 'Noble Metals, Heavy Metals, Vanadium, Chromium', 'Bistot, Crokite, Spodumain'],
+    ['pegmatite', 'Pegmatite', 'Felsic Magma, Non-CS Crystals, Noble Metals, Isogen', 'Plagioclase, Gneiss'],
+    ['carnallite', 'Carnallite', 'Ionic Solutions, Aqueous Liquids, Evaporite Deposits', 'Kernite, Spodumain'],
+    ['asphaltite', 'Asphaltite', 'Carbon Compounds, Reactive Gas, Hydrocarbons', 'Dark Ochre, Omber'],
+    ['salammoniac', 'Salammoniac', 'Reactive Gas, Noble Gas, Atmospheric Gases', 'Pyroxeres, Hedbergite, Gneiss'],
+    ['chalcedony', 'Chalcedony', 'Non-CS Crystals, Aqueous Liquids, Silicates', 'Jaspet, Plagioclase, Bistot'],
+    ['ikaite', 'Ikaite', 'Planktic Colonies, Carbon Compounds, Heavy Water', 'Glacial Mass, Blue Ice, Azure Ice'],
+    ['hydrohalite', 'Hydrohalite', 'Microorganisms, Ionic Solutions, Liquid Ozone', 'Glare Crust, Gelidus, Clear Icicle'],
+  ];
+  const rocks = [
+    ['galena', 'Galena'], ['rhyolite', 'Rhyolite'], ['pitchblende', 'Pitchblende'], ['sphalerite', 'Sphalerite'],
+    ['kimberlite', 'Kimberlite'], ['erythrite', 'Erythrite'], ['chalcedony', 'Chalcedony'], ['ikaite', 'Ikaite'],
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ore = (key, name) => `<td class="ore"><img src="icons/trace_${key}.png" alt="" width="64" height="64">${esc(name)}</td>`;
+  document.getElementById('singles').innerHTML = singles.map(([k, n, main, second, where]) =>
+    `<tr>${ore(k, n)}<td data-l="Main material">${esc(main)}</td><td data-l="Second material">${esc(second)}</td><td data-l="Found in">${esc(where)}</td></tr>`).join('');
+  document.getElementById('compounds').innerHTML = compounds.map(([k, n, into, where]) =>
+    `<tr>${ore(k, n)}<td data-l="Refines into">${esc(into)}</td><td data-l="Found mostly in">${esc(where)}</td></tr>`).join('');
+  document.getElementById('rocks').innerHTML = rocks.map(([k, n]) =>
+    `<figure><img src="img/rock-${k}.jpg" alt="A rock of ${esc(n)} in an asteroid belt" width="560" height="560" loading="lazy"><figcaption>${esc(n)}</figcaption></figure>`).join('');
+  for (const table of document.querySelectorAll('.stack-t')) {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const row of table.querySelectorAll('tbody tr')) {
+      [...row.cells].forEach((cell, i) => { if (!cell.dataset.l) cell.dataset.l = heads[i] || ''; });
+    }
+  }
+}
+</script>
+</body>
+</html>
